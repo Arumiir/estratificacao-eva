@@ -218,6 +218,18 @@ function enxugar(state: State): State {
   return { ...state, entries, producao, outros, cores, fechamentos };
 }
 
+const PASSO_LEITURA = 10 * 60 * 1000;
+
+function esperaLeitura(chave: string) {
+  const ultima = Number(localStorage.getItem(chave) || 0);
+  if (!Number.isFinite(ultima) || ultima <= 0) return 0;
+  return Math.max(0, PASSO_LEITURA - (Date.now() - ultima));
+}
+
+function marcarLeitura(chave: string) {
+  localStorage.setItem(chave, String(Date.now()));
+}
+
 function usePerdas() {
   const [state, setState] = useState<State | null>(null);
   const [cloud, setCloud] = useState<boolean | null>(null);
@@ -575,61 +587,33 @@ function usePerdas() {
         })
         .catch(() => setCloud(false));
     }, 60000);
-    const passo = 15 * 60 * 1000;
     let pullTimer = 0;
+    const tentar = () => {
+      if (document.visibilityState === "hidden" || esperaLeitura("leitura_apontamentos_em") > 0) return;
+      marcarLeitura("leitura_apontamentos_em");
+      void refresh().catch(() => setCloud(false));
+    };
     const agendar = () => {
-      const espera = passo - (Date.now() % passo);
       pullTimer = window.setTimeout(() => {
-        if (document.visibilityState !== "hidden") void refresh().catch(() => setCloud(false));
+        tentar();
         agendar();
-      }, espera || passo);
+      }, esperaLeitura("leitura_apontamentos_em") || PASSO_LEITURA);
     };
+    if (!localStorage.getItem("leitura_apontamentos_em")) marcarLeitura("leitura_apontamentos_em");
+    tentar();
     agendar();
-    const aoVoltar = () => {
-      if (document.visibilityState === "visible") void refresh().catch(() => setCloud(false));
-    };
-    document.addEventListener("visibilitychange", aoVoltar);
     return () => {
       window.clearInterval(retry);
       window.clearTimeout(pullTimer);
-      document.removeEventListener("visibilitychange", aoVoltar);
     };
   }, [Boolean(state)]);
 
   useEffect(() => {
     if (!state) return;
-    let cancel = false;
-    const gen = gradesGen.current;
-    void puxarDia(state.date)
-      .then((remote) => {
-        if (cancel || !ref.current || ref.current.date !== state.date || gradesGen.current !== gen) return;
-        setCloud(remote.cloud);
-        if (!booted.current) {
-          booted.current = true;
-          setLigado(true);
-        }
-        if (remote.igual) {
-          if (remote.selo) seloVisto.set(state.date, remote.selo);
-          return;
-        }
-        try {
-          const next = enxugar(takeRemote(ref.current, remote));
-          if (next === ref.current) {
-            if (remote.selo) seloVisto.set(state.date, remote.selo);
-            return;
-          }
-          ref.current = next;
-          lastEntries.current = next.entries;
-          setState(next);
-          if (remote.selo) seloVisto.set(state.date, remote.selo);
-        } catch {
-          /* o servidor respondeu */
-        }
-      })
-      .catch(() => setCloud(false));
-    return () => {
-      cancel = true;
-    };
+    if (!booted.current) {
+      booted.current = true;
+      setLigado(true);
+    }
   }, [state?.date]);
 
   function commit(recipe: (current: State) => State) {
@@ -796,16 +780,24 @@ export function EstratificacaoApp() {
         })
         .catch(() => undefined);
     };
-    puxar();
-    const id = window.setInterval(puxar, 15000);
-    const aoVoltar = () => {
-      if (document.visibilityState === "visible") puxar();
+    let timer = 0;
+    const tentar = () => {
+      if (document.visibilityState === "hidden" || esperaLeitura("leitura_horas_em") > 0) return;
+      marcarLeitura("leitura_horas_em");
+      puxar();
     };
-    document.addEventListener("visibilitychange", aoVoltar);
+    const agendar = () => {
+      timer = window.setTimeout(() => {
+        tentar();
+        agendar();
+      }, esperaLeitura("leitura_horas_em") || PASSO_LEITURA);
+    };
+    if (!localStorage.getItem("leitura_horas_em")) marcarLeitura("leitura_horas_em");
+    tentar();
+    agendar();
     return () => {
       vivo = false;
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", aoVoltar);
+      window.clearTimeout(timer);
     };
   }, [screen.kind]);
 
