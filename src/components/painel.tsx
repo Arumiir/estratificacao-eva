@@ -578,8 +578,6 @@ type RecorteBloco = { periodo: PeriodoBloco; turno: Turno | null };
 const PERIODOS_BLOCO: { id: PeriodoBloco; nome: string }[] = [
   { id: "dia", nome: "Dia" },
   { id: "semana", nome: "Semana" },
-  { id: "mes", nome: "Mês" },
-  { id: "ano", nome: "Ano" },
 ];
 
 function FiltroBloco({
@@ -638,7 +636,7 @@ function FiltroBloco({
 function lerRecorte(value: unknown, fallback: RecorteBloco): RecorteBloco {
   if (!value || typeof value !== "object") return fallback;
   const item = value as { periodo?: unknown; turno?: unknown };
-  const periodo = item.periodo === "dia" || item.periodo === "semana" || item.periodo === "mes" || item.periodo === "ano" ? item.periodo : fallback.periodo;
+  const periodo = item.periodo === "dia" || item.periodo === "semana" ? item.periodo : "dia";
   const turno = item.turno === "1" || item.turno === "2" || item.turno === "3" ? item.turno : null;
   return { periodo, turno };
 }

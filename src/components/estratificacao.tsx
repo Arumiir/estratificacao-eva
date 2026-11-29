@@ -1727,6 +1727,36 @@ export function EstratificacaoApp() {
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
               <button
                 type="button"
+                onClick={() => push({ kind: "fechamento" })}
+                className={cx(
+                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
+                  screen.kind === "fechamento" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
+                )}
+              >
+                Fechamento
+              </button>
+              <button
+                type="button"
+                onClick={() => push({ kind: "horas" })}
+                className={cx(
+                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
+                  screen.kind === "horas" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
+                )}
+              >
+                Horas
+              </button>
+              <button
+                type="button"
+                onClick={() => push({ kind: "config" })}
+                className={cx(
+                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
+                  screen.kind === "config" || screen.kind === "lados" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
+                )}
+              >
+                Configurações
+              </button>
+              <button
+                type="button"
                 onClick={irParaCasa}
                 className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
               >
@@ -1742,16 +1772,14 @@ export function EstratificacaoApp() {
                 Voltar
               </button>
             </div>
-          {screen.kind !== "papel" ? (
-            <button
-              type="button"
-              onClick={abrirMenu}
-              className="inline-flex shrink-0 items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
-            >
-              <Menu className="size-4" />
-              Menu
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={abrirMenu}
+            className="inline-flex shrink-0 items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold lg:hidden"
+          >
+            <Menu className="size-4" />
+            Menu
+          </button>
         </div>
       </header>
 
