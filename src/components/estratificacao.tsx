@@ -599,12 +599,20 @@ function usePerdas() {
     };
   }, [Boolean(state)]);
 
+  const diaAberto = useRef<string | null>(null);
   useEffect(() => {
     if (!state) return;
     if (!booted.current) {
       booted.current = true;
       setLigado(true);
     }
+    if (diaAberto.current === null) {
+      diaAberto.current = state.date;
+      return;
+    }
+    if (diaAberto.current === state.date) return;
+    diaAberto.current = state.date;
+    void refresh().catch(() => setCloud(false));
   }, [state?.date]);
 
   function commit(recipe: (current: State) => State) {

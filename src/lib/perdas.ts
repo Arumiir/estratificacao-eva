@@ -366,24 +366,29 @@ export function diasDoAno(ate: string): string[] {
   return dias;
 }
 
-/** Semana corrente, de segunda até a data, sem dia do mês anterior. */
+/** Semana da fábrica, do sábado até a data. O domingo de noite continua nesse sábado. */
 export function diasDaSemana(ate: string): string[] {
-  const [year, month, day] = ate.split("-").map(Number);
-  if (!year || !month || !day) return [];
-  const cursor = new Date(Date.UTC(year, month - 1, day));
-  const weekday = cursor.getUTCDay();
-  const desdeSegunda = weekday === 0 ? 6 : weekday - 1;
-  const inicio = new Date(cursor);
-  inicio.setUTCDate(cursor.getUTCDate() - desdeSegunda);
-  const primeiro = new Date(Date.UTC(year, month - 1, 1));
-  if (inicio < primeiro) inicio.setTime(primeiro.getTime());
+  const dia = diaDoApontamento({ date: ate });
+  if (!dia) return [];
+  const desdeSabado = (diaDaSemanaISO(dia) + 1) % 7;
+  let inicio = dia;
+  for (let passo = 0; passo < desdeSabado; passo += 1) inicio = diaAnterior(inicio);
   const dias: string[] = [];
-  for (const item = new Date(inicio); item <= cursor; item.setUTCDate(item.getUTCDate() + 1)) {
-    const mes = String(item.getUTCMonth() + 1).padStart(2, "0");
-    const dia = String(item.getUTCDate()).padStart(2, "0");
-    dias.push(`${item.getUTCFullYear()}-${mes}-${dia}`);
+  for (let cursor = inicio; cursor <= dia && dias.length < 8; cursor = cursor === dia ? "" : proximoDia(cursor)) {
+    dias.push(cursor);
+    if (cursor === dia) break;
   }
   return dias;
+}
+
+function proximoDia(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return iso;
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
+  const mes = String(cursor.getUTCMonth() + 1).padStart(2, "0");
+  const dia = String(cursor.getUTCDate()).padStart(2, "0");
+  return `${cursor.getUTCFullYear()}-${mes}-${dia}`;
 }
 
 export function formatDateBR(iso: string): string {

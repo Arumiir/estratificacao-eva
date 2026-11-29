@@ -688,20 +688,9 @@ function PainelHistorico({
   const [producaoRecorte, setProducaoRecorte] = useState<RecorteBloco>(recortes.producao);
   const [rankingRecorte, setRankingRecorte] = useState<RecorteBloco>(recortes.ranking);
   const [graficoRecorte, setGraficoRecorte] = useState<RecorteBloco>(recortes.grafico);
-  const diasMes = diasDoMes(state.date);
   const diasSemana = diasDaSemana(state.date);
-  const alcance = [resumoRecorte, producaoRecorte, rankingRecorte, graficoRecorte].some((item) => item.periodo === "ano")
-    ? "ano"
-    : [resumoRecorte, producaoRecorte, rankingRecorte, graficoRecorte].some((item) => item.periodo === "mes")
-      ? "mes"
-      : [resumoRecorte, producaoRecorte, rankingRecorte, graficoRecorte].some((item) => item.periodo === "semana")
-        ? "semana"
-        : "dia";
-  const desdeHistorico = alcance === "ano" ? `${state.date.slice(0, 4)}-01-01` : alcance === "mes" ? (diasMes[0] ?? state.date) : alcance === "semana" ? (diasSemana[0] ?? state.date) : state.date;
-  const cobertura = useMemo(
-    () => new Set(alcance === "ano" ? diasDoAno(state.date) : alcance === "mes" ? diasDoMes(state.date) : alcance === "semana" ? diasDaSemana(state.date) : [state.date]),
-    [alcance, state.date],
-  );
+  const desdeHistorico = diasSemana[0] ?? state.date;
+  const cobertura = useMemo(() => new Set(diasSemana), [diasSemana]);
 
   useEffect(() => {
     let ativo = true;
