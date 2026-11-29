@@ -281,6 +281,15 @@ export function diaDeHoje(now = Date.now()): string {
   return date;
 }
 
+/** Sábado que abre a semana guardada. O domingo de noite continua nesse sábado. */
+export function sabadoDestaSemana(now = Date.now()): string {
+  const hoje = diaDeHoje(now);
+  const desdeSabado = (diaDaSemanaISO(hoje) + 1) % 7;
+  let iso = hoje;
+  for (let passo = 0; passo < desdeSabado; passo += 1) iso = diaAnterior(iso);
+  return iso;
+}
+
 /** O acompanhamento de horas vale o dia civil, de 00:00 a 23:59. */
 export function diaDasHoras(now = Date.now()): string {
   return partesFortaleza(now).date;

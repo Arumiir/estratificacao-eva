@@ -43,6 +43,7 @@ import {
   todayISO,
   diaDasHoras,
   diaDeHoje,
+  sabadoDestaSemana,
   turnoPeloRelogio,
   diaOperacional,
   matrizUnicaNoDia,
@@ -66,7 +67,7 @@ import {
 } from "@/lib/perdas";
 import { enviarPlanilha, pullApontamentos, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
 import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
-import { juntarHoras, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
+import { juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 
 type Papel = "preparador" | "lider";
 const SheetScreen = lazy(() => import("@/components/painel").then((mod) => ({ default: mod.SheetScreen })));
@@ -124,6 +125,7 @@ type Screen =
   | { kind: "fechamento" }
   | { kind: "horas" }
   | { kind: "lados" }
+  | { kind: "config" }
   | { kind: "menu" };
 
 type Banner = {
@@ -163,16 +165,6 @@ function mesmasEntradas(proximas: Entry[], atuais: Entry[]) {
   });
 }
 
-function diaMenos(iso: string, dias: number) {
-  const [year, month, day] = iso.split("-").map(Number);
-  if (!year || !month || !day) return iso;
-  const cursor = new Date(Date.UTC(year, month - 1, day));
-  cursor.setUTCDate(cursor.getUTCDate() - dias);
-  const mes = String(cursor.getUTCMonth() + 1).padStart(2, "0");
-  const dia = String(cursor.getUTCDate()).padStart(2, "0");
-  return `${cursor.getUTCFullYear()}-${mes}-${dia}`;
-}
-
 const seloVisto = new Map<string, string>();
 
 async function puxarDia(date: string) {
@@ -199,13 +191,12 @@ function novoId() {
 }
 
 function enxugar(state: State): State {
-  const limitePerda = diaMenos(state.date, 2);
-  const limiteProducao = diaMenos(state.date, 45);
-  const entries = state.entries.filter((entry) => entry.date >= limitePerda);
-  const producao = (state.producao ?? []).filter((item) => item.date >= limiteProducao);
-  const outros = state.outros.filter((item) => item.date >= limitePerda);
-  const cores = state.cores.filter((item) => item.date >= limitePerda);
-  const fechamentos = (state.fechamentos ?? []).filter((item) => item.date >= limitePerda);
+  const limite = sabadoDestaSemana();
+  const entries = state.entries.filter((entry) => entry.date >= limite);
+  const producao = (state.producao ?? []).filter((item) => item.date >= limite);
+  const outros = state.outros.filter((item) => item.date >= limite);
+  const cores = state.cores.filter((item) => item.date >= limite);
+  const fechamentos = (state.fechamentos ?? []).filter((item) => item.date >= limite);
   if (
     entries.length === state.entries.length &&
     producao.length === (state.producao ?? []).length &&
@@ -689,6 +680,8 @@ function screenKey(screen: Screen): string {
       return "horas";
     case "lados":
       return "lados";
+    case "config":
+      return "config";
     case "menu":
       return "menu";
   }
@@ -702,6 +695,7 @@ function machineFrom(screen: Screen): MachineId | null {
     screen.kind === "fechamento" ||
     screen.kind === "horas" ||
     screen.kind === "lados" ||
+    screen.kind === "config" ||
     screen.kind === "menu"
   ) {
     return null;
@@ -728,6 +722,7 @@ export function EstratificacaoApp() {
   const voltarTelaRef = useRef<() => void>(() => {});
   const horasDentro = useRef<(() => boolean) | null>(null);
   const [pelasHoras, setPelasHoras] = useState(false);
+  const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
   const horasRef = useRef<HorasDia | null>(null);
   const screen = stack[stack.length - 1] ?? { kind: "turnos" as const };
@@ -807,6 +802,28 @@ export function EstratificacaoApp() {
       localStorage.setItem("producao_pelas_horas", proximo ? "1" : "0");
       return proximo;
     });
+  }
+
+  function limparSemanaAntiga() {
+    const corte = sabadoDestaSemana();
+    const atual = read();
+    const antes = atual
+      ? atual.entries.length + (atual.producao ?? []).length + atual.outros.length + atual.cores.length + (atual.fechamentos ?? []).length
+      : 0;
+    if (atual) commit((current) => enxugar(current));
+    const horas = lerHorasLocal();
+    const horasVelha = Boolean(horas && horas.date < corte);
+    if (horasVelha) {
+      horasRef.current = null;
+      setHorasDia(null);
+      localStorage.removeItem("horas_maquinas_v3");
+    }
+    const depois = read();
+    const ficou = depois
+      ? depois.entries.length + (depois.producao ?? []).length + depois.outros.length + depois.cores.length + (depois.fechamentos ?? []).length
+      : 0;
+    setConfirmarLimpeza(false);
+    flash(ficou < antes || horasVelha ? "Semana antiga apagada" : "Nada antigo neste celular");
   }
 
   useEffect(() => {
@@ -1787,13 +1804,6 @@ export function EstratificacaoApp() {
               <p className="font-display text-4xl leading-none text-accent">Menu</p>
               <button
                 type="button"
-                onClick={() => push({ kind: "lados" })}
-                className="rounded-tile bg-accent py-5 text-left px-5"
-              >
-                <span className="block font-display text-4xl leading-none text-accent-ink">Lados</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => push({ kind: "fechamento" })}
                 className="rounded-tile border border-line bg-surface py-5 text-left px-5"
               >
@@ -1806,19 +1816,13 @@ export function EstratificacaoApp() {
               >
                 <span className="block font-display text-4xl leading-none text-fg">Horas</span>
               </button>
-              <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-5 py-4">
-                <p className="font-display text-2xl leading-none">Produção pelas horas</p>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={pelasHoras}
-                  aria-label="Alternar a forma de apontar a produção"
-                  onClick={alternarProducaoHoras}
-                  className={cx("relative h-8 w-14 shrink-0 rounded-full", pelasHoras ? "bg-accent" : "bg-line")}
-                >
-                  <span className={cx("absolute top-1 size-6 rounded-full bg-white", pelasHoras ? "left-7" : "left-1")} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => push({ kind: "config" })}
+                className="rounded-tile bg-accent py-5 text-left px-5"
+              >
+                <span className="block font-display text-4xl leading-none text-accent-ink">Configurações</span>
+              </button>
             </div>
           ) : null}
 
@@ -1839,6 +1843,53 @@ export function EstratificacaoApp() {
               modelos={state.modelos}
             />
             </Suspense>
+          ) : null}
+
+          {screen.kind === "config" ? (
+            <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+              <p className="font-display text-4xl leading-none text-accent">Configurações</p>
+              <button
+                type="button"
+                onClick={() => push({ kind: "lados" })}
+                className="rounded-tile border border-line bg-surface py-5 text-left px-5"
+              >
+                <span className="block font-display text-4xl leading-none text-fg">Lados</span>
+              </button>
+              <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-5 py-4">
+                <p className="font-display text-2xl leading-none">Horas por caixa</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={pelasHoras}
+                  aria-label="Ativar horas por caixa"
+                  onClick={alternarProducaoHoras}
+                  className={cx("relative h-8 w-14 shrink-0 rounded-full", pelasHoras ? "bg-accent" : "bg-line")}
+                >
+                  <span className={cx("absolute top-1 size-6 rounded-full bg-white", pelasHoras ? "left-7" : "left-1")} />
+                </button>
+              </div>
+              {confirmarLimpeza ? (
+                <div className="rounded-tile border border-line bg-surface px-5 py-4">
+                  <p className="text-sm leading-relaxed text-fg">Apaga o que é anterior ao sábado desta semana. O apontamento de agora fica.</p>
+                  <div className="mt-4 flex gap-2">
+                    <button type="button" onClick={() => setConfirmarLimpeza(false)} className="flex-1 rounded-xl bg-surface-2 py-3 text-sm font-semibold">
+                      Cancelar
+                    </button>
+                    <button type="button" onClick={limparSemanaAntiga} className="flex-1 rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink">
+                      Limpar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmarLimpeza(true)}
+                  className="rounded-tile border border-line bg-surface py-5 text-left px-5"
+                >
+                  <span className="block font-display text-3xl leading-none text-fg">Limpar semana antiga</span>
+                </button>
+              )}
+            </div>
           ) : null}
 
           {screen.kind === "lados" ? (
@@ -2114,6 +2165,8 @@ function headerFor(screen: Screen): { context: string } {
       return { context: "Acompanhamento de horas" };
     case "lados":
       return { context: "Lados" };
+    case "config":
+      return { context: "Configurações" };
     case "menu":
       return { context: "Menu" };
     case "papel":
