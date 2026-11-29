@@ -1727,14 +1727,6 @@ export function EstratificacaoApp() {
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
               <button
                 type="button"
-                onClick={abrirMenu}
-                className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
-              >
-                <Menu className="size-4" />
-                Menu
-              </button>
-              <button
-                type="button"
                 onClick={irParaCasa}
                 className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
               >
@@ -1750,6 +1742,16 @@ export function EstratificacaoApp() {
                 Voltar
               </button>
             </div>
+          {screen.kind !== "papel" ? (
+            <button
+              type="button"
+              onClick={abrirMenu}
+              className="inline-flex shrink-0 items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
+            >
+              <Menu className="size-4" />
+              Menu
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -2072,20 +2074,12 @@ export function EstratificacaoApp() {
           <ChevronDown className="size-5 rotate-180" />
         </button>
       ) : null}
-      <nav data-nav="" className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <div className="grid grid-cols-3">
-            <button
-              type="button"
-              onClick={abrirMenu}
-              className="flex flex-col items-center gap-1 py-2 text-xs font-semibold text-accent"
-            >
-              <Menu className="size-5" />
-              Menu
-            </button>
+      <nav data-nav="" className="shrink-0 border-t border-line bg-surface px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={irParaCasa}
-              className="flex flex-col items-center gap-1 py-2 text-xs font-semibold text-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-tile border border-line py-3 text-sm font-semibold"
             >
               <House className="size-5" />
               Início
@@ -2093,7 +2087,7 @@ export function EstratificacaoApp() {
             <button
               type="button"
               onClick={back}
-              className="flex flex-col items-center gap-1 py-2 text-xs font-semibold text-accent"
+              className="inline-flex items-center justify-center gap-2 rounded-tile bg-accent py-3 text-sm font-semibold text-accent-ink"
             >
               <ChevronLeft className="size-5" />
               Voltar
