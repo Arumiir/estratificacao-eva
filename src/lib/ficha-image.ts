@@ -210,6 +210,27 @@ function drawRanking(ctx: CanvasRenderingContext2D, ficha: RankingImagem, width:
     legendaX += ctx.measureText(texto).width + 36;
   }
 
+  const total = ficha.maquinas.reduce((soma, item) => soma + item.total, 0);
+  const direita = width - margin - 22;
+  const valorTotal = `${total} ${total === 1 ? "par" : "pares"}`;
+  ctx.font = "700 42px 'Barlow Condensed', sans-serif";
+  const tituloW = ctx.measureText("RANKING DAS PERDAS").width;
+  ctx.font = "700 40px 'Barlow Condensed', sans-serif";
+  const valorW = ctx.measureText(valorTotal).width;
+  const cabeNoTopo = margin + 20 + tituloW + 28 + valorW <= direita;
+  ctx.fillStyle = "#fffaf7";
+  ctx.textAlign = "right";
+  if (cabeNoTopo) {
+    ctx.font = "700 13px 'Source Sans 3', sans-serif";
+    ctx.fillText("TOTAL", direita, 48);
+    ctx.font = "700 40px 'Barlow Condensed', sans-serif";
+    ctx.fillText(valorTotal, direita, 84);
+  } else {
+    ctx.font = "700 22px 'Barlow Condensed', sans-serif";
+    ctx.fillText(`TOTAL  ${valorTotal}`, direita, 52);
+  }
+  ctx.textAlign = "left";
+
   let yBase = 24 + 118 + 18;
   for (let inicio = 0; inicio < ficha.maquinas.length; inicio += cols) {
     const fatia = ficha.maquinas.slice(inicio, inicio + cols);
