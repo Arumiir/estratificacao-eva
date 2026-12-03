@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Box } from "lucide-react";
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
+import { CampoNumero, Teclado, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
 
 type Destino = "saldo" | "baixada";
 type Caixa = { destino: Destino | null; date?: string; turno?: Turno; em?: number };
@@ -395,11 +396,31 @@ export function AcompanhamentoHoras({
   const [modalProg, setModalProg] = useState<{ editId: string | null } | null>(null);
   const [modalNum, setModalNum] = useState<{ editId: string | null } | null>(null);
   const [numeroEscolhido, setNumeroEscolhido] = useState("");
+  const [nomeCampo, setNomeCampo] = useState("");
+  const [docCampo, setDocCampo] = useState("");
+  const [padraoCampo, setPadraoCampo] = useState("");
+  const [paresCampo, setParesCampo] = useState("");
+  const [caixaCampo, setCaixaCampo] = useState("");
+  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "padrao" | "totalPares" | "paresCheia" | null>(null);
+  const toque = useToque();
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
   const [aviso, setAviso] = useState("");
+  useFecharTeclado(Boolean(toque && focoNum), () => setFocoNum(null), focoNum);
+
+  function digitarNumero(tecla: string) {
+    if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
+    else if (focoNum === "documento") setDocCampo((atual) => teclaNumero(atual, tecla, { max: 8 }));
+    else if (focoNum === "padrao") setPadraoCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
+    else if (focoNum === "totalPares") setParesCampo((atual) => teclaNumero(atual, tecla, { max: 6 }));
+    else if (focoNum === "paresCheia") setCaixaCampo((atual) => teclaNumero(atual, tecla, { max: 4 }));
+  }
 
   aoVoltar.current = () => {
+    if (focoNum) {
+      setFocoNum(null);
+      return true;
+    }
     if (pergunta) {
       setPergunta(null);
       return true;
@@ -648,7 +669,7 @@ export function AcompanhamentoHoras({
             <button
               type="button"
               aria-label="Novo programa"
-              onClick={() => { setAviso(""); setModalProg({ editId: null }); }}
+              onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setModalProg({ editId: null }); }}
               className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink"
             >
               <Plus className="size-5" />
@@ -737,7 +758,7 @@ export function AcompanhamentoHoras({
               <button
                 type="button"
                 aria-label="Adicionar número"
-                onClick={() => { setAviso(""); setNumeroEscolhido(""); setModalNum({ editId: null }); }}
+                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
                 className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-ink"
               >
                 <Plus className="size-5" />
@@ -745,7 +766,7 @@ export function AcompanhamentoHoras({
               <button
                 type="button"
                 aria-label="Editar programa"
-                onClick={() => { setAviso(""); setModalProg({ editId: prog.id }); }}
+                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setModalProg({ editId: prog.id }); }}
                 className="grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
               >
                 <Pencil className="size-5" />
@@ -889,7 +910,7 @@ export function AcompanhamentoHoras({
                         })}
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <button type="button" onClick={() => { setAviso(""); setNumeroEscolhido(n.numero); setModalNum({ editId: n.id }); }} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm">
+                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm">
                           <Pencil className="size-3.5" /> Editar
                         </button>
                         <button
@@ -969,12 +990,12 @@ export function AcompanhamentoHoras({
       {modalProg && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setModalProg(null)}>
           <form
-            className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl"
+            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const nome = nomeLimpo(String(fd.get("nome") || "").trim());
-              const documento = String(fd.get("documento") || "").trim();
+              const nome = nomeLimpo(nomeCampo.trim());
+              const documento = docCampo.trim();
               const cor = String(fd.get("cor") || "").trim();
               const ordem = Number(fd.get("ordem")) || 0;
               const saldoAntes = fd.get("saldoAntes") === "1";
@@ -1013,11 +1034,20 @@ export function AcompanhamentoHoras({
               <span className="text-sm font-semibold">Saldo</span>
             </label>
             <label className="mb-1 block text-xs text-muted">Código do programa</label>
-            <input name="nome" className="mb-3 w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: 336027" defaultValue={modalProg.editId && prog ? nomeLimpo(prog.nome) : ""} />
+            <div className="mb-3" data-bloco="">
+              <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="Ex: 336027" ativo={focoNum === "nome"} onAbrir={() => setFocoNum("nome")} toque={toque} />
+            </div>
             <label className="mb-1 block text-xs text-muted">Documento</label>
-            <input name="documento" className="mb-3 w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: 28" defaultValue={modalProg.editId ? prog?.documento : ""} />
+            <div className="mb-3" data-bloco="">
+              <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="Ex: 28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
+            </div>
             <label className="mb-1 block text-xs text-muted">Cor</label>
             <input name="cor" className="mb-4 w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: Preto" defaultValue={modalProg.editId ? prog?.cor : ""} />
+            {toque && (focoNum === "nome" || focoNum === "documento") ? (
+              <div className="mb-4">
+                <Teclado modo="numero" onTecla={digitarNumero} />
+              </div>
+            ) : null}
             {aviso ? <p className="mb-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="flex gap-2">
               <button type="button" onClick={() => setModalProg(null)} className="flex-1 rounded-xl border border-line py-2.5 font-semibold">Cancelar</button>
@@ -1030,14 +1060,13 @@ export function AcompanhamentoHoras({
       {modalNum && prog && maq && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setModalNum(null)}>
           <form
-            className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl"
+            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
             onSubmit={(e) => {
               e.preventDefault();
-              const fd = new FormData(e.currentTarget);
               const numero = numeroEscolhido;
-              const padrao = String(fd.get("padrao") || "").trim();
-              const totalPares = String(fd.get("totalPares") || "").trim();
-              const paresCheia = String(fd.get("paresCheia") || "").trim();
+              const padrao = padraoCampo.trim().replace(",", ".");
+              const totalPares = paresCampo.trim();
+              const paresCheia = caixaCampo.trim();
               if (!numero || !padrao || !totalPares || !paresCheia) {
                 setAviso("Preencha a numeração, o padrão e os pares.");
                 return;
@@ -1092,17 +1121,28 @@ export function AcompanhamentoHoras({
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <label className="mb-1 block text-xs text-muted">Padrão</label>
-                <input name="padrao" className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: 15.09" defaultValue={modalNum.editId ? prog.numeros.find(n => n.id === modalNum.editId)?.padrao : ""} />
+                <div data-bloco="">
+                  <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={focoNum === "padrao"} onAbrir={() => setFocoNum("padrao")} toque={toque} decimal />
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs text-muted">Pares da carga</label>
-                <input name="totalPares" className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: 160" defaultValue={modalNum.editId ? prog.numeros.find(n => n.id === modalNum.editId)?.totalPares : ""} />
+                <div data-bloco="">
+                  <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="Ex: 160" ativo={focoNum === "totalPares"} onAbrir={() => setFocoNum("totalPares")} toque={toque} />
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs text-muted">Pares por caixa</label>
-                <input name="paresCheia" className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5" placeholder="Ex: 20" defaultValue={modalNum.editId ? prog.numeros.find(n => n.id === modalNum.editId)?.paresCheia : ""} />
+                <div data-bloco="">
+                  <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="Ex: 20" ativo={focoNum === "paresCheia"} onAbrir={() => setFocoNum("paresCheia")} toque={toque} />
+                </div>
               </div>
             </div>
+            {toque && (focoNum === "padrao" || focoNum === "totalPares" || focoNum === "paresCheia") ? (
+              <div className="mt-4">
+                <Teclado modo="numero" decimal={focoNum === "padrao"} onTecla={digitarNumero} />
+              </div>
+            ) : null}
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setModalNum(null)} className="flex-1 rounded-xl border border-line py-2.5 font-semibold">Cancelar</button>

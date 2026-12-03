@@ -138,6 +138,21 @@ export function teclaTexto(texto: string, tecla: string): string {
   return `${texto}${tecla}`.slice(0, 16);
 }
 
+export function teclaNumero(texto: string, tecla: string, opcoes?: { max?: number; decimal?: boolean }): string {
+  const max = opcoes?.max ?? 8;
+  const decimal = opcoes?.decimal ?? false;
+  if (tecla === "⌫") return texto.slice(0, -1);
+  if (tecla === "," || tecla === ".") {
+    if (!decimal || /[,.]/.test(texto)) return texto;
+    return `${texto || "0"},`.slice(0, max);
+  }
+  if (!/^\d$/.test(tecla)) return texto;
+  if (texto === "0") return tecla;
+  const casa = texto.split(/[,.]/)[1];
+  if (casa !== undefined && casa.length >= 2) return texto;
+  return `${texto}${tecla}`.slice(0, max);
+}
+
 export function teclaLivre(texto: string, tecla: string): string {
   if (tecla === "⌫") return texto.slice(0, -1);
   if (tecla === " ") return texto.length >= 32 || texto.endsWith(" ") || texto.length === 0 ? texto : `${texto} `;
@@ -188,10 +203,12 @@ function Tecla({
 export function Teclado({
   modo,
   conta,
+  decimal = false,
   onTecla,
 }: {
-  modo: "conta" | "matriz";
+  modo: "conta" | "matriz" | "numero";
   conta?: Campo["modo"];
+  decimal?: boolean;
   onTecla: (tecla: string) => void;
 }) {
   const linhas =
@@ -202,27 +219,38 @@ export function Teclado({
           ["7", "8", "9"],
           ["-", "0", "+"],
         ]
-      : [
-          ["1", "2", "3"],
-          ["4", "5", "6"],
-          ["7", "8", "9"],
-          ["/", "0", "⌫"],
-        ];
+      : modo === "numero"
+        ? [
+            ["1", "2", "3"],
+            ["4", "5", "6"],
+            ["7", "8", "9"],
+            decimal ? [",", "0", "⌫"] : ["⌫", "0", ""],
+          ]
+        : [
+            ["1", "2", "3"],
+            ["4", "5", "6"],
+            ["7", "8", "9"],
+            ["/", "0", "⌫"],
+          ];
   return (
     <div data-teclado="" className="rounded-3xl bg-accent-soft p-2">
       <div className="grid gap-1.5">
         {linhas.map((linha) => (
-          <div key={linha.join("")} className="grid grid-cols-3 gap-1.5">
-            {linha.map((tecla) => (
-              <Tecla
-                key={tecla}
-                tom={tecla === "+" || tecla === "-" || tecla === "/" ? "acao" : tecla === "⌫" ? "apagar" : "numero"}
-                ativo={(tecla === "+" && conta === "soma") || (tecla === "-" && conta === "tira")}
-                onClick={() => onTecla(tecla)}
-              >
-                {tecla === "-" ? "–" : tecla}
-              </Tecla>
-            ))}
+          <div key={linha.join("-")} className="grid grid-cols-3 gap-1.5">
+            {linha.map((tecla) =>
+              tecla ? (
+                <Tecla
+                  key={tecla}
+                  tom={tecla === "+" || tecla === "-" || tecla === "/" || tecla === "," ? "acao" : tecla === "⌫" ? "apagar" : "numero"}
+                  ativo={(tecla === "+" && conta === "soma") || (tecla === "-" && conta === "tira")}
+                  onClick={() => onTecla(tecla)}
+                >
+                  {tecla === "-" ? "–" : tecla}
+                </Tecla>
+              ) : (
+                <span key="vazio" />
+              ),
+            )}
           </div>
         ))}
         {modo === "conta" ? (
@@ -232,6 +260,51 @@ export function Teclado({
         ) : null}
       </div>
     </div>
+  );
+}
+
+export function CampoNumero({
+  valor,
+  onChange,
+  placeholder,
+  ativo,
+  onAbrir,
+  toque,
+  decimal = false,
+}: {
+  valor: string;
+  onChange: (valor: string) => void;
+  placeholder: string;
+  ativo: boolean;
+  onAbrir: () => void;
+  toque: boolean;
+  decimal?: boolean;
+}) {
+  const classe = "w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-left tabular-nums";
+  if (!toque) {
+    return (
+      <input
+        inputMode={decimal ? "decimal" : "numeric"}
+        value={valor}
+        placeholder={placeholder}
+        onChange={(event) =>
+          onChange(event.target.value.replace(decimal ? /[^\d,.]/g : /\D/g, "").slice(0, 12))
+        }
+        className={`${classe} border-line`}
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-campo-teclado=""
+      data-bloco=""
+      data-foco={ativo ? "" : undefined}
+      onClick={onAbrir}
+      className={`${classe} ${ativo ? "border-accent ring-2 ring-accent" : "border-line"} ${valor ? "text-fg" : "text-muted"}`}
+    >
+      {valor || placeholder}
+    </button>
   );
 }
 
