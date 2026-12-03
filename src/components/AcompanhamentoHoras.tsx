@@ -400,7 +400,8 @@ function carimbar(antes: Data, depois: Data, date = diaDasHoras()): Data {
 const CHAVE_PRODUTOS = "eva-catalogo-produtos";
 
 type ValorMatriz = { qtd: number; padrao: string };
-type ProdutoCatalogo = { id: string; codigo: string; valores: ValorMatriz[] };
+type CaixaProduto = { numero: string; pares: string };
+type ProdutoCatalogo = { id: string; codigo: string; valores: ValorMatriz[]; caixas: CaixaProduto[] };
 
 function lerValores(bruto: unknown): ValorMatriz[] {
   if (!Array.isArray(bruto)) return [];
@@ -410,6 +411,16 @@ function lerValores(bruto: unknown): ValorMatriz[] {
     const padrao = String((linha as { padrao?: unknown }).padrao || "").replace(",", ".");
     return qtd > 0 && padrao ? [{ qtd, padrao }] : [];
   }).sort((a, b) => a.qtd - b.qtd);
+}
+
+function lerCaixas(bruto: unknown): CaixaProduto[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto.flatMap((linha) => {
+    if (!linha || typeof linha !== "object") return [];
+    const numero = String((linha as { numero?: unknown }).numero || "");
+    const pares = String((linha as { pares?: unknown }).pares || "").replace(/\D/g, "");
+    return numero && pares ? [{ numero, pares }] : [];
+  });
 }
 
 function lerCatalogo(): ProdutoCatalogo[] {
@@ -422,7 +433,8 @@ function lerCatalogo(): ProdutoCatalogo[] {
       const id = String((item as { id?: unknown }).id || "");
       const codigo = String((item as { codigo?: unknown }).codigo || "").trim();
       const valores = lerValores((item as { valores?: unknown }).valores);
-      return id && codigo ? [{ id, codigo, valores }] : [];
+      const caixas = lerCaixas((item as { caixas?: unknown }).caixas);
+      return id && codigo ? [{ id, codigo, valores, caixas }] : [];
     });
   } catch {
     return [];
@@ -433,6 +445,10 @@ function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quan
   const produto = produtos.find((item) => item.id === produtoId);
   const qtd = Math.max(0, Math.round(parseNum(quantidade)));
   return produto?.valores.find((item) => item.qtd === qtd)?.padrao || "";
+}
+
+function paresDaCaixa(produtos: ProdutoCatalogo[], produtoId: string, numero: string) {
+  return produtos.find((item) => item.id === produtoId)?.caixas.find((item) => item.numero === numero)?.pares || "";
 }
 
 function nomeLimpo(nome: string) {
@@ -517,11 +533,15 @@ export function AcompanhamentoHoras({
   const [qtdLinha, setQtdLinha] = useState("1");
   const [padraoLinha, setPadraoLinha] = useState("");
   const [linhasPadrao, setLinhasPadrao] = useState<ValorMatriz[]>([]);
+  const [caixasProduto, setCaixasProduto] = useState<CaixaProduto[]>([]);
+  const [numCaixa, setNumCaixa] = useState("");
+  const [paresCaixa, setParesCaixa] = useState("");
+  const [produtoEditId, setProdutoEditId] = useState<string | null>(null);
   const [baseCampo, setBaseCampo] = useState("");
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
   const [caixaCampo, setCaixaCampo] = useState("");
-  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "cor" | "padraoBase" | "moldes" | "padrao" | "totalPares" | "paresCheia" | "catalogoNome" | "catalogoPadrao" | null>(null);
+  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "cor" | "padraoBase" | "moldes" | "padrao" | "totalPares" | "paresCheia" | "catalogoNome" | "catalogoPadrao" | "catalogoPares" | null>(null);
   const toque = useToque();
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
@@ -539,6 +559,7 @@ export function AcompanhamentoHoras({
     else if (focoNum === "paresCheia") setCaixaCampo((atual) => teclaNumero(atual, tecla, { max: 4 }));
     else if (focoNum === "catalogoNome") setNovoProduto((atual) => teclaNumero(atual, tecla, { max: 12 }));
     else if (focoNum === "catalogoPadrao") setPadraoLinha((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
+    else if (focoNum === "catalogoPares") setParesCaixa((atual) => teclaNumero(atual, tecla, { max: 4 }));
   }
 
   useEffect(() => {
@@ -822,8 +843,12 @@ export function AcompanhamentoHoras({
               type="button"
               aria-label="Adicionar produto"
               onClick={() => {
+                setProdutoEditId(null);
                 setNovoProduto("");
                 setLinhasPadrao([]);
+                setCaixasProduto([]);
+                setNumCaixa("");
+                setParesCaixa("");
                 setQtdLinha("1");
                 setPadraoLinha("");
                 setFocoNum(null);
@@ -845,14 +870,36 @@ export function AcompanhamentoHoras({
                     <p className="font-display text-2xl leading-none">{item.codigo}</p>
                     <p className="mt-1 truncate text-sm text-muted">{item.valores.map((linha) => `${linha.qtd} matr. ${linha.padrao.replace(".", ",")}`).join(" · ") || "Sem padrão"}</p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Remover ${item.codigo}`}
-                    onClick={() => setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id))}
-                    className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-200 text-red-600"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      aria-label={`Editar ${item.codigo}`}
+                      onClick={() => {
+                        setProdutoEditId(item.id);
+                        setNovoProduto(item.codigo);
+                        setLinhasPadrao(item.valores);
+                        setCaixasProduto(item.caixas);
+                        setNumCaixa("");
+                        setParesCaixa("");
+                        setQtdLinha("1");
+                        setPadraoLinha("");
+                        setFocoNum(null);
+                        setAviso("");
+                        setScreen("produto");
+                      }}
+                      className="grid size-11 place-items-center rounded-2xl border border-line text-accent"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover ${item.codigo}`}
+                      onClick={() => setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id))}
+                      className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-200 text-red-600"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -862,61 +909,113 @@ export function AcompanhamentoHoras({
 
       {screen === "produto" && (
         <div>
-          <h2 className="font-display text-4xl leading-none">Novo produto</h2>
+          <h2 className="font-display text-4xl leading-none">{produtoEditId ? "Editar produto" : "Novo produto"}</h2>
           <label className="mb-1 mt-4 block text-xs text-muted">Produto</label>
           <div data-bloco="">
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={focoNum === "catalogoNome"} onAbrir={() => setFocoNum("catalogoNome")} toque={toque} />
           </div>
-          <div className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
-            <label>
-              <span className="mb-1 block text-xs text-muted">Matrizes</span>
-              <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
-                  <option key={qtd} value={qtd}>{qtd}</option>
+          <section className="mt-4 rounded-3xl border border-line bg-surface p-4">
+            <h3 className="font-display text-2xl leading-none">Acondicionamento</h3>
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+              <label>
+                <span className="mb-1 block text-xs text-muted">Numeração</span>
+                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+                  <option value="">—</option>
+                  {NUMEROS_MATRIZ.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="mb-1 block text-xs text-muted">Pares</span>
+                <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" ativo={focoNum === "catalogoPares"} onAbrir={() => setFocoNum("catalogoPares")} toque={toque} />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const pares = paresCaixa.trim();
+                if (!numCaixa || !(parseNum(pares) > 0)) {
+                  setAviso("Escolha o número e os pares da caixa.");
+                  return;
+                }
+                setCaixasProduto((atual) => [...atual.filter((item) => item.numero !== numCaixa), { numero: numCaixa, pares }].sort((a, b) => NUMEROS_MATRIZ.indexOf(a.numero as (typeof NUMEROS_MATRIZ)[number]) - NUMEROS_MATRIZ.indexOf(b.numero as (typeof NUMEROS_MATRIZ)[number])));
+                setNumCaixa("");
+                setParesCaixa("");
+                setFocoNum(null);
+                setAviso("");
+              }}
+              className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
+            >
+              Incluir
+            </button>
+            {caixasProduto.length > 0 ? (
+              <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
+                {caixasProduto.map((linha) => (
+                  <li key={linha.numero} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
+                    <span className="text-sm font-semibold">{linha.numero}</span>
+                    <span className="text-sm tabular-nums">{linha.pares} pares</span>
+                    <button type="button" aria-label="Remover" onClick={() => setCaixasProduto((atual) => atual.filter((item) => item.numero !== linha.numero))} className="grid size-9 place-items-center rounded-xl text-red-600">
+                      <Trash2 className="size-4" />
+                    </button>
+                  </li>
                 ))}
-              </select>
-            </label>
-            <label>
-              <span className="mb-1 block text-xs text-muted">Padrão</span>
-              <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="Ex: 15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const padrao = padraoLinha.trim().replace(",", ".");
-              const qtd = Math.round(parseNum(qtdLinha));
-              if (!(qtd > 0) || !(parseNum(padrao) > 0)) {
-                setAviso("Coloque a quantidade e o padrão.");
-                return;
-              }
-              setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
-              setPadraoLinha("");
-              setFocoNum(null);
-              setAviso("");
-            }}
-            className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
-          >
-            Incluir
-          </button>
-          {linhasPadrao.length > 0 ? (
-            <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
-              {linhasPadrao.map((linha) => (
-                <li key={linha.qtd} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
-                  <span className="text-sm font-semibold">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</span>
-                  <span className="text-sm tabular-nums">{linha.padrao.replace(".", ",")}</span>
-                  <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="grid size-9 place-items-center rounded-xl text-red-600">
-                    <Trash2 className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+              </ul>
+            ) : null}
+          </section>
+          <section className="mt-3 rounded-3xl border border-line bg-surface p-4">
+            <h3 className="font-display text-2xl leading-none">Padrões</h3>
+            <div className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+              <label>
+                <span className="mb-1 block text-xs text-muted">Matrizes</span>
+                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
+                    <option key={qtd} value={qtd}>{qtd}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="mb-1 block text-xs text-muted">Padrão</span>
+                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="Ex: 15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const padrao = padraoLinha.trim().replace(",", ".");
+                const qtd = Math.round(parseNum(qtdLinha));
+                if (!(qtd > 0) || !(parseNum(padrao) > 0)) {
+                  setAviso("Coloque a quantidade e o padrão.");
+                  return;
+                }
+                setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
+                setPadraoLinha("");
+                setFocoNum(null);
+                setAviso("");
+              }}
+              className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
+            >
+              Incluir
+            </button>
+            {linhasPadrao.length > 0 ? (
+              <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
+                {linhasPadrao.map((linha) => (
+                  <li key={linha.qtd} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
+                    <span className="text-sm font-semibold">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</span>
+                    <span className="text-sm tabular-nums">{linha.padrao.replace(".", ",")}</span>
+                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="grid size-9 place-items-center rounded-xl text-red-600">
+                      <Trash2 className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
           {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
-          {toque && (focoNum === "catalogoNome" || focoNum === "catalogoPadrao") ? (
+          {toque && (focoNum === "catalogoNome" || focoNum === "catalogoPadrao" || focoNum === "catalogoPares") ? (
             <div className="fixed inset-x-0 bottom-[4.75rem] z-30 px-4">
               <div className="mx-auto max-w-md">
-                {focoNum === "catalogoNome" ? <Teclado modo="numero" onTecla={digitarNumero} /> : <Teclado modo="numero" decimal onTecla={digitarNumero} />}
+                {focoNum === "catalogoPadrao" ? <Teclado modo="numero" decimal onTecla={digitarNumero} /> : <Teclado modo="numero" onTecla={digitarNumero} />}
               </div>
             </div>
           ) : (
@@ -928,7 +1027,8 @@ export function AcompanhamentoHoras({
                   setAviso("Coloque o produto e ao menos um padrão.");
                   return;
                 }
-                setProdutos((atual) => [...atual, { id: Date.now().toString(), codigo, valores: linhasPadrao }]);
+                const salvo = { id: produtoEditId || Date.now().toString(), codigo, valores: linhasPadrao, caixas: caixasProduto };
+                setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
                 setAviso("");
                 setScreen("produtos");
               }}
@@ -1363,13 +1463,14 @@ export function AcompanhamentoHoras({
               e.preventDefault();
               const numero = numeroEscolhido;
               const totalPares = paresCampo.trim();
-              const paresCheia = caixaCampo.trim();
               const produto = produtos.find((item) => item.id === prog.produtoId);
+              const daCaixa = paresDaCaixa(produtos, prog.produtoId || "", numero);
+              const paresCheia = produto ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : daCaixa) : caixaCampo.trim();
               const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
               const ferra = String(Math.max(0, Math.round(parseNum(moldesCampo))) || "");
               if (produto) {
                 if (!numero || !totalPares || !paresCheia || !(parseNum(padraoAuto) > 0)) {
-                  setAviso(parseNum(padraoAuto) > 0 ? "Preencha a numeração e os pares." : "Esse produto não tem padrão para essa quantidade de matrizes.");
+                  setAviso(!parseNum(padraoAuto) ? "Esse produto não tem padrão para essa quantidade de matrizes." : !paresCheia ? "Esse número não tem acondicionamento neste produto." : "Preencha a numeração e os pares.");
                   return;
                 }
               } else if (!numero || !totalPares || !paresCheia || !padraoCampo.trim()) {
@@ -1448,7 +1549,11 @@ export function AcompanhamentoHoras({
               </label>
             </div>
             {prog.produtoId ? (
-              <p className="mb-3 text-sm font-semibold text-accent">Padrão EVA: {padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",") || "—"}</p>
+              <p className="mb-3 text-sm font-semibold text-accent">
+                Padrão EVA: {padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",") || "—"}
+                {" · "}
+                Caixa: {(modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : paresDaCaixa(produtos, prog.produtoId, numeroEscolhido)) || "—"} pares
+              </p>
             ) : null}
             <div className="grid grid-cols-2 gap-3">
               {!prog.produtoId && parseNum(prog.padraoBase || "") > 0 ? (
@@ -1475,18 +1580,20 @@ export function AcompanhamentoHoras({
                   </div>
                 </div>
               ) : null}
-              <div>
+              <div className={prog.produtoId ? "col-span-2" : undefined}>
                 <label className="mb-1 block text-xs text-muted">Pares da carga</label>
                 <div data-bloco="">
                   <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="Ex: 160" ativo={focoNum === "totalPares"} onAbrir={() => setFocoNum("totalPares")} toque={toque} />
                 </div>
               </div>
+              {prog.produtoId ? null : (
               <div>
                 <label className="mb-1 block text-xs text-muted">Pares por caixa</label>
                 <div data-bloco="">
                   <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="Ex: 20" ativo={focoNum === "paresCheia"} onAbrir={() => setFocoNum("paresCheia")} toque={toque} />
                 </div>
               </div>
+              )}
             </div>
             {toque && (focoNum === "moldes" || focoNum === "padrao" || focoNum === "totalPares" || focoNum === "paresCheia") ? (
               <div className="mt-4">
