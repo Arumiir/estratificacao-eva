@@ -884,10 +884,7 @@ export function AcompanhamentoHoras({
             <div className="mt-4 grid gap-2">
               {produtos.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3">
-                  <div className="min-w-0">
-                    <p className="font-display text-2xl leading-none">{item.codigo}</p>
-                    <p className="mt-1 truncate text-sm text-muted">{item.valores.map((linha) => `${linha.qtd} matr. ${linha.padrao.replace(".", ",")}`).join(" · ") || "Sem padrão"}</p>
-                  </div>
+                  <p className="min-w-0 truncate font-display text-2xl leading-none">{item.codigo}</p>
                   <div className="flex shrink-0 gap-2">
                     <button
                       type="button"
@@ -936,7 +933,7 @@ export function AcompanhamentoHoras({
             <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, caixa: !atual.caixa }))} className="flex w-full items-center gap-3 p-4 text-left">
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-2xl leading-none">Acondicionamento</span>
-                <span className="mt-1 block truncate text-sm text-muted">{caixasProduto.length ? caixasProduto.map((linha) => `${linha.numero} · ${linha.pares}`).join(" · ") : "Nenhum número"}</span>
+                <span className="mt-1 block text-sm text-muted">{caixasProduto.length ? `${caixasProduto.length} ${caixasProduto.length === 1 ? "número" : "números"}` : "Nenhum número"}</span>
               </span>
               <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.caixa ? "rotate-180" : ""}`} />
             </button>
@@ -995,7 +992,7 @@ export function AcompanhamentoHoras({
             <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, padrao: !atual.padrao }))} className="flex w-full items-center gap-3 p-4 text-left">
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-2xl leading-none">Padrões</span>
-                <span className="mt-1 block truncate text-sm text-muted">{linhasPadrao.length ? linhasPadrao.map((linha) => `${linha.qtd} matr. ${linha.padrao.replace(".", ",")}`).join(" · ") : "Nenhum padrão"}</span>
+                <span className="mt-1 block text-sm text-muted">{linhasPadrao.length ? `${linhasPadrao.length} ${linhasPadrao.length === 1 ? "padrão" : "padrões"}` : "Nenhum padrão"}</span>
               </span>
               <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.padrao ? "rotate-180" : ""}`} />
             </button>
