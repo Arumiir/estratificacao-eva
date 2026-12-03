@@ -1390,7 +1390,17 @@ export function AcompanhamentoHoras({
       )}
 
       {modalProg && (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setModalProg(null)}>
+        <div
+          className={`fixed inset-0 z-50 grid bg-black/40 p-3 ${toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? "items-start pt-4" : "place-items-end sm:place-items-center"}`}
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return;
+            if (toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor")) {
+              setFocoNum(null);
+              return;
+            }
+            setModalProg(null);
+          }}
+        >
           <form
             className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
             onSubmit={(e) => {
@@ -1424,60 +1434,67 @@ export function AcompanhamentoHoras({
               setModalProg(null);
             }}
           >
-            <h3 className="mb-4 text-lg font-bold">{modalProg.editId ? "Editar programa" : "Novo programa"}</h3>
-            <label className="mb-1 block text-xs text-muted">Ordem</label>
-            <select
-              name="ordem"
-              defaultValue={modalProg.editId && prog ? ordemPrograma(prog) : Math.min(12, (maq?.programas ?? []).reduce((max, item) => Math.max(max, ordemPrograma(item) < 99 ? ordemPrograma(item) : 0), 0) + 1)}
-              className="mb-3 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
-            >
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((item) => (
-                <option key={item} value={item}>{item}º programa</option>
-              ))}
-            </select>
-            <label className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
-              <input name="saldoAntes" type="checkbox" value="1" defaultChecked={Boolean(modalProg.editId && prog?.saldoAntes)} className="size-4 accent-amber-600" />
-              <span className="text-sm font-semibold">Saldo</span>
-            </label>
-            <label className="mb-1 block text-xs text-muted">Código do programa</label>
-            <div className="mb-3" data-bloco="">
-              <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="Ex: 336027" ativo={focoNum === "nome"} onAbrir={() => setFocoNum("nome")} toque={toque} />
+            <h3 className="mb-3 text-lg font-bold">{modalProg.editId ? "Editar programa" : "Novo programa"}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <label>
+                <span className="mb-1 block text-xs text-muted">Ordem</span>
+                <select
+                  name="ordem"
+                  defaultValue={modalProg.editId && prog ? ordemPrograma(prog) : Math.min(12, (maq?.programas ?? []).reduce((max, item) => Math.max(max, ordemPrograma(item) < 99 ? ordemPrograma(item) : 0), 0) + 1)}
+                  className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-2 py-2 text-sm"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((item) => (
+                    <option key={item} value={item}>{item}º</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-end">
+                <span className="flex h-10 w-full items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 text-sm font-semibold">
+                  <input name="saldoAntes" type="checkbox" value="1" defaultChecked={Boolean(modalProg.editId && prog?.saldoAntes)} className="size-4 accent-amber-600" />
+                  Saldo
+                </span>
+              </label>
+              <label data-bloco="">
+                <span className="mb-1 block text-xs text-muted">Código</span>
+                <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={focoNum === "nome"} onAbrir={() => setFocoNum("nome")} toque={toque} />
+              </label>
+              <label data-bloco="">
+                <span className="mb-1 block text-xs text-muted">Documento</span>
+                <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
+              </label>
+              <label data-bloco="">
+                <span className="mb-1 block text-xs text-muted">Cor</span>
+                <CampoNumero valor={corCampo} onChange={setCorCampo} placeholder="Preto" ativo={focoNum === "cor"} onAbrir={() => setFocoNum("cor")} toque={toque} texto />
+              </label>
+              <label>
+                <span className="mb-1 block text-xs text-muted">Produto</span>
+                <select
+                  value={produtoCampo}
+                  onChange={(event) => setProdutoCampo(event.target.value)}
+                  className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-2 py-2 text-sm"
+                >
+                  <option value="">—</option>
+                  {produtos.map((item) => (
+                    <option key={item.id} value={item.id}>{item.codigo}</option>
+                  ))}
+                </select>
+              </label>
             </div>
-            <label className="mb-1 block text-xs text-muted">Documento</label>
-            <div className="mb-3" data-bloco="">
-              <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="Ex: 28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
-            </div>
-            <label className="mb-1 block text-xs text-muted">Cor</label>
-            <div className="mb-3" data-bloco="">
-              <CampoNumero valor={corCampo} onChange={setCorCampo} placeholder="Ex: Preto" ativo={focoNum === "cor"} onAbrir={() => setFocoNum("cor")} toque={toque} texto />
-            </div>
-            {toque && focoNum === "cor" ? (
-              <div className="mb-4">
-                <TecladoLetras onTecla={digitarNumero} />
-              </div>
-            ) : null}
-            <label className="mb-1 block text-xs text-muted">Produto</label>
-            <select
-              value={produtoCampo}
-              onChange={(event) => setProdutoCampo(event.target.value)}
-              className="mb-4 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
-            >
-              <option value="">—</option>
-              {produtos.map((item) => (
-                <option key={item.id} value={item.id}>{item.codigo}</option>
-              ))}
-            </select>
-            {toque && (focoNum === "nome" || focoNum === "documento") ? (
-              <div className="mb-4">
-                <Teclado modo="numero" onTecla={digitarNumero} />
-              </div>
-            ) : null}
-            {aviso ? <p className="mb-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
-            <div className="flex gap-2">
+            {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
+            {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? null : (
+            <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
               <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
+            )}
           </form>
+          {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? (
+            <div className="fixed inset-x-0 bottom-[4.75rem] z-[60] px-4">
+              <div className="mx-auto max-w-md">
+                {focoNum === "cor" ? <TecladoLetras onTecla={digitarNumero} /> : <Teclado modo="numero" onTecla={digitarNumero} />}
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
