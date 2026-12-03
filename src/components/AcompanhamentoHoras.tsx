@@ -451,6 +451,23 @@ function paresDaCaixa(produtos: ProdutoCatalogo[], produtoId: string, numero: st
   return produtos.find((item) => item.id === produtoId)?.caixas.find((item) => item.numero === numero)?.pares || "";
 }
 
+function valoresVisiveis(produtos: ProdutoCatalogo[], produtoId: string, padrao: string) {
+  const ligado = produtos.find((item) => item.id === produtoId);
+  if (ligado) return ligado.valores;
+  const alvo = parseNum(padrao);
+  if (!(alvo > 0)) return [];
+  const donos = produtos.filter((item) => item.valores.some((linha) => Math.abs(parseNum(linha.padrao) - alvo) < 0.001));
+  return donos.length === 1 ? donos[0].valores : [];
+}
+
+function matrizesEstabelecidas(produtos: ProdutoCatalogo[], produtoId: string, numero: { ferra?: string; padrao: string }) {
+  const valores = valoresVisiveis(produtos, produtoId, numero.padrao);
+  const salva = Math.round(parseNum(numero.ferra || ""));
+  if (salva > 0 && (valores.length === 0 || valores.some((linha) => linha.qtd === salva))) return String(salva);
+  const peloPadrao = valores.find((linha) => Math.abs(parseNum(linha.padrao) - parseNum(numero.padrao)) < 0.001);
+  return peloPadrao ? String(peloPadrao.qtd) : salva > 0 ? String(salva) : "";
+}
+
 function nomeLimpo(nome: string) {
   return nome.replace(/\s*\(\s*\d+\s*º\s*prog\.?\s*\)\s*$/i, "").trim();
 }
@@ -1307,7 +1324,7 @@ export function AcompanhamentoHoras({
                         })}
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(n.ferra || "1"); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-line px-4 text-sm font-semibold">
+                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-line px-4 text-sm font-semibold">
                           <Pencil className="size-3.5" /> Editar
                         </button>
                         <button
@@ -1563,9 +1580,15 @@ export function AcompanhamentoHoras({
                   className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
                 >
                   <option value="">—</option>
-                  {(produtos.find((item) => item.id === prog.produtoId)?.valores ?? []).map((linha) => (
-                    <option key={linha.qtd} value={linha.qtd}>{linha.qtd}</option>
-                  ))}
+                  {(() => {
+                    const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
+                    const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
+                    const qtd = Math.round(parseNum(moldesCampo));
+                    const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
+                    return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => (
+                      <option key={linha.qtd} value={String(linha.qtd)}>{linha.qtd}</option>
+                    ));
+                  })()}
                 </select>
               </label>
             </div>
