@@ -153,11 +153,12 @@ export function teclaNumero(texto: string, tecla: string, opcoes?: { max?: numbe
   return `${texto}${tecla}`.slice(0, max);
 }
 
-export function teclaLivre(texto: string, tecla: string): string {
+export function teclaCor(texto: string, tecla: string): string {
   if (tecla === "⌫") return texto.slice(0, -1);
-  if (tecla === " ") return texto.length >= 32 || texto.endsWith(" ") || texto.length === 0 ? texto : `${texto} `;
-  if (!/^[a-z0-9/]$/i.test(tecla)) return texto;
-  return `${texto}${tecla}`.slice(0, 32);
+  if (tecla === " ") return !texto || texto.endsWith(" ") || texto.length >= 32 ? texto : `${texto} `;
+  if (!/^[a-z0-9]$/i.test(tecla)) return texto;
+  const letra = /^[a-z]$/i.test(tecla) && (texto.length === 0 || texto.endsWith(" ")) ? tecla.toUpperCase() : tecla.toLowerCase();
+  return `${texto}${letra}`.slice(0, 32);
 }
 
 export function dicaDoCampo(campo: Campo | undefined): string {
@@ -224,7 +225,7 @@ export function Teclado({
             ["1", "2", "3"],
             ["4", "5", "6"],
             ["7", "8", "9"],
-            decimal ? [",", "0", "⌫"] : ["⌫", "0", ""],
+            decimal ? [",", "0", "⌫"] : ["", "0", "⌫"],
           ]
         : [
             ["1", "2", "3"],
@@ -271,6 +272,7 @@ export function CampoNumero({
   onAbrir,
   toque,
   decimal = false,
+  texto = false,
 }: {
   valor: string;
   onChange: (valor: string) => void;
@@ -279,16 +281,19 @@ export function CampoNumero({
   onAbrir: () => void;
   toque: boolean;
   decimal?: boolean;
+  texto?: boolean;
 }) {
-  const classe = "w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-left tabular-nums";
+  const classe = `w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-left${texto ? "" : " tabular-nums"}`;
   if (!toque) {
     return (
       <input
-        inputMode={decimal ? "decimal" : "numeric"}
+        inputMode={texto ? "text" : decimal ? "decimal" : "numeric"}
         value={valor}
         placeholder={placeholder}
         onChange={(event) =>
-          onChange(event.target.value.replace(decimal ? /[^\d,.]/g : /\D/g, "").slice(0, 12))
+          onChange(
+            (texto ? event.target.value.replace(/[^\p{L}\d ]/gu, "") : event.target.value.replace(decimal ? /[^\d,.]/g : /\D/g, "")).slice(0, texto ? 32 : 12),
+          )
         }
         className={`${classe} border-line`}
       />
@@ -345,11 +350,8 @@ export function TecladoLetras({ onTecla }: { onTecla: (tecla: string) => void })
           </div>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-4 gap-1">
-        <button type="button" onClick={() => onTecla("/")} className="h-10 rounded-xl bg-accent font-display text-xl leading-none text-accent-ink">
-          /
-        </button>
-        <button type="button" onClick={() => onTecla(" ")} className="col-span-2 h-10 rounded-xl bg-white text-sm font-semibold text-[#1d2a3a]">
+      <div className="mt-1 grid grid-cols-[1fr_4.5rem] gap-1">
+        <button type="button" onClick={() => onTecla(" ")} className="h-10 rounded-xl bg-white text-sm font-semibold text-[#1d2a3a]">
           espaço
         </button>
         <button type="button" aria-label="Apagar" onClick={() => onTecla("⌫")} className="h-10 rounded-xl bg-white text-lg text-[#5c6b7e]">
