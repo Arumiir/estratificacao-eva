@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Box } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Box, Layers } from "lucide-react";
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, Teclado, TecladoLetras, teclaCor, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
@@ -16,6 +16,7 @@ type Numero = {
   marcadas: boolean[];
   caixas?: (Caixa | Destino | null)[];
   modoSaldo?: boolean;
+  ferra?: string;
   em?: number;
 };
 
@@ -26,6 +27,8 @@ type Programa = {
   cor: string;
   ordem: number;
   saldoAntes: boolean;
+  padraoBase?: string;
+  produtoId?: string;
   numeros: Numero[];
   em?: number;
 };
@@ -55,6 +58,31 @@ function parseNum(s: string): number {
   return s ? parseFloat(String(s).replace(",", ".")) || 0 : 0;
 }
 
+function moldesDe(numero: { ferra?: string }): number {
+  const valor = parseNum(numero.ferra || "1");
+  return valor > 0 ? valor : 1;
+}
+
+function textoPadrao(valor: number): string {
+  const arred = Math.round(valor * 100) / 100;
+  return Number.isFinite(arred) && arred > 0 ? String(arred) : "";
+}
+
+function comPadrao<T extends Programa>(programa: T): T {
+  const base = parseNum(programa.padraoBase || "");
+  if (!(base > 0) || programa.numeros.length === 0) return programa;
+  const soma = programa.numeros.reduce((total, numero) => total + moldesDe(numero), 0);
+  if (!(soma > 0)) return programa;
+  return {
+    ...programa,
+    numeros: programa.numeros.map((numero) => ({
+      ...numero,
+      ferra: String(moldesDe(numero)),
+      padrao: textoPadrao((base * moldesDe(numero)) / soma),
+    })),
+  };
+}
+
 function lerCaixa(bruto: Caixa | Destino | null | undefined, marcada = false): Caixa | null {
   if (bruto === "saldo" || bruto === "baixada") return { destino: bruto };
   if (bruto && typeof bruto === "object" && (bruto.destino === "saldo" || bruto.destino === "baixada" || bruto.destino === null)) return bruto;
@@ -65,7 +93,8 @@ function destinoCaixa(num: Numero, index: number): Destino | null {
   return lerCaixa(num.caixas?.[index], !num.caixas && Boolean(num.marcadas?.[index]))?.destino ?? null;
 }
 
-function caixaDeOutroTurno(num: Numero, index: number, turno: Turno, date: string) {
+function caixaDeOutroTurno(num: Numero, index: number, turno: Turno, date: string, permanente: boolean) {
+  if (permanente) return false;
   const caixa = lerCaixa(num.caixas?.[index], !num.caixas && Boolean(num.marcadas?.[index]));
   return caixa?.destino === "baixada" && Boolean(caixa.turno && caixa.date) && (caixa.turno !== turno || caixa.date !== date);
 }
@@ -159,6 +188,41 @@ function totaisMaquina(m: Maquina) {
   return { hb, sd, atrasado };
 }
 
+export function resumoQuadro(dia: HorasDia | null): Record<string, { hb: number; sd: number; producao: number }> {
+  const mapa: Record<string, { hb: number; sd: number; producao: number }> = {};
+  if (!dia) return mapa;
+  for (const item of dia.maquinas) {
+    const maquina: Maquina = {
+      id: item.id,
+      nome: item.id,
+      saldo: 0,
+      obs: item.obs ?? "",
+      obsEm: item.obsEm ?? 0,
+      programas: (item.programas ?? []).map((programa) => ({
+        ...programa,
+        numeros: (programa.numeros ?? []).map((numero) => ({
+          ...numero,
+          marcadas: (numero.caixas ?? []).map((caixa) => Boolean(caixa?.destino)),
+        })),
+      })),
+    };
+    const totais = totaisMaquina(maquina);
+    let producao = 0;
+    for (const programa of maquina.programas) {
+      for (const numero of programa.numeros) {
+        const conta = calcNumber(numero);
+        const caixas = caixasDe(numero);
+        for (let i = 0; i < conta.totalCaixas; i++) {
+          if (caixas[i]?.destino !== "baixada") continue;
+          producao += i < conta.qtdCheias ? conta.paresCheia : conta.ultima;
+        }
+      }
+    }
+    mapa[item.id] = { hb: totais.hb, sd: totais.sd, producao: Math.round(producao) };
+  }
+  return mapa;
+}
+
 export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: number; sd: number; obs: string }> {
   const guardado = lerHorasLocal();
   if (!guardado) return {};
@@ -224,6 +288,8 @@ function dadosDe(dia: HorasDia): Data {
         cor: programa.cor,
         ordem: programa.ordem,
         saldoAntes: programa.saldoAntes,
+        padraoBase: programa.padraoBase,
+        produtoId: programa.produtoId,
         em: programa.em,
         numeros: programa.numeros.map((numero) => ({
           id: numero.id,
@@ -232,6 +298,7 @@ function dadosDe(dia: HorasDia): Data {
           totalPares: numero.totalPares,
           paresCheia: numero.paresCheia,
           modoSaldo: numero.modoSaldo,
+          ferra: numero.ferra,
           em: numero.em,
           marcadas: numero.caixas.map((caixa) => Boolean(caixa.destino)),
           caixas: numero.caixas.map((caixa) => ({ destino: caixa.destino, date: caixa.date, turno: caixa.turno, em: caixa.em })),
@@ -264,6 +331,8 @@ function paraDia(origem: Data): HorasDia {
           cor: programa.cor,
           ordem: programa.ordem,
           saldoAntes: programa.saldoAntes,
+          padraoBase: programa.padraoBase || "",
+          produtoId: programa.produtoId || "",
           em: programa.em ?? 0,
           numeros: (programa.numeros ?? []).map((numero) => {
             em = Math.max(em, numero.em ?? 0);
@@ -274,6 +343,7 @@ function paraDia(origem: Data): HorasDia {
               totalPares: numero.totalPares,
               paresCheia: numero.paresCheia,
               modoSaldo: Boolean(numero.modoSaldo),
+              ferra: numero.ferra || "",
               em: numero.em ?? 0,
               caixas: caixasDe(numero).map((caixa) => {
                 em = Math.max(em, caixa?.em ?? 0);
@@ -289,7 +359,7 @@ function paraDia(origem: Data): HorasDia {
   return { date: base.date, em, maquinas, apagados: origem.apagados ?? [] };
 }
 
-function carimbar(antes: Data, depois: Data): Data {
+function carimbar(antes: Data, depois: Data, date = diaDasHoras()): Data {
   const now = Date.now();
   const apagados = [...(depois.apagados ?? antes.apagados ?? [])];
   const maquinas = depois.maquinas.map((maquina) => {
@@ -304,7 +374,7 @@ function carimbar(antes: Data, depois: Data): Data {
       programas: (maquina.programas ?? []).map((programa) => {
         const antiga = velha?.programas.find((item) => item.id === programa.id);
         const estrutura =
-          !antiga || antiga.nome !== programa.nome || antiga.documento !== programa.documento || antiga.cor !== programa.cor || antiga.ordem !== programa.ordem || antiga.saldoAntes !== programa.saldoAntes || antiga.numeros.length !== programa.numeros.length;
+          !antiga || antiga.nome !== programa.nome || antiga.documento !== programa.documento || antiga.cor !== programa.cor || antiga.ordem !== programa.ordem || antiga.saldoAntes !== programa.saldoAntes || (antiga.padraoBase || "") !== (programa.padraoBase || "") || (antiga.produtoId || "") !== (programa.produtoId || "") || antiga.numeros.length !== programa.numeros.length;
         return {
           ...programa,
           em: estrutura ? now : programa.em ?? antiga?.em ?? now,
@@ -316,6 +386,7 @@ function carimbar(antes: Data, depois: Data): Data {
               antigo.padrao !== numero.padrao ||
               antigo.totalPares !== numero.totalPares ||
               antigo.paresCheia !== numero.paresCheia ||
+              (antigo.ferra || "") !== (numero.ferra || "") ||
               Boolean(antigo.modoSaldo) !== Boolean(numero.modoSaldo);
             return { ...numero, em: mudou ? now : numero.em ?? antigo?.em ?? 0 };
           }),
@@ -323,7 +394,45 @@ function carimbar(antes: Data, depois: Data): Data {
       }),
     };
   });
-  return { ...depois, date: diaDasHoras(), maquinas, apagados };
+  return { ...depois, date, maquinas, apagados };
+}
+
+const CHAVE_PRODUTOS = "eva-catalogo-produtos";
+
+type ValorMatriz = { qtd: number; padrao: string };
+type ProdutoCatalogo = { id: string; codigo: string; valores: ValorMatriz[] };
+
+function lerValores(bruto: unknown): ValorMatriz[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto.flatMap((linha) => {
+    if (!linha || typeof linha !== "object") return [];
+    const qtd = Math.round(Number((linha as { qtd?: unknown }).qtd));
+    const padrao = String((linha as { padrao?: unknown }).padrao || "").replace(",", ".");
+    return qtd > 0 && padrao ? [{ qtd, padrao }] : [];
+  }).sort((a, b) => a.qtd - b.qtd);
+}
+
+function lerCatalogo(): ProdutoCatalogo[] {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_PRODUTOS) || "[]");
+    const lista = Array.isArray(bruto) ? bruto : Array.isArray((bruto as { produtos?: unknown }).produtos) ? (bruto as { produtos: unknown[] }).produtos : [];
+    return lista.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const id = String((item as { id?: unknown }).id || "");
+      const codigo = String((item as { codigo?: unknown }).codigo || "").trim();
+      const valores = lerValores((item as { valores?: unknown }).valores);
+      return id && codigo ? [{ id, codigo, valores }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
+  const produto = produtos.find((item) => item.id === produtoId);
+  const qtd = Math.max(0, Math.round(parseNum(quantidade)));
+  return produto?.valores.find((item) => item.qtd === qtd)?.padrao || "";
 }
 
 function nomeLimpo(nome: string) {
@@ -378,6 +487,7 @@ export function AcompanhamentoHoras({
   remoto,
   onGravar,
   modelos,
+  permanente = false,
 }: {
   aoVoltar: { current: (() => boolean) | null };
   onProducao: (machine: MachineId, numero: string, pares: number, date: string, turno: Turno) => void;
@@ -385,24 +495,33 @@ export function AcompanhamentoHoras({
   remoto: HorasDia | null;
   onGravar: (dia: HorasDia) => void;
   modelos: readonly MachineId[];
+  permanente?: boolean;
 }) {
   const turnoAtivo: Turno = "1";
   const dia = diaDasHoras();
   const [data, setData] = useState<Data>({ maquinas: [] });
-  const [screen, setScreen] = useState<"home" | "maq" | "prog">("home");
+  const [screen, setScreen] = useState<"home" | "maq" | "prog" | "produtos" | "produto">("home");
   const [currentMaqId, setCurrentMaqId] = useState<string | null>(null);
   const [currentProgId, setCurrentProgId] = useState<string | null>(null);
   const [openNums, setOpenNums] = useState<Set<string>>(new Set());
   const [modalProg, setModalProg] = useState<{ editId: string | null } | null>(null);
   const [modalNum, setModalNum] = useState<{ editId: string | null } | null>(null);
   const [numeroEscolhido, setNumeroEscolhido] = useState("");
+  const [moldesCampo, setMoldesCampo] = useState("1");
   const [nomeCampo, setNomeCampo] = useState("");
   const [docCampo, setDocCampo] = useState("");
   const [corCampo, setCorCampo] = useState("");
+  const [produtoCampo, setProdutoCampo] = useState("");
+  const [produtos, setProdutos] = useState<ProdutoCatalogo[]>(() => lerCatalogo());
+  const [novoProduto, setNovoProduto] = useState("");
+  const [qtdLinha, setQtdLinha] = useState("1");
+  const [padraoLinha, setPadraoLinha] = useState("");
+  const [linhasPadrao, setLinhasPadrao] = useState<ValorMatriz[]>([]);
+  const [baseCampo, setBaseCampo] = useState("");
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
   const [caixaCampo, setCaixaCampo] = useState("");
-  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "cor" | "padrao" | "totalPares" | "paresCheia" | null>(null);
+  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "cor" | "padraoBase" | "moldes" | "padrao" | "totalPares" | "paresCheia" | "catalogoNome" | "catalogoPadrao" | null>(null);
   const toque = useToque();
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
@@ -413,10 +532,22 @@ export function AcompanhamentoHoras({
     if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
     else if (focoNum === "documento") setDocCampo((atual) => teclaNumero(atual, tecla, { max: 8 }));
     else if (focoNum === "cor") setCorCampo((atual) => teclaCor(atual, tecla));
+    else if (focoNum === "padraoBase") setBaseCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
+    else if (focoNum === "moldes") setMoldesCampo((atual) => teclaNumero(atual, tecla, { max: 2 }));
     else if (focoNum === "padrao") setPadraoCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
     else if (focoNum === "totalPares") setParesCampo((atual) => teclaNumero(atual, tecla, { max: 6 }));
     else if (focoNum === "paresCheia") setCaixaCampo((atual) => teclaNumero(atual, tecla, { max: 4 }));
+    else if (focoNum === "catalogoNome") setNovoProduto((atual) => teclaNumero(atual, tecla, { max: 12 }));
+    else if (focoNum === "catalogoPadrao") setPadraoLinha((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
   }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAVE_PRODUTOS, JSON.stringify(produtos));
+    } catch {
+      /* a prévia segue sem gravar o catálogo */
+    }
+  }, [produtos]);
 
   aoVoltar.current = () => {
     if (focoNum) {
@@ -443,6 +574,14 @@ export function AcompanhamentoHoras({
       setScreen("maq");
       return true;
     }
+    if (screen === "produto") {
+      setScreen("produtos");
+      return true;
+    }
+    if (screen === "produtos") {
+      setScreen("home");
+      return true;
+    }
     if (screen === "maq") {
       setScreen("home");
       return true;
@@ -458,14 +597,15 @@ export function AcompanhamentoHoras({
   useEffect(() => {
     const hoje = diaDasHoras();
     const local = lerHorasLocal();
-    setData(dadosDe(local && local.date === hoje ? local : horasVazias(hoje)));
-  }, []);
+    setData(dadosDe(local && (permanente || local.date === hoje) ? local : horasVazias(hoje)));
+  }, [permanente]);
 
   useEffect(() => {
-    if (!remoto || remoto.date !== diaDasHoras()) return;
+    if (!remoto || (!permanente && remoto.date !== diaDasHoras())) return;
     setData((atual) => {
       if (!atual.maquinas.length) return atual;
-      const junto = juntarHoras(paraDia(atual), remoto);
+      const local = paraDia(atual);
+      const junto = juntarHoras(permanente ? { ...local, date: remoto.date } : local, remoto);
       if (!junto || assinatura(junto) === assinatura(paraDia(atual))) return atual;
       return dadosDe(junto);
     });
@@ -474,7 +614,7 @@ export function AcompanhamentoHoras({
   useEffect(() => {
     const id = window.setInterval(() => {
       const hoje = diaDasHoras();
-      setData((atual) => (atual.date === hoje ? atual : dadosDe(horasVazias(hoje))));
+      setData((atual) => (permanente || atual.date === hoje ? atual : dadosDe(horasVazias(hoje))));
     }, 30000);
     return () => window.clearInterval(id);
   }, []);
@@ -510,7 +650,7 @@ export function AcompanhamentoHoras({
   }, [data, dia, turnoAtivo, onProducao, enviarProducao]);
 
   useEffect(() => {
-    if (!data.maquinas.length || data.date !== diaDasHoras()) return;
+    if (!data.maquinas.length || (!permanente && data.date !== diaDasHoras())) return;
     salvarHorasLocal(paraDia(data));
   }, [data]);
 
@@ -524,7 +664,7 @@ export function AcompanhamentoHoras({
       const next = carimbar(d, {
         ...d,
         maquinas: base.map((m) => (m.id === id ? updater(m) : m)),
-      });
+      }, permanente ? d.date : undefined);
       onGravar(paraDia(next));
       return next;
     });
@@ -624,10 +764,20 @@ export function AcompanhamentoHoras({
 
   return (
     <div className="text-fg">
-      <div className="mb-3">
+      <div className="relative mb-3 flex min-h-11 items-center justify-center">
         <p className="text-center text-sm font-semibold text-muted">
           {TURNO_LABEL[turnoAtivo]} · {formatDateBR(dia)}
         </p>
+        {screen === "home" ? (
+          <button
+            type="button"
+            aria-label="Produtos"
+            onClick={() => { setFocoNum(null); setAviso(""); setScreen("produtos"); }}
+            className="absolute right-0 grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
+          >
+            <Layers className="size-5" strokeWidth={2.2} />
+          </button>
+        ) : null}
       </div>
       {screen === "home" && (
         <div className="grid grid-cols-2 gap-2">
@@ -664,17 +814,143 @@ export function AcompanhamentoHoras({
         </div>
       )}
 
+      {screen === "produtos" && (
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-4xl leading-none">Produtos</h2>
+            <button
+              type="button"
+              aria-label="Adicionar produto"
+              onClick={() => {
+                setNovoProduto("");
+                setLinhasPadrao([]);
+                setQtdLinha("1");
+                setPadraoLinha("");
+                setFocoNum(null);
+                setAviso("");
+                setScreen("produto");
+              }}
+              className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-ink"
+            >
+              <Plus className="size-5" strokeWidth={2.4} />
+            </button>
+          </div>
+          {produtos.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">Nenhum produto.</p>
+          ) : (
+            <div className="mt-4 grid gap-2">
+              {produtos.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-2xl leading-none">{item.codigo}</p>
+                    <p className="mt-1 truncate text-sm text-muted">{item.valores.map((linha) => `${linha.qtd} matr. ${linha.padrao.replace(".", ",")}`).join(" · ") || "Sem padrão"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remover ${item.codigo}`}
+                    onClick={() => setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id))}
+                    className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-200 text-red-600"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {screen === "produto" && (
+        <div>
+          <h2 className="font-display text-4xl leading-none">Novo produto</h2>
+          <label className="mb-1 mt-4 block text-xs text-muted">Produto</label>
+          <div data-bloco="">
+            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={focoNum === "catalogoNome"} onAbrir={() => setFocoNum("catalogoNome")} toque={toque} />
+          </div>
+          <div className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+            <label>
+              <span className="mb-1 block text-xs text-muted">Matrizes</span>
+              <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
+                  <option key={qtd} value={qtd}>{qtd}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="mb-1 block text-xs text-muted">Padrão</span>
+              <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="Ex: 15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
+            </label>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const padrao = padraoLinha.trim().replace(",", ".");
+              const qtd = Math.round(parseNum(qtdLinha));
+              if (!(qtd > 0) || !(parseNum(padrao) > 0)) {
+                setAviso("Coloque a quantidade e o padrão.");
+                return;
+              }
+              setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
+              setPadraoLinha("");
+              setFocoNum(null);
+              setAviso("");
+            }}
+            className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
+          >
+            Incluir
+          </button>
+          {linhasPadrao.length > 0 ? (
+            <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
+              {linhasPadrao.map((linha) => (
+                <li key={linha.qtd} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
+                  <span className="text-sm font-semibold">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</span>
+                  <span className="text-sm tabular-nums">{linha.padrao.replace(".", ",")}</span>
+                  <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="grid size-9 place-items-center rounded-xl text-red-600">
+                    <Trash2 className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
+          {toque && (focoNum === "catalogoNome" || focoNum === "catalogoPadrao") ? (
+            <div className="fixed inset-x-0 bottom-[4.75rem] z-30 px-4">
+              <div className="mx-auto max-w-md">
+                {focoNum === "catalogoNome" ? <Teclado modo="numero" onTecla={digitarNumero} /> : <Teclado modo="numero" decimal onTecla={digitarNumero} />}
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const codigo = novoProduto.trim();
+                if (!codigo || linhasPadrao.length === 0) {
+                  setAviso("Coloque o produto e ao menos um padrão.");
+                  return;
+                }
+                setProdutos((atual) => [...atual, { id: Date.now().toString(), codigo, valores: linhasPadrao }]);
+                setAviso("");
+                setScreen("produtos");
+              }}
+              className="mt-4 h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-ink"
+            >
+              Salvar
+            </button>
+          )}
+        </div>
+      )}
+
       {screen === "maq" && maq && (
         <div>
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-4xl leading-none">{maq.id}</h2>
             <button
               type="button"
-              aria-label="Novo programa"
-              onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setModalProg({ editId: null }); }}
-              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink"
+              onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setModalProg({ editId: null }); }}
+              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-ink"
             >
-              <Plus className="size-5" />
+              <Plus className="size-5" strokeWidth={2.4} />
+              Programa
             </button>
           </div>
           {(() => {
@@ -751,35 +1027,33 @@ export function AcompanhamentoHoras({
 
       {screen === "prog" && prog && maq && (
         <div>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="font-display text-4xl leading-none">{tituloPrograma(prog)}</h2>
-              <p className="text-sm text-muted">Documento: {prog.documento || "—"}{prog.cor ? ` · ${prog.cor}` : ""}{prog.saldoAntes ? " · Saldo anterior" : ""}</p>
-            </div>
-            <div className="flex gap-2">
+          <div>
+            <h2 className="font-display text-4xl leading-none">{tituloPrograma(prog)}</h2>
+            <p className="mt-1 text-sm text-muted">Documento: {prog.documento || "—"}{prog.cor ? ` · ${prog.cor}` : ""}{produtos.find((item) => item.id === prog.produtoId)?.codigo ? ` · ${produtos.find((item) => item.id === prog.produtoId)?.codigo}` : ""}{prog.saldoAntes ? " · Saldo anterior" : ""}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
-                aria-label="Adicionar número"
-                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
-                className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-ink"
+                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
+                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-ink"
               >
-                <Plus className="size-5" />
+                <Plus className="size-5" strokeWidth={2.4} />
+                Número
               </button>
               <button
                 type="button"
-                aria-label="Editar programa"
-                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setModalProg({ editId: prog.id }); }}
-                className="grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
+                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setModalProg({ editId: prog.id }); }}
+                className="inline-flex h-12 items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold"
               >
-                <Pencil className="size-5" />
+                <Pencil className="size-4" />
+                Editar
               </button>
               <button
                 type="button"
-                aria-label="Apagar programa"
                 onClick={() => setApagar({ tipo: "programa" })}
-                className="grid size-11 place-items-center rounded-2xl border border-red-200 bg-surface text-red-600"
+                className="inline-flex h-12 items-center gap-2 rounded-2xl border border-red-200 bg-surface px-4 text-sm font-semibold text-red-600"
               >
-                <Trash2 className="size-5" />
+                <Trash2 className="size-4" />
+                Apagar
               </button>
             </div>
           </div>
@@ -787,7 +1061,7 @@ export function AcompanhamentoHoras({
             <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3">
               <p className="text-sm font-semibold text-red-700">Apagar este programa?</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setApagar(null)} className="rounded-xl border border-line bg-surface py-2 text-sm font-semibold">
+                <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line bg-surface text-sm font-semibold">
                   Cancelar
                 </button>
                 <button
@@ -797,7 +1071,7 @@ export function AcompanhamentoHoras({
                     setApagar(null);
                     setScreen("maq");
                   }}
-                  className="rounded-xl bg-red-600 py-2 text-sm font-semibold text-white"
+                  className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
                 >
                   Apagar
                 </button>
@@ -854,7 +1128,7 @@ export function AcompanhamentoHoras({
                     <span className="flex-1">
                       <span className="font-semibold">Nº {n.numero}</span>
                       <span className="block text-xs text-muted">
-                        Padrão {n.padrao} · {cn.qtdCheias} cheias{cn.ultima > 0 ? ` + ${Math.round(cn.ultima)}p` : ""} · {n.totalPares}p
+                        Padrão {n.padrao}{moldesDe(n) > 1 ? ` · ${moldesDe(n)} moldes` : ""} · {cn.qtdCheias} cheias{cn.ultima > 0 ? ` + ${Math.round(cn.ultima)}p` : ""} · {n.totalPares}p
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-center gap-1">
@@ -895,7 +1169,7 @@ export function AcompanhamentoHoras({
                     <div className="p-4">
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(3.4rem,1fr))] gap-2">
                         {Array.from({ length: cn.totalCaixas }, (_, i) => {
-                          if (caixaDeOutroTurno(n, i, turnoAtivo, dia)) return null;
+                          if (caixaDeOutroTurno(n, i, turnoAtivo, dia, permanente)) return null;
                           const p = i < cn.qtdCheias ? cn.paresCheia : cn.ultima;
                           const destino = destinoCaixa(n, i);
                           return (
@@ -912,13 +1186,13 @@ export function AcompanhamentoHoras({
                         })}
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm">
+                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(n.ferra || "1"); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-line px-4 text-sm font-semibold">
                           <Pencil className="size-3.5" /> Editar
                         </button>
                         <button
                           type="button"
                           onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600"
+                          className="inline-flex h-11 items-center gap-2 rounded-2xl border border-red-200 px-4 text-sm font-semibold text-red-600"
                         >
                           <Trash2 className="size-3.5" /> Remover
                         </button>
@@ -927,7 +1201,7 @@ export function AcompanhamentoHoras({
                         <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3">
                           <p className="text-sm font-semibold text-red-700">Remover este número?</p>
                           <div className="mt-2 grid grid-cols-2 gap-2">
-                            <button type="button" onClick={() => setApagar(null)} className="rounded-xl border border-line bg-surface py-2 text-sm font-semibold">
+                            <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line bg-surface text-sm font-semibold">
                               Cancelar
                             </button>
                             <button
@@ -936,12 +1210,12 @@ export function AcompanhamentoHoras({
                                 updateMaq(maq.id, (m) => ({
                                   ...m,
                                   programas: m.programas.map((p) =>
-                                    p.id === prog.id ? { ...p, numeros: p.numeros.filter((x) => x.id !== n.id) } : p,
+                                    p.id === prog.id ? comPadrao({ ...p, numeros: p.numeros.filter((x) => x.id !== n.id) }) : p,
                                   ),
                                 }));
                                 setApagar(null);
                               }}
-                              className="rounded-xl bg-red-600 py-2 text-sm font-semibold text-white"
+                              className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
                             >
                               Remover
                             </button>
@@ -970,7 +1244,7 @@ export function AcompanhamentoHoras({
                   definirCaixa(pergunta.numId, pergunta.idx, null);
                   setPergunta(null);
                 }}
-                className="rounded-xl border border-line py-2.5 text-sm font-semibold"
+                className="h-12 rounded-2xl border border-line text-sm font-semibold"
               >
                 Desmarcar
               </button>
@@ -980,7 +1254,7 @@ export function AcompanhamentoHoras({
                   definirCaixa(pergunta.numId, pergunta.idx, pergunta.atual === "saldo" ? "baixada" : "saldo");
                   setPergunta(null);
                 }}
-                className="rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-ink"
+                className="h-12 rounded-2xl bg-accent text-sm font-semibold text-accent-ink"
               >
                 {pergunta.atual === "saldo" ? "Tornar hora" : "Tornar saldo"}
               </button>
@@ -1005,15 +1279,19 @@ export function AcompanhamentoHoras({
                 setAviso("Coloque o código do programa.");
                 return;
               }
+              if (!modalProg.editId && !produtoCampo) {
+                setAviso(produtos.length ? "Escolha o produto." : "Cadastre um produto antes.");
+                return;
+              }
               if (modalProg.editId) {
                 updateMaq(maq.id, (m) => ({
                   ...m,
-                  programas: m.programas.map((p) => (p.id === modalProg.editId ? { ...p, nome, documento, cor, ordem, saldoAntes } : p)),
+                  programas: m.programas.map((p) => (p.id === modalProg.editId ? { ...p, nome, documento, cor, ordem, saldoAntes, produtoId: produtoCampo } : p)),
                 }));
               } else {
                 updateMaq(maq.id, (m) => ({
                   ...m,
-                  programas: [...m.programas, { id: Date.now().toString(), nome, documento, cor, ordem, saldoAntes, numeros: [] }],
+                  programas: [...m.programas, { id: Date.now().toString(), nome, documento, cor, ordem, saldoAntes, produtoId: produtoCampo, numeros: [] }],
                 }));
               }
               setAviso("");
@@ -1044,7 +1322,7 @@ export function AcompanhamentoHoras({
               <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="Ex: 28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
             </div>
             <label className="mb-1 block text-xs text-muted">Cor</label>
-            <div className="mb-4" data-bloco="">
+            <div className="mb-3" data-bloco="">
               <CampoNumero valor={corCampo} onChange={setCorCampo} placeholder="Ex: Preto" ativo={focoNum === "cor"} onAbrir={() => setFocoNum("cor")} toque={toque} texto />
             </div>
             {toque && focoNum === "cor" ? (
@@ -1052,6 +1330,17 @@ export function AcompanhamentoHoras({
                 <TecladoLetras onTecla={digitarNumero} />
               </div>
             ) : null}
+            <label className="mb-1 block text-xs text-muted">Produto</label>
+            <select
+              value={produtoCampo}
+              onChange={(event) => setProdutoCampo(event.target.value)}
+              className="mb-4 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
+            >
+              <option value="">—</option>
+              {produtos.map((item) => (
+                <option key={item.id} value={item.id}>{item.codigo}</option>
+              ))}
+            </select>
             {toque && (focoNum === "nome" || focoNum === "documento") ? (
               <div className="mb-4">
                 <Teclado modo="numero" onTecla={digitarNumero} />
@@ -1059,8 +1348,8 @@ export function AcompanhamentoHoras({
             ) : null}
             {aviso ? <p className="mb-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="flex gap-2">
-              <button type="button" onClick={() => setModalProg(null)} className="flex-1 rounded-xl border border-line py-2.5 font-semibold">Cancelar</button>
-              <button type="submit" className="flex-1 rounded-xl bg-accent py-2.5 font-semibold text-accent-ink">Salvar</button>
+              <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
+              <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
           </form>
         </div>
@@ -1073,13 +1362,24 @@ export function AcompanhamentoHoras({
             onSubmit={(e) => {
               e.preventDefault();
               const numero = numeroEscolhido;
-              const padrao = padraoCampo.trim().replace(",", ".");
               const totalPares = paresCampo.trim();
               const paresCheia = caixaCampo.trim();
-              if (!numero || !padrao || !totalPares || !paresCheia) {
+              const produto = produtos.find((item) => item.id === prog.produtoId);
+              const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
+              const ferra = String(Math.max(0, Math.round(parseNum(moldesCampo))) || "");
+              if (produto) {
+                if (!numero || !totalPares || !paresCheia || !(parseNum(padraoAuto) > 0)) {
+                  setAviso(parseNum(padraoAuto) > 0 ? "Preencha a numeração e os pares." : "Esse produto não tem padrão para essa quantidade de matrizes.");
+                  return;
+                }
+              } else if (!numero || !totalPares || !paresCheia || !padraoCampo.trim()) {
                 setAviso("Preencha a numeração, o padrão e os pares.");
                 return;
               }
+              const padraoManual = padraoCampo.trim().replace(",", ".");
+              const base = parseNum(prog.padraoBase || "");
+              const padraoSalvo = produto ? padraoAuto : base > 0 ? "" : padraoManual;
+              const aplicar = (numeros: Numero[]) => (produto ? numeros : comPadrao({ ...prog, numeros }).numeros);
               if (modalNum.editId) {
                 updateMaq(maq.id, (m) => ({
                   ...m,
@@ -1087,9 +1387,11 @@ export function AcompanhamentoHoras({
                     p.id === prog.id
                       ? {
                           ...p,
-                          numeros: ordenarNumeros(p.numeros.map((n) =>
-                            n.id === modalNum.editId ? { ...n, numero, padrao, totalPares, paresCheia } : n
-                          )),
+                          numeros: ordenarNumeros(aplicar(p.numeros.map((n) =>
+                            n.id === modalNum.editId
+                              ? { ...n, numero, padrao: produto ? padraoSalvo : base > 0 ? n.padrao : padraoManual, totalPares, paresCheia, ferra: produto || base > 0 ? ferra : n.ferra }
+                              : n
+                          ))),
                         }
                       : p
                   ),
@@ -1100,7 +1402,10 @@ export function AcompanhamentoHoras({
                   ...m,
                   programas: m.programas.map((p) =>
                     p.id === prog.id
-                      ? { ...p, numeros: ordenarNumeros([...p.numeros, { id, numero, padrao, totalPares, paresCheia, marcadas: [], caixas: [], modoSaldo: false }]) }
+                      ? {
+                          ...p,
+                          numeros: ordenarNumeros(aplicar([...p.numeros, { id, numero, padrao: produto ? padraoSalvo : base > 0 ? "" : padraoManual, totalPares, paresCheia, ferra: produto || base > 0 ? ferra : "", marcadas: [], caixas: [], modoSaldo: false }])),
+                        }
                       : p
                   ),
                 }));
@@ -1111,29 +1416,65 @@ export function AcompanhamentoHoras({
             }}
           >
             <h3 className="mb-4 text-lg font-bold">{modalNum.editId ? "Editar número" : "Adicionar número"}</h3>
-            <label className="mb-3 block">
-              <span className="mb-1 block text-xs text-muted">Numeração</span>
-              <select
-                value={numeroEscolhido}
-                onChange={(event) => setNumeroEscolhido(event.target.value)}
-                className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
-              >
-                <option value="">—</option>
-                {NUMEROS_MATRIZ.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-                {numeroEscolhido && !NUMEROS_MATRIZ.includes(numeroEscolhido as (typeof NUMEROS_MATRIZ)[number]) ? (
-                  <option value={numeroEscolhido}>{numeroEscolhido}</option>
-                ) : null}
-              </select>
-            </label>
+            <div className="mb-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+              <label className="min-w-0">
+                <span className="mb-1 block text-xs text-muted">Numeração</span>
+                <select
+                  value={numeroEscolhido}
+                  onChange={(event) => setNumeroEscolhido(event.target.value)}
+                  className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
+                >
+                  <option value="">—</option>
+                  {NUMEROS_MATRIZ.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                  {numeroEscolhido && !NUMEROS_MATRIZ.includes(numeroEscolhido as (typeof NUMEROS_MATRIZ)[number]) ? (
+                    <option value={numeroEscolhido}>{numeroEscolhido}</option>
+                  ) : null}
+                </select>
+              </label>
+              <label>
+                <span className="mb-1 block text-xs text-muted">Matrizes</span>
+                <select
+                  value={moldesCampo}
+                  onChange={(event) => setMoldesCampo(event.target.value)}
+                  className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5"
+                >
+                  <option value="">—</option>
+                  {(produtos.find((item) => item.id === prog.produtoId)?.valores ?? []).map((linha) => (
+                    <option key={linha.qtd} value={linha.qtd}>{linha.qtd}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {prog.produtoId ? (
+              <p className="mb-3 text-sm font-semibold text-accent">Padrão EVA: {padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",") || "—"}</p>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <label className="mb-1 block text-xs text-muted">Padrão</label>
-                <div data-bloco="">
-                  <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={focoNum === "padrao"} onAbrir={() => setFocoNum("padrao")} toque={toque} decimal />
+              {!prog.produtoId && parseNum(prog.padraoBase || "") > 0 ? (
+                <div className="col-span-2">
+                  <label className="mb-1 block text-xs text-muted">Moldes</label>
+                  <div data-bloco="">
+                    <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="Ex: 1" ativo={focoNum === "moldes"} onAbrir={() => setFocoNum("moldes")} toque={toque} decimal />
+                  </div>
+                  <p className="mt-2 text-sm font-semibold text-accent">
+                    Padrão EVA: {(() => {
+                      const base = parseNum(prog.padraoBase || "");
+                      const atual = parseNum(moldesCampo) || 1;
+                      const outros = prog.numeros.filter((item) => item.id !== modalNum.editId);
+                      const soma = outros.reduce((total, item) => total + moldesDe(item), 0) + atual;
+                      return textoPadrao((base * atual) / soma) || "—";
+                    })()}
+                  </p>
                 </div>
-              </div>
+              ) : !prog.produtoId ? (
+                <div className="col-span-2">
+                  <label className="mb-1 block text-xs text-muted">Padrão</label>
+                  <div data-bloco="">
+                    <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={focoNum === "padrao"} onAbrir={() => setFocoNum("padrao")} toque={toque} decimal />
+                  </div>
+                </div>
+              ) : null}
               <div>
                 <label className="mb-1 block text-xs text-muted">Pares da carga</label>
                 <div data-bloco="">
@@ -1147,15 +1488,15 @@ export function AcompanhamentoHoras({
                 </div>
               </div>
             </div>
-            {toque && (focoNum === "padrao" || focoNum === "totalPares" || focoNum === "paresCheia") ? (
+            {toque && (focoNum === "moldes" || focoNum === "padrao" || focoNum === "totalPares" || focoNum === "paresCheia") ? (
               <div className="mt-4">
                 <Teclado modo="numero" decimal={focoNum === "padrao"} onTecla={digitarNumero} />
               </div>
             ) : null}
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setModalNum(null)} className="flex-1 rounded-xl border border-line py-2.5 font-semibold">Cancelar</button>
-              <button type="submit" className="flex-1 rounded-xl bg-accent py-2.5 font-semibold text-accent-ink">Salvar</button>
+              <button type="button" onClick={() => setModalNum(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
+              <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
           </form>
         </div>

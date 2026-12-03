@@ -14,6 +14,7 @@ export type NumeroSync = {
   totalPares: string;
   paresCheia: string;
   modoSaldo: boolean;
+  ferra: string;
   em: number;
   caixas: CaixaSync[];
 };
@@ -25,6 +26,8 @@ export type ProgramaSync = {
   cor: string;
   ordem: number;
   saldoAntes: boolean;
+  padraoBase: string;
+  produtoId: string;
   em: number;
   numeros: NumeroSync[];
 };
@@ -71,7 +74,7 @@ function lerCaixa(value: unknown): CaixaSync | null {
 
 function lerNumero(value: unknown): NumeroSync | null {
   if (!value || typeof value !== "object") return null;
-  const item = value as { id?: unknown; numero?: unknown; padrao?: unknown; totalPares?: unknown; paresCheia?: unknown; modoSaldo?: unknown; em?: unknown; caixas?: unknown };
+  const item = value as { id?: unknown; numero?: unknown; padrao?: unknown; totalPares?: unknown; paresCheia?: unknown; modoSaldo?: unknown; ferra?: unknown; em?: unknown; caixas?: unknown };
   const id = texto(item.id);
   if (!id) return null;
   return {
@@ -81,6 +84,7 @@ function lerNumero(value: unknown): NumeroSync | null {
     totalPares: texto(item.totalPares),
     paresCheia: texto(item.paresCheia),
     modoSaldo: Boolean(item.modoSaldo),
+    ferra: texto(item.ferra),
     em: emDe(item.em),
     caixas: Array.isArray(item.caixas) ? item.caixas.flatMap((caixa) => {
       const lida = lerCaixa(caixa);
@@ -91,7 +95,7 @@ function lerNumero(value: unknown): NumeroSync | null {
 
 function lerPrograma(value: unknown): ProgramaSync | null {
   if (!value || typeof value !== "object") return null;
-  const item = value as { id?: unknown; nome?: unknown; documento?: unknown; cor?: unknown; ordem?: unknown; saldoAntes?: unknown; em?: unknown; numeros?: unknown };
+  const item = value as { id?: unknown; nome?: unknown; documento?: unknown; cor?: unknown; ordem?: unknown; saldoAntes?: unknown; padraoBase?: unknown; produtoId?: unknown; em?: unknown; numeros?: unknown };
   const id = texto(item.id);
   if (!id) return null;
   const nome = texto(item.nome);
@@ -104,6 +108,8 @@ function lerPrograma(value: unknown): ProgramaSync | null {
     cor: texto(item.cor),
     ordem: ordemInformada || (ordemNoNome ? Number(ordemNoNome[1]) : 0),
     saldoAntes: item.saldoAntes === true,
+    padraoBase: texto(item.padraoBase),
+    produtoId: texto(item.produtoId),
     em: emDe(item.em),
     numeros: Array.isArray(item.numeros) ? item.numeros.flatMap((numero) => {
       const lido = lerNumero(numero);
