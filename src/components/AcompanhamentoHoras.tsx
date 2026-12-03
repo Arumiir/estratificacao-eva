@@ -939,10 +939,10 @@ export function AcompanhamentoHoras({
             </button>
             {secoesProduto.caixa ? (
             <div className="px-4 pb-4">
-            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-              <label>
+            <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] items-end gap-2">
+              <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
-                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-2 py-2 text-sm">
                   <option value="">—</option>
                   {NUMEROS_MATRIZ.map((item) => (
                     <option key={item} value={item}>{item}</option>
@@ -953,37 +953,38 @@ export function AcompanhamentoHoras({
                 <span className="mb-1 block text-xs text-muted">Pares</span>
                 <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" ativo={focoNum === "catalogoPares"} onAbrir={() => setFocoNum("catalogoPares")} toque={toque} />
               </label>
+              <button
+                type="button"
+                aria-label="Incluir acondicionamento"
+                onClick={() => {
+                  const pares = paresCaixa.trim();
+                  if (!numCaixa || !(parseNum(pares) > 0)) {
+                    setAviso("Escolha o número e os pares da caixa.");
+                    return;
+                  }
+                  setCaixasProduto((atual) => [...atual.filter((item) => item.numero !== numCaixa), { numero: numCaixa, pares }].sort((a, b) => NUMEROS_MATRIZ.indexOf(a.numero as (typeof NUMEROS_MATRIZ)[number]) - NUMEROS_MATRIZ.indexOf(b.numero as (typeof NUMEROS_MATRIZ)[number])));
+                  setNumCaixa("");
+                  setParesCaixa("");
+                  setFocoNum(null);
+                  setAviso("");
+                }}
+                className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink"
+              >
+                <Plus className="size-5" strokeWidth={2.4} />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const pares = paresCaixa.trim();
-                if (!numCaixa || !(parseNum(pares) > 0)) {
-                  setAviso("Escolha o número e os pares da caixa.");
-                  return;
-                }
-                setCaixasProduto((atual) => [...atual.filter((item) => item.numero !== numCaixa), { numero: numCaixa, pares }].sort((a, b) => NUMEROS_MATRIZ.indexOf(a.numero as (typeof NUMEROS_MATRIZ)[number]) - NUMEROS_MATRIZ.indexOf(b.numero as (typeof NUMEROS_MATRIZ)[number])));
-                setNumCaixa("");
-                setParesCaixa("");
-                setFocoNum(null);
-                setAviso("");
-              }}
-              className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
-            >
-              Incluir
-            </button>
             {caixasProduto.length > 0 ? (
-              <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {caixasProduto.map((linha) => (
-                  <li key={linha.numero} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
-                    <span className="text-sm font-semibold">{linha.numero}</span>
-                    <span className="text-sm tabular-nums">{linha.pares} pares</span>
-                    <button type="button" aria-label="Remover" onClick={() => setCaixasProduto((atual) => atual.filter((item) => item.numero !== linha.numero))} className="grid size-9 place-items-center rounded-xl text-red-600">
-                      <Trash2 className="size-4" />
+                  <div key={linha.numero} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
+                    <p className="pr-6 font-display text-xl leading-none">{linha.numero}</p>
+                    <p className="mt-1 text-sm tabular-nums text-muted">{linha.pares} pares</p>
+                    <button type="button" aria-label="Remover" onClick={() => setCaixasProduto((atual) => atual.filter((item) => item.numero !== linha.numero))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-red-600">
+                      <Trash2 className="size-3.5" />
                     </button>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             ) : null}
             </div>
             ) : null}
@@ -998,50 +999,51 @@ export function AcompanhamentoHoras({
             </button>
             {secoesProduto.padrao ? (
             <div className="px-4 pb-4">
-            <div className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
-                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="w-full appearance-none rounded-xl border border-line bg-surface-2 px-2 py-2 text-sm">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
                     <option key={qtd} value={qtd}>{qtd}</option>
                   ))}
                 </select>
               </label>
-              <label>
+              <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Padrão</span>
-                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="Ex: 15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
+                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
               </label>
+              <button
+                type="button"
+                aria-label="Incluir padrão"
+                onClick={() => {
+                  const padrao = padraoLinha.trim().replace(",", ".");
+                  const qtd = Math.round(parseNum(qtdLinha));
+                  if (!(qtd > 0) || !(parseNum(padrao) > 0)) {
+                    setAviso("Coloque a quantidade e o padrão.");
+                    return;
+                  }
+                  setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
+                  setPadraoLinha("");
+                  setFocoNum(null);
+                  setAviso("");
+                }}
+                className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink"
+              >
+                <Plus className="size-5" strokeWidth={2.4} />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const padrao = padraoLinha.trim().replace(",", ".");
-                const qtd = Math.round(parseNum(qtdLinha));
-                if (!(qtd > 0) || !(parseNum(padrao) > 0)) {
-                  setAviso("Coloque a quantidade e o padrão.");
-                  return;
-                }
-                setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
-                setPadraoLinha("");
-                setFocoNum(null);
-                setAviso("");
-              }}
-              className="mt-3 h-11 w-full rounded-2xl border border-line text-sm font-semibold"
-            >
-              Incluir
-            </button>
             {linhasPadrao.length > 0 ? (
-              <ul className="mt-3 grid max-h-36 gap-2 overflow-y-auto">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {linhasPadrao.map((linha) => (
-                  <li key={linha.qtd} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
-                    <span className="text-sm font-semibold">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</span>
-                    <span className="text-sm tabular-nums">{linha.padrao.replace(".", ",")}</span>
-                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="grid size-9 place-items-center rounded-xl text-red-600">
-                      <Trash2 className="size-4" />
+                  <div key={linha.qtd} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
+                    <p className="pr-6 text-sm font-semibold leading-none">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</p>
+                    <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.padrao.replace(".", ",")}</p>
+                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-red-600">
+                      <Trash2 className="size-3.5" />
                     </button>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             ) : null}
             </div>
             ) : null}
