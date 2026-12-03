@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { ChevronLeft, ChevronDown, House, ImageDown, Menu } from "lucide-react";
+import { ChevronLeft, ChevronDown, ClipboardList, Clock, House, ImageDown, LayoutDashboard, Menu, Moon, RefreshCw, Settings, Sun, Sunset } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -209,18 +209,6 @@ function enxugar(state: State): State {
   return { ...state, entries, producao, outros, cores, fechamentos };
 }
 
-const PASSO_LEITURA = 10 * 60 * 1000;
-
-function esperaLeitura(chave: string) {
-  const ultima = Number(localStorage.getItem(chave) || 0);
-  if (!Number.isFinite(ultima) || ultima <= 0) return 0;
-  return Math.max(0, PASSO_LEITURA - (Date.now() - ultima));
-}
-
-function marcarLeitura(chave: string) {
-  localStorage.setItem(chave, String(Date.now()));
-}
-
 function usePerdas() {
   const [state, setState] = useState<State | null>(null);
   const [cloud, setCloud] = useState<boolean | null>(null);
@@ -291,6 +279,20 @@ function usePerdas() {
   const excelBusy = useRef(false);
   const envioTimer = useRef<number | null>(null);
   const puxando = useRef(false);
+
+  function reconhecerLocal(atual: State) {
+    const known = synced.current ?? new Set<string>();
+    synced.current = known;
+    for (const entry of atual.entries) known.add(entry.id);
+    lastEntries.current = atual.entries;
+    lastOutros.current = JSON.stringify(atual.outros.filter((item) => item.date === atual.date));
+    lastCores.current = JSON.stringify(atual.cores.filter((item) => item.date === atual.date));
+    lastFechamentos.current = JSON.stringify((atual.fechamentos ?? []).filter((item) => item.date === atual.date));
+    lastProducao.current = JSON.stringify(atual.producao ?? []);
+    lastModelosEm.current = atual.modelosEm;
+    booted.current = true;
+    setLigado(true);
+  }
 
   function storeExcelSent() {
     const ids = [...excelSent.current].slice(-4000);
@@ -495,6 +497,48 @@ function usePerdas() {
     };
   }
 
+  async function enviarPendentes() {
+    const current = ref.current;
+    const known = synced.current;
+    if (!current || !known || !booted.current) return false;
+    const upserts = current.entries.filter((entry) => !known.has(entry.id) && !held.current.has(entry.id));
+    const removed = [...pendingRemoved.current.values()];
+    const reviveIds = [...revives.current];
+    const outros = current.outros.filter((item) => item.date === current.date);
+    const cores = current.cores.filter((item) => item.date === current.date);
+    const fechamentos = (current.fechamentos ?? []).filter((item) => item.date === current.date);
+    const producao = current.producao ?? [];
+    const outrosMudou = JSON.stringify(outros) !== lastOutros.current;
+    const coresMudou = JSON.stringify(cores) !== lastCores.current;
+    const fechamentosMudou = JSON.stringify(fechamentos) !== lastFechamentos.current;
+    const producaoMudou = JSON.stringify(producao) !== lastProducao.current;
+    const modelosMudou = current.modelosEm > lastModelosEm.current;
+    if (upserts.length === 0 && removed.length === 0 && reviveIds.length === 0 && !outrosMudou && !coresMudou && !fechamentosMudou && !producaoMudou && !modelosMudou) return false;
+    const modeloEnviado = modelosMudou ? { v: 2 as const, ativos: current.modelos, salvoEm: current.modelosEm } : null;
+    const result = await pushApontamentos({
+      data: {
+        upserts,
+        removed,
+        revives: reviveIds,
+        date: current.date,
+        outros: outrosMudou ? outros : [],
+        cores: coresMudou ? cores : [],
+        fechamentos: fechamentosMudou ? fechamentos : [],
+        producao: producaoMudou ? producao : [],
+        modelos: modeloEnviado,
+      },
+    });
+    setCloud(result.cloud);
+    for (const entry of upserts) known.add(entry.id);
+    for (const id of reviveIds) revives.current.delete(id);
+    if (outrosMudou) lastOutros.current = JSON.stringify(outros);
+    if (coresMudou) lastCores.current = JSON.stringify(cores);
+    if (fechamentosMudou) lastFechamentos.current = JSON.stringify(fechamentos);
+    if (producaoMudou) lastProducao.current = JSON.stringify(producao);
+    if (modeloEnviado) lastModelosEm.current = modeloEnviado.salvoEm;
+    return true;
+  }
+
   async function refresh() {
     if (puxando.current) return false;
     const started = ref.current;
@@ -502,6 +546,11 @@ function usePerdas() {
     puxando.current = true;
     const gen = gradesGen.current;
     try {
+      try {
+        await enviarPendentes();
+      } catch {
+        setCloud(false);
+      }
       const remote = await puxarDia(started.date);
       const current = ref.current;
       if (!current || current.date !== started.date || gradesGen.current !== gen) return true;
@@ -535,85 +584,16 @@ function usePerdas() {
 
   useEffect(() => {
     if (!state) return;
-    const retry = window.setInterval(() => {
-      const current = ref.current;
-      const known = synced.current;
-      if (!current || !known || !booted.current) return;
-      const upserts = current.entries.filter((entry) => !known.has(entry.id) && !held.current.has(entry.id));
-      const removed = [...pendingRemoved.current.values()];
-      const reviveIds = [...revives.current];
-      const outros = current.outros.filter((item) => item.date === current.date);
-      const cores = current.cores.filter((item) => item.date === current.date);
-      const fechamentos = (current.fechamentos ?? []).filter((item) => item.date === current.date);
-      const producao = current.producao ?? [];
-      const outrosMudou = JSON.stringify(outros) !== lastOutros.current;
-      const coresMudou = JSON.stringify(cores) !== lastCores.current;
-      const fechamentosMudou = JSON.stringify(fechamentos) !== lastFechamentos.current;
-      const producaoMudou = JSON.stringify(producao) !== lastProducao.current;
-      const modelosMudou = current.modelosEm > lastModelosEm.current;
-      if (upserts.length === 0 && removed.length === 0 && reviveIds.length === 0 && !outrosMudou && !coresMudou && !fechamentosMudou && !producaoMudou && !modelosMudou) return;
-      const modeloEnviado = modelosMudou ? { v: 2 as const, ativos: current.modelos, salvoEm: current.modelosEm } : null;
-      void pushApontamentos({
-        data: {
-          upserts,
-          removed,
-          revives: reviveIds,
-          date: current.date,
-          outros: outrosMudou ? outros : [],
-          cores: coresMudou ? cores : [],
-          fechamentos: fechamentosMudou ? fechamentos : [],
-          producao: producaoMudou ? producao : [],
-          modelos: modeloEnviado,
-        },
-      })
-        .then((result) => {
-          setCloud(result.cloud);
-          for (const entry of upserts) known.add(entry.id);
-          for (const id of reviveIds) revives.current.delete(id);
-          if (outrosMudou) lastOutros.current = JSON.stringify(outros);
-          if (coresMudou) lastCores.current = JSON.stringify(cores);
-          if (fechamentosMudou) lastFechamentos.current = JSON.stringify(fechamentos);
-          if (producaoMudou) lastProducao.current = JSON.stringify(producao);
-          if (modeloEnviado) lastModelosEm.current = modeloEnviado.salvoEm;
-        })
-        .catch(() => setCloud(false));
+    const id = window.setInterval(() => {
+      void enviarPendentes().catch(() => setCloud(false));
     }, 60000);
-    let pullTimer = 0;
-    const tentar = () => {
-      if (document.visibilityState === "hidden" || esperaLeitura("leitura_apontamentos_em") > 0) return;
-      marcarLeitura("leitura_apontamentos_em");
-      void refresh().catch(() => setCloud(false));
-    };
-    const agendar = () => {
-      pullTimer = window.setTimeout(() => {
-        tentar();
-        agendar();
-      }, esperaLeitura("leitura_apontamentos_em") || PASSO_LEITURA);
-    };
-    if (!localStorage.getItem("leitura_apontamentos_em")) marcarLeitura("leitura_apontamentos_em");
-    tentar();
-    agendar();
-    return () => {
-      window.clearInterval(retry);
-      window.clearTimeout(pullTimer);
-    };
+    return () => window.clearInterval(id);
   }, [Boolean(state)]);
 
-  const diaAberto = useRef<string | null>(null);
   useEffect(() => {
-    if (!state) return;
-    if (!booted.current) {
-      booted.current = true;
-      setLigado(true);
-    }
-    if (diaAberto.current === null) {
-      diaAberto.current = state.date;
-      return;
-    }
-    if (diaAberto.current === state.date) return;
-    diaAberto.current = state.date;
-    void refresh().catch(() => setCloud(false));
-  }, [state?.date]);
+    if (!state || booted.current) return;
+    reconhecerLocal(state);
+  }, [state]);
 
   function commit(recipe: (current: State) => State) {
     if (!ref.current) return;
@@ -712,7 +692,7 @@ function machineFrom(screen: Screen): MachineId | null {
 }
 
 export function EstratificacaoApp() {
-  const { state, commit, read, cloud, releaseHold, markGrades, holdRemovals } = usePerdas();
+  const { state, commit, read, refresh, cloud, releaseHold, markGrades, holdRemovals } = usePerdas();
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [sessaoReady, setSessaoReady] = useState(false);
   const [stack, setStack] = useState<Screen[]>([{ kind: "papel" }]);
@@ -735,74 +715,39 @@ export function EstratificacaoApp() {
   const horasRef = useRef<HorasDia | null>(null);
   const screen = stack[stack.length - 1] ?? { kind: "turnos" as const };
   const key = screenKey(screen);
+  const [atualizando, setAtualizando] = useState(false);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  async function atualizarDados() {
+    if (atualizando) return;
+    setAtualizando(true);
+    try {
+      const ok = await refreshRef.current();
+      if (!ok) {
+        flash("Sem ligação. Os dados deste celular continuam.");
+        return;
+      }
+      const remote = await pullHoras({ data: { date: diaDasHoras() } });
+      if (remote.horas) {
+        const junto = juntarHoras(horasRef.current, remote.horas);
+        if (junto) {
+          horasRef.current = junto;
+          salvarHorasLocal(junto);
+          setHorasDia(junto);
+        }
+      }
+      flash("Dados atualizados");
+    } catch {
+      flash("Sem ligação. Os dados deste celular continuam.");
+    } finally {
+      setAtualizando(false);
+    }
+  }
 
   useEffect(() => {
     setPelasHoras(localStorage.getItem("producao_pelas_horas") === "1");
   }, []);
-
-  useEffect(() => {
-    if (screen.kind !== "horas" && screen.kind !== "sheet") return;
-    let vivo = true;
-    const puxar = () => {
-      const hoje = diaDasHoras();
-      void pullHoras({ data: { date: hoje } })
-        .then(async (remote) => {
-          if (!vivo) return;
-          let vindo = remote.horas;
-          const vazio = !vindo || vindo.maquinas.every((maquina) => maquina.programas.length === 0);
-          if (vazio && hoje === "2026-11-19" && screen.kind === "horas") {
-            const antigo = await pullHoras({ data: { date: "2026-11-18" } });
-            if (antigo.horas && antigo.horas.maquinas.some((maquina) => maquina.programas.length > 0)) {
-              vindo = { ...antigo.horas, date: hoje, em: Date.now() };
-              horasRef.current = vindo;
-              salvarHorasLocal(vindo);
-              setHorasDia(vindo);
-              void pushApontamentos({
-                data: {
-                  upserts: [],
-                  removed: [],
-                  revives: [],
-                  date: hoje,
-                  outros: [],
-                  cores: [],
-                  fechamentos: [],
-                  producao: [],
-                  horas: vindo,
-                  modelos: null,
-                },
-              });
-              return;
-            }
-          }
-          if (!vindo) return;
-          const junto = juntarHoras(horasRef.current, vindo);
-          if (junto === horasRef.current) return;
-          horasRef.current = junto;
-          if (junto) salvarHorasLocal(junto);
-          setHorasDia(junto);
-        })
-        .catch(() => undefined);
-    };
-    let timer = 0;
-    const tentar = () => {
-      if (document.visibilityState === "hidden" || esperaLeitura("leitura_horas_em") > 0) return;
-      marcarLeitura("leitura_horas_em");
-      puxar();
-    };
-    const agendar = () => {
-      timer = window.setTimeout(() => {
-        tentar();
-        agendar();
-      }, esperaLeitura("leitura_horas_em") || PASSO_LEITURA);
-    };
-    if (!localStorage.getItem("leitura_horas_em")) marcarLeitura("leitura_horas_em");
-    tentar();
-    agendar();
-    return () => {
-      vivo = false;
-      window.clearTimeout(timer);
-    };
-  }, [screen.kind]);
 
   function alternarProducaoHoras() {
     setPelasHoras((atual) => {
@@ -1732,6 +1677,17 @@ export function EstratificacaoApp() {
               </p>
             ) : null}
           </div>
+          {screen.kind !== "papel" ? (
+            <button
+              type="button"
+              onClick={() => void atualizarDados()}
+              disabled={atualizando}
+              className="inline-flex shrink-0 items-center gap-2 rounded-tile bg-accent px-3 py-2 text-sm font-semibold text-accent-ink disabled:opacity-60"
+            >
+              <RefreshCw className={cx("size-4", atualizando && "animate-spin")} />
+              {atualizando ? "Atualizando…" : "Atualizar dados"}
+            </button>
+          ) : null}
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
               <button
                 type="button"
@@ -1838,29 +1794,32 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "menu" ? (
-            <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-              <p className="font-display text-4xl leading-none text-accent">Menu</p>
-              <button
-                type="button"
-                onClick={() => push({ kind: "fechamento" })}
-                className="rounded-tile border border-line bg-surface py-5 text-left px-5"
-              >
-                <span className="block font-display text-4xl leading-none text-fg">Fechamento</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "horas" })}
-                className="rounded-tile border border-line bg-surface py-5 text-left px-5"
-              >
-                <span className="block font-display text-4xl leading-none text-fg">Horas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "config" })}
-                className="rounded-tile bg-accent py-5 text-left px-5"
-              >
-                <span className="block font-display text-4xl leading-none text-accent-ink">Configurações</span>
-              </button>
+            <div className="mx-auto grid w-full max-w-md gap-2">
+              {(
+                [
+                  { kind: "fechamento" as const, nome: "Fechamento", icone: ClipboardList },
+                  { kind: "horas" as const, nome: "Horas", icone: Clock },
+                  { kind: "config" as const, nome: "Configurações", icone: Settings },
+                ]
+              ).map((item) => {
+                const Icone = item.icone;
+                return (
+                <button
+                  key={item.kind}
+                  type="button"
+                  onClick={() => push({ kind: item.kind })}
+                  className={cx(
+                    "flex items-center gap-3 rounded-tile px-4 py-3 text-left",
+                    item.kind === "config" ? "bg-accent text-accent-ink" : "border border-line bg-surface text-fg",
+                  )}
+                >
+                  <span className={cx("grid size-11 shrink-0 place-items-center rounded-2xl", item.kind === "config" ? "bg-white/20" : "bg-accent-soft text-accent")}>
+                    <Icone className="size-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="font-display text-2xl leading-none">{item.nome}</span>
+                </button>
+                );
+              })}
             </div>
           ) : null}
 
@@ -2240,26 +2199,37 @@ function Field({
 }
 
 function PortaScreen({ onPick }: { onPick: (sessao: Sessao) => void }) {
+  const turnos = [
+    { turno: "1" as const, icone: Sun },
+    { turno: "2" as const, icone: Sunset },
+    { turno: "3" as const, icone: Moon },
+  ];
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col justify-center gap-3">
-      {(["1", "2", "3"] as const).map((turno) => (
+    <div className="mx-auto grid w-full max-w-md gap-2">
+      {turnos.map(({ turno, icone: Icone }) => (
         <button
           key={turno}
           type="button"
           onContextMenu={(event) => event.preventDefault()}
           onClick={() => onPick({ papel: "preparador", turno })}
-          className="rounded-tile bg-accent py-5 font-display text-4xl leading-none text-accent-ink"
+          className="flex items-center gap-3 rounded-tile bg-accent px-4 py-3.5 text-accent-ink"
         >
-          {TURNO_LABEL[turno]}
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20">
+            <Icone className="size-5" strokeWidth={2.1} />
+          </span>
+          <span className="font-display text-3xl leading-none">{TURNO_LABEL[turno]}</span>
         </button>
       ))}
       <button
         type="button"
         onContextMenu={(event) => event.preventDefault()}
         onClick={() => onPick({ papel: "lider", turno: null })}
-        className="rounded-tile border border-line bg-surface py-5 font-display text-3xl leading-none text-fg"
+        className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3.5 text-fg"
       >
-        Dashboard geral
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+          <LayoutDashboard className="size-5" strokeWidth={2.1} />
+        </span>
+        <span className="font-display text-2xl leading-none">Dashboard geral</span>
       </button>
     </div>
   );
@@ -2615,11 +2585,12 @@ function MachinesScreen({
   onOpen: (machine: MachineId) => void;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl text-center">
-      <p className="mb-2 font-display text-4xl leading-none text-accent">{TURNO_LABEL[state.turno]}</p>
-      <h2 className="font-display text-3xl leading-none">Qual máquina?</h2>
-      <p className="mb-3 mt-2 text-sm text-muted">{formatDateBR(state.date)}</p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-3 text-center">
+        <p className="font-display text-3xl leading-none text-accent">{TURNO_LABEL[state.turno]}</p>
+        <p className="mt-1 text-sm text-muted">{formatDateBR(state.date)}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
         {MAQUINAS_PISO.map((machine) => {
           const count = perdasNoCartao(state, machine);
           return (
@@ -2627,17 +2598,21 @@ function MachinesScreen({
               key={machine}
               type="button"
               onClick={() => onOpen(machine)}
-              className="flex min-h-32 flex-col items-center rounded-tile border border-line bg-surface p-4 text-center"
+              className="flex flex-col items-center rounded-tile border border-line bg-surface px-3 py-3 text-center"
             >
-              <span className="text-sm font-semibold text-muted">Máquina</span>
-              <span className="mt-1 font-display text-4xl leading-none">{machine}</span>
-              <span
-                className={cx(
-                  "mt-auto pt-4 font-display text-2xl leading-none tabular-nums",
-                  count > 0 ? "text-accent" : "text-muted",
-                )}
-              >
-                {count > 0 ? `${count} perdas` : "sem perda"}
+              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5.2 3.5h3.4l1.5 4.6H3.7L5.2 3.5Z" />
+                  <rect x="2.2" y="8.4" width="11.2" height="4.8" rx="1.2" />
+                  <path d="M13.4 10.8h1.8" />
+                  <rect x="15.6" y="7.1" width="6.2" height="7.6" rx="0.9" />
+                  <path d="M18.7 7.1v7.6" />
+                  <path d="M2.2 18.6h19.6" />
+                </svg>
+              </span>
+              <span className="mt-2 font-display text-3xl leading-none">{machine}</span>
+              <span className={cx("mt-1 text-sm font-semibold tabular-nums", count > 0 ? "text-accent" : "text-muted")}>
+                {count > 0 ? `${count} ${count === 1 ? "perda" : "perdas"}` : "Sem perda"}
               </span>
             </button>
           );

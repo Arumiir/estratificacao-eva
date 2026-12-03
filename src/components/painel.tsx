@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Eraser, ImageDown, X } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, Eraser, ImageDown, LayoutList, LineChart, Trophy, X } from "lucide-react";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   MACHINES,
@@ -899,7 +899,7 @@ function PainelHistorico({
   ];
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-3">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
@@ -950,21 +950,22 @@ function PainelHistorico({
         </div>
       </BarraDash>
 
-      <nav className="flex flex-wrap gap-1.5">
+      <nav className="grid grid-cols-4 gap-1.5">
         {(
           [
-            ["resumo", "Resumo"],
-            ["producao", "Produção e perdas"],
-            ["ranking", "Ranking"],
-            ["graficos", "Gráficos"],
+            ["resumo", "Resumo", LayoutList],
+            ["producao", "Produção", BarChart3],
+            ["ranking", "Ranking", Trophy],
+            ["graficos", "Gráficos", LineChart],
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, label, Icone]) => (
           <button
             key={id}
             type="button"
             onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="rounded-lg border border-[#d5dee8] bg-white px-3 py-2 text-sm font-semibold text-[#1e3a5f]"
+            className="flex flex-col items-center gap-1 rounded-xl border border-[#d5dee8] bg-white px-1 py-2 text-[11px] font-semibold leading-none text-[#1e3a5f]"
           >
+            <Icone className="size-4 text-[#4682B4]" strokeWidth={2} />
             {label}
           </button>
         ))}
