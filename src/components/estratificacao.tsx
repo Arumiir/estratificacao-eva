@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { ChevronLeft, ChevronDown, ClipboardList, Clock, House, ImageDown, LayoutDashboard, Menu, Moon, RefreshCw, Settings, Sun, Sunset } from "lucide-react";
+import { ChevronLeft, ChevronDown, ClipboardList, Clock, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -715,35 +715,39 @@ export function EstratificacaoApp() {
   const horasRef = useRef<HorasDia | null>(null);
   const screen = stack[stack.length - 1] ?? { kind: "turnos" as const };
   const key = screenKey(screen);
-  const [atualizando, setAtualizando] = useState(false);
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
+  const puxandoTudo = useRef(false);
 
-  async function atualizarDados() {
-    if (atualizando) return;
-    setAtualizando(true);
-    try {
-      const ok = await refreshRef.current();
-      if (!ok) {
-        flash("Sem ligação. Os dados deste celular continuam.");
-        return;
-      }
-      const remote = await pullHoras({ data: { date: diaDasHoras() } });
-      if (remote.horas) {
+  useEffect(() => {
+    if (!state) return;
+    let vivo = true;
+    async function puxarTudo() {
+      if (puxandoTudo.current) return;
+      puxandoTudo.current = true;
+      try {
+        const ok = await refreshRef.current();
+        if (!ok || !vivo) return;
+        const remote = await pullHoras({ data: { date: diaDasHoras() } });
+        if (!vivo || !remote.horas) return;
         const junto = juntarHoras(horasRef.current, remote.horas);
-        if (junto) {
-          horasRef.current = junto;
-          salvarHorasLocal(junto);
-          setHorasDia(junto);
-        }
+        if (!junto) return;
+        horasRef.current = junto;
+        salvarHorasLocal(junto);
+        setHorasDia(junto);
+      } catch {
+        /* fica com o que já está no celular */
+      } finally {
+        puxandoTudo.current = false;
       }
-      flash("Dados atualizados");
-    } catch {
-      flash("Sem ligação. Os dados deste celular continuam.");
-    } finally {
-      setAtualizando(false);
     }
-  }
+    void puxarTudo();
+    const id = window.setInterval(() => void puxarTudo(), 10 * 60 * 1000);
+    return () => {
+      vivo = false;
+      window.clearInterval(id);
+    };
+  }, [state?.date]);
 
   useEffect(() => {
     setPelasHoras(localStorage.getItem("producao_pelas_horas") === "1");
@@ -1677,17 +1681,6 @@ export function EstratificacaoApp() {
               </p>
             ) : null}
           </div>
-          {screen.kind !== "papel" ? (
-            <button
-              type="button"
-              onClick={() => void atualizarDados()}
-              disabled={atualizando}
-              className="inline-flex shrink-0 items-center gap-2 rounded-tile bg-accent px-3 py-2 text-sm font-semibold text-accent-ink disabled:opacity-60"
-            >
-              <RefreshCw className={cx("size-4", atualizando && "animate-spin")} />
-              {atualizando ? "Atualizando…" : "Atualizar dados"}
-            </button>
-          ) : null}
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
               <button
                 type="button"

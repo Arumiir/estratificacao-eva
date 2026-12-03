@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Moon, Send, Sun, Sunset } from "lucide-react";
 import { perdasPorProblema } from "@/components/painel-calculo";
 import { paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
@@ -188,15 +189,21 @@ export function FechamentoTurno({
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <p className="font-display text-4xl leading-none text-accent">Fechamento</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {(["1", "2", "3"] as Turno[]).map((item) => (
+      <div className="grid grid-cols-3 gap-2">
+        {(
+          [
+            ["1", Sun],
+            ["2", Sunset],
+            ["3", Moon],
+          ] as const
+        ).map(([item, Icone]) => (
           <button
             key={item}
             type="button"
             onClick={() => setTurno(item)}
-            className={`rounded-2xl py-3 font-display text-3xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-line bg-surface text-fg"}`}
+            className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl font-display text-2xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-line bg-surface text-fg"}`}
           >
+            <Icone className="size-4" strokeWidth={2.2} />
             {item}º
           </button>
         ))}
@@ -276,9 +283,9 @@ export function FechamentoTurno({
           type="button"
           disabled={gerando || escolhidas.length === 0}
           onClick={() => void gerar()}
-          className="w-full rounded-tile bg-accent py-4 font-display text-3xl leading-none text-accent-ink disabled:opacity-40"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-accent-ink disabled:opacity-40"
         >
-          {gerando ? "Enviando…" : "Enviar texto"}
+          {gerando ? "Enviando…" : <><Send className="size-4" /> Enviar texto</>}
         </button>
       </div>
     </div>

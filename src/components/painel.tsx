@@ -58,11 +58,11 @@ function TurnoPicker({ value, onChange }: { value: Turno; onChange: (turno: Turn
           type="button"
           onClick={() => onChange(turno)}
           className={cx(
-            "rounded px-2 py-2 text-sm font-semibold",
+            "rounded-xl px-2 py-2 text-sm font-semibold",
             value === turno ? "bg-accent text-accent-ink" : "bg-white text-fg",
           )}
         >
-          {TURNO_LABEL[turno]}
+          {turno}º
         </button>
       ))}
     </div>
@@ -221,7 +221,7 @@ function DayControls({
   onDate: (date: string) => void;
 }) {
   return (
-    <div className="mb-4 w-full max-w-md">
+    <div className="w-full">
       <SeletorDia date={state.date} today={today} teto={teto} onDate={onDate} />
     </div>
   );
@@ -1877,7 +1877,7 @@ function BarraDash({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-[#d5dee8] bg-white px-3 py-3 lg:flex-row lg:items-center">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
+      {children ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div> : null}
       <div className="grid h-11 shrink-0 grid-cols-2 overflow-hidden rounded-xl border border-[#d5dee8] lg:w-[26rem]">
         {(
           [
@@ -3429,21 +3429,20 @@ function AcompanhamentoDiario({
 
   return (
     <div className="grid min-w-0 gap-3">
-      <BarraDash aba={aba} onAba={onAba}>
-        <span className="text-sm font-semibold text-muted">{formatDateBR(state.date)}</span>
-      </BarraDash>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 max-w-md flex-1">
+      <BarraDash aba={aba} onAba={onAba} />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
           <TurnoPicker value={state.turno} onChange={onTurno} />
         </div>
         <button
           type="button"
+          aria-label={toque ? "Enviar imagens" : "Baixar imagens"}
           disabled={busy !== null || shown.length === 0}
           onClick={onPhoto}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold shadow-[0_6px_16px_rgba(47,84,150,0.08)] disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#d5dee8] bg-white px-3 text-sm font-semibold disabled:opacity-50"
         >
-          <ImageDown className="size-4" />
-          {busy === "foto" ? "Gerando…" : toque ? "Enviar imagens" : "Baixar imagens"}
+          <ImageDown className="size-4 text-[#4682B4]" />
+          {busy === "foto" ? "…" : "Enviar"}
         </button>
       </div>
       <DayControls state={state} today={today} offDay={offDay} teto={todayISO()} onDate={onDate} />
@@ -3568,7 +3567,7 @@ function AcompanhamentoDiario({
                 ) : (
                   <p className="mt-3 text-sm text-muted">Nenhuma perda passou de 2 solas.</p>
                 )}
-                <div className="mt-auto grid gap-2 pt-3">
+                <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                   <button
                     type="button"
                     onClick={() => abrir(machine, "apontamentos")}
