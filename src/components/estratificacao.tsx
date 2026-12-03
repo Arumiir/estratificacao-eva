@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { ChevronLeft, ChevronDown, ClipboardList, Clock, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2 } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -1836,17 +1836,22 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "config" ? (
-            <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-              <p className="font-display text-4xl leading-none text-accent">Configurações</p>
+            <div className="mx-auto grid w-full max-w-md gap-2">
               <button
                 type="button"
                 onClick={() => push({ kind: "lados" })}
-                className="rounded-tile border border-line bg-surface py-5 text-left px-5"
+                className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
               >
-                <span className="block font-display text-4xl leading-none text-fg">Lados</span>
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <Columns2 className="size-5" strokeWidth={2.1} />
+                </span>
+                <span className="font-display text-2xl leading-none">Lados</span>
               </button>
-              <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-5 py-4">
-                <p className="font-display text-2xl leading-none">Horas por caixa</p>
+              <div className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <Boxes className="size-5" strokeWidth={2.1} />
+                </span>
+                <p className="min-w-0 flex-1 font-display text-2xl leading-none">Horas por caixa</p>
                 <button
                   type="button"
                   role="switch"
@@ -1859,7 +1864,7 @@ export function EstratificacaoApp() {
                 </button>
               </div>
               {confirmarLimpeza ? (
-                <div className="rounded-tile border border-line bg-surface px-5 py-4">
+                <div className="rounded-tile border border-line bg-surface px-4 py-4">
                   <p className="text-sm leading-relaxed text-fg">Apaga o que é anterior ao sábado desta semana. O apontamento de agora fica.</p>
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => setConfirmarLimpeza(false)} className="flex-1 rounded-xl bg-surface-2 py-3 text-sm font-semibold">
@@ -1874,9 +1879,12 @@ export function EstratificacaoApp() {
                 <button
                   type="button"
                   onClick={() => setConfirmarLimpeza(true)}
-                  className="rounded-tile border border-line bg-surface py-5 text-left px-5"
+                  className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
                 >
-                  <span className="block font-display text-3xl leading-none text-fg">Limpar semana antiga</span>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-red-50 text-red-600">
+                    <Trash2 className="size-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="font-display text-2xl leading-none">Limpar semana antiga</span>
                 </button>
               )}
             </div>
@@ -1884,8 +1892,7 @@ export function EstratificacaoApp() {
 
           {screen.kind === "lados" ? (
             <div className="mx-auto w-full max-w-md">
-              <p className="font-display text-4xl leading-none text-accent">Lados</p>
-              <div className="mt-4 grid gap-2">
+              <div className="grid gap-2">
                 {MAQUINAS_PISO.map((machine) => {
                   const [ladoA, ladoB] = variantesDe(machine);
                   const opcoes = [machine, ladoA, ladoB] as const;
@@ -2285,25 +2292,27 @@ function HubMaquina({
     else onPerdas();
   }
   return (
-    <div className="w-full max-w-sm">
-      <p className="text-center text-xs font-semibold tracking-[0.22em] text-muted">MÁQUINA</p>
-      <h2 className="mt-2 text-center font-display text-5xl leading-none">{machine}</h2>
-      <div className="mt-8 grid gap-3">
-        <button
-          type="button"
-          onClick={onProducao}
-          className="rounded-3xl border border-line bg-white py-7 text-center font-display text-4xl leading-none text-fg shadow-[0_10px_30px_rgba(47,84,150,0.08)]"
-        >
-          Produção
-        </button>
-        <button
-          type="button"
-          onClick={abrirPerdas}
-          className="rounded-3xl bg-accent py-7 text-center font-display text-4xl leading-none text-accent-ink"
-        >
-          Perdas
-        </button>
-      </div>
+    <div className="grid w-full max-w-sm gap-2">
+      <button
+        type="button"
+        onClick={onProducao}
+        className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-4 text-left"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+          <Boxes className="size-6" strokeWidth={2.1} />
+        </span>
+        <span className="font-display text-3xl leading-none">Produção</span>
+      </button>
+      <button
+        type="button"
+        onClick={abrirPerdas}
+        className="flex items-center gap-3 rounded-tile bg-accent px-4 py-4 text-left text-accent-ink"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20">
+          <ClipboardList className="size-6" strokeWidth={2.1} />
+        </span>
+        <span className="font-display text-3xl leading-none">Perdas</span>
+      </button>
       {perguntar ? (
         <div
           className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
@@ -2794,12 +2803,7 @@ function StationsScreen({
   return (
     <div className="mx-auto w-full max-w-5xl">
       <ContextLine state={state} offDay={offDay} />
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3">
-        <span className="min-w-0 text-center">
-          <span className="block text-sm text-muted">Máquina</span>
-          <span className="font-display text-3xl leading-none">{machine}</span>
-        </span>
-        <span className="flex shrink-0 gap-2">
+      <div className="mt-3 flex justify-end gap-2">
           <button
             type="button"
             onClick={onDownload}
@@ -2824,7 +2828,6 @@ function StationsScreen({
           >
             <IconeTroca />
           </button>
-        </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         {STATIONS.map((station) => {
@@ -2837,9 +2840,8 @@ function StationsScreen({
               key={station}
               type="button"
               onClick={() => onOpen(station)}
-              className="flex min-h-32 flex-col items-center rounded-tile border border-line bg-surface p-3 text-center"
+              className="flex flex-col items-center rounded-tile border border-line bg-surface px-3 py-3 text-center"
             >
-              <span className="text-sm font-semibold text-muted">Estação</span>
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
               <MatrixPreview config={config} />
               <span
@@ -2848,7 +2850,7 @@ function StationsScreen({
                   count > 0 ? "text-accent" : "text-muted",
                 )}
               >
-                {count > 0 ? `${count} perdas` : "sem perda"}
+                {count > 0 ? `${count} ${count === 1 ? "perda" : "perdas"}` : "Sem perda"}
               </span>
             </button>
           );
@@ -2876,7 +2878,7 @@ function StationsScreen({
                     </span>
                     <span className="text-sm text-muted">{lado}</span>
                     <span className={cx("mt-auto pt-3 font-display text-xl leading-none", count > 0 ? "text-accent" : "text-muted")}>
-                      {count > 0 ? `${count} perdas` : "sem perda"}
+                      {count > 0 ? `${count} ${count === 1 ? "perda" : "perdas"}` : "Sem perda"}
                     </span>
                   </button>
                   {offDay ? null : pedindo === outro.id ? (

@@ -1093,7 +1093,12 @@ export function AcompanhamentoHoras({
       {screen === "maq" && maq && (
         <div>
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-4xl leading-none">{maq.id}</h2>
+            <h2 className="flex items-center gap-2 font-display text-4xl leading-none">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+                <IconeInjetora className="size-6" />
+              </span>
+              {maq.id}
+            </h2>
             <button
               type="button"
               onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setModalProg({ editId: null }); }}
