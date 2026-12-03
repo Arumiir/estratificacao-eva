@@ -537,6 +537,7 @@ export function AcompanhamentoHoras({
   const [numCaixa, setNumCaixa] = useState("");
   const [paresCaixa, setParesCaixa] = useState("");
   const [produtoEditId, setProdutoEditId] = useState<string | null>(null);
+  const [secoesProduto, setSecoesProduto] = useState({ caixa: false, padrao: false });
   const [baseCampo, setBaseCampo] = useState("");
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
@@ -914,8 +915,16 @@ export function AcompanhamentoHoras({
           <div data-bloco="">
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={focoNum === "catalogoNome"} onAbrir={() => setFocoNum("catalogoNome")} toque={toque} />
           </div>
-          <section className="mt-4 rounded-3xl border border-line bg-surface p-4">
-            <h3 className="font-display text-2xl leading-none">Acondicionamento</h3>
+          <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface">
+            <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, caixa: !atual.caixa }))} className="flex w-full items-center gap-3 p-4 text-left">
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-2xl leading-none">Acondicionamento</span>
+                <span className="mt-1 block truncate text-sm text-muted">{caixasProduto.length ? caixasProduto.map((linha) => `${linha.numero} · ${linha.pares}`).join(" · ") : "Nenhum número"}</span>
+              </span>
+              <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.caixa ? "rotate-180" : ""}`} />
+            </button>
+            {secoesProduto.caixa ? (
+            <div className="px-4 pb-4">
             <div className="mt-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
               <label>
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
@@ -962,9 +971,19 @@ export function AcompanhamentoHoras({
                 ))}
               </ul>
             ) : null}
+            </div>
+            ) : null}
           </section>
-          <section className="mt-3 rounded-3xl border border-line bg-surface p-4">
-            <h3 className="font-display text-2xl leading-none">Padrões</h3>
+          <section className="mt-3 overflow-hidden rounded-3xl border border-line bg-surface">
+            <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, padrao: !atual.padrao }))} className="flex w-full items-center gap-3 p-4 text-left">
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-2xl leading-none">Padrões</span>
+                <span className="mt-1 block truncate text-sm text-muted">{linhasPadrao.length ? linhasPadrao.map((linha) => `${linha.qtd} matr. ${linha.padrao.replace(".", ",")}`).join(" · ") : "Nenhum padrão"}</span>
+              </span>
+              <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.padrao ? "rotate-180" : ""}`} />
+            </button>
+            {secoesProduto.padrao ? (
+            <div className="px-4 pb-4">
             <div className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
@@ -1009,6 +1028,8 @@ export function AcompanhamentoHoras({
                   </li>
                 ))}
               </ul>
+            ) : null}
+            </div>
             ) : null}
           </section>
           {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
