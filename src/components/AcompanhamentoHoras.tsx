@@ -1192,27 +1192,6 @@ export function AcompanhamentoHoras({
               </button>
             </div>
           </div>
-          {apagar?.tipo === "programa" ? (
-            <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3">
-              <p className="text-sm font-semibold text-red-700">Apagar este programa?</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line bg-surface text-sm font-semibold">
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateMaq(maq.id, (m) => ({ ...m, programas: m.programas.filter((p) => p.id !== prog.id) }));
-                    setApagar(null);
-                    setScreen("maq");
-                  }}
-                  className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
-                >
-                  Apagar
-                </button>
-              </div>
-            </div>
-          ) : null}
           {(() => {
             const c = calcProgram(prog);
             return (
@@ -1332,31 +1311,6 @@ export function AcompanhamentoHoras({
                           <Trash2 className="size-3.5" /> Remover
                         </button>
                       </div>
-                      {apagar?.tipo === "numero" && apagar.id === n.id ? (
-                        <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-3">
-                          <p className="text-sm font-semibold text-red-700">Remover este número?</p>
-                          <div className="mt-2 grid grid-cols-2 gap-2">
-                            <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line bg-surface text-sm font-semibold">
-                              Cancelar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                updateMaq(maq.id, (m) => ({
-                                  ...m,
-                                  programas: m.programas.map((p) =>
-                                    p.id === prog.id ? comPadrao({ ...p, numeros: p.numeros.filter((x) => x.id !== n.id) }) : p,
-                                  ),
-                                }));
-                                setApagar(null);
-                              }}
-                              className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
-                            >
-                              Remover
-                            </button>
-                          </div>
-                        </div>
-                      ) : null}
                     </div>
                   )}
                 </div>
@@ -1365,6 +1319,41 @@ export function AcompanhamentoHoras({
           </div>
         </div>
       )}
+
+      {apagar && prog && maq ? (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setApagar(null)}>
+          <div className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl">
+            <p className="text-base font-semibold">{apagar.tipo === "programa" ? "Apagar este programa?" : "Remover este número?"}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line text-sm font-semibold">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (apagar.tipo === "programa") {
+                    updateMaq(maq.id, (m) => ({ ...m, programas: m.programas.filter((p) => p.id !== prog.id) }));
+                    setApagar(null);
+                    setScreen("maq");
+                    return;
+                  }
+                  const id = apagar.id;
+                  updateMaq(maq.id, (m) => ({
+                    ...m,
+                    programas: m.programas.map((p) =>
+                      p.id === prog.id ? comPadrao({ ...p, numeros: p.numeros.filter((x) => x.id !== id) }) : p,
+                    ),
+                  }));
+                  setApagar(null);
+                }}
+                className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
+              >
+                {apagar.tipo === "programa" ? "Apagar" : "Remover"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {pergunta && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setPergunta(null)}>
