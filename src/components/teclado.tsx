@@ -283,7 +283,7 @@ export function CampoNumero({
   decimal?: boolean;
   texto?: boolean;
 }) {
-  const classe = `w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-left${texto ? "" : " tabular-nums"}`;
+  const classe = `flex h-11 w-full items-center rounded-xl border bg-surface-2 px-3 text-left${texto ? "" : " tabular-nums"}`;
   if (!toque) {
     return (
       <input
