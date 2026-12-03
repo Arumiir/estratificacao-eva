@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Box, Layers } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-react";
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, Teclado, TecladoLetras, teclaCor, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
@@ -47,6 +47,20 @@ type Data = {
   maquinas: Maquina[];
   apagados?: { id: string; em: number }[];
 };
+
+function IconeInjetora({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 6h3.2L9.4 10H3.6L5 6Z" />
+      <rect x="2.5" y="10" width="10.5" height="4.2" rx="1.1" />
+      <path d="M13 12.1h2.4" />
+      <path d="M15.6 8.2v8.2M19.4 8.2v8.2" />
+      <path d="M15.6 9.4h3.8M15.6 15.2h3.8" />
+      <path d="M3 18.2h18" />
+      <path d="M6 18.2v2M18 18.2v2" />
+    </svg>
+  );
+}
 
 export function formatHours(h: number): string {
   if (isNaN(h) || h < 0) return "00:00";
@@ -832,8 +846,8 @@ export function AcompanhamentoHoras({
                 >
                   <div className="mb-1 flex items-center justify-between">
                     <span className="font-display text-2xl leading-none">{id}</span>
-                    <span className="grid size-7 place-items-center rounded-lg bg-accent-soft text-accent">
-                      <Box className="size-3.5" />
+                    <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent">
+                      <IconeInjetora className="size-5" />
                     </span>
                   </div>
                   <span className="text-sm text-muted">Horas baixadas</span>
