@@ -50,14 +50,13 @@ type Data = {
 
 function IconeInjetora({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 6h3.2L9.4 10H3.6L5 6Z" />
-      <rect x="2.5" y="10" width="10.5" height="4.2" rx="1.1" />
-      <path d="M13 12.1h2.4" />
-      <path d="M15.6 8.2v8.2M19.4 8.2v8.2" />
-      <path d="M15.6 9.4h3.8M15.6 15.2h3.8" />
-      <path d="M3 18.2h18" />
-      <path d="M6 18.2v2M18 18.2v2" />
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5.2 3.5h3.4l1.5 4.6H3.7L5.2 3.5Z" />
+      <rect x="2.2" y="8.4" width="11.2" height="4.8" rx="1.2" />
+      <path d="M13.4 10.8h1.8" />
+      <rect x="15.6" y="7.1" width="6.2" height="7.6" rx="0.9" />
+      <path d="M18.7 7.1v7.6" />
+      <path d="M2.2 18.6h19.6" />
     </svg>
   );
 }
@@ -846,8 +845,8 @@ export function AcompanhamentoHoras({
                 >
                   <div className="mb-1 flex items-center justify-between">
                     <span className="font-display text-2xl leading-none">{id}</span>
-                    <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent">
-                      <IconeInjetora className="size-5" />
+                    <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
+                      <IconeInjetora className="size-6" />
                     </span>
                   </div>
                   <span className="text-sm text-muted">Horas baixadas</span>
