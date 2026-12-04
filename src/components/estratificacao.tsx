@@ -1744,6 +1744,8 @@ export function EstratificacaoApp() {
   const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines";
   const telaProducao = screen.kind === "producao";
   const telaEstacoes = screen.kind === "stations";
+  const telaMatrizes = screen.kind === "matrices";
+  const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
 
   return (
@@ -1935,23 +1937,22 @@ export function EstratificacaoApp() {
         </div>
       ) : null}
 
-      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaProblemas || telaProducao || telaEstacoes ? "overflow-hidden" : "overflow-y-auto")}>
+      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaProblemas || telaCentral ? "overflow-hidden" : "overflow-y-auto")}>
         <div
           key={key}
           className={cx(
             "mx-auto w-full min-w-0",
             telaFixa
               ? "flex h-full items-center justify-center px-6"
-              : telaProducao || telaEstacoes
+              : telaCentral
                 ? "flex h-full min-h-0 flex-col overflow-y-auto px-4 py-3"
                 : telaProblemas
                   ? "flex h-full min-h-0 flex-col px-4 py-3"
                   : "px-4 py-4",
             !telaFixa &&
               !telaProblemas &&
-              !telaProducao &&
-              !telaEstacoes &&
-              (screen.kind === "matrices" || screen.kind === "outros" || screen.kind === "horas" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
+              !telaCentral &&
+              (screen.kind === "outros" || screen.kind === "horas" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
           )}
@@ -3651,7 +3652,7 @@ function MatrixGradeScreen({
 
   if (!produto) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="m-auto w-full max-w-3xl">
         <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
           {catalogo.produtos.length === 0 ? (
@@ -3678,7 +3679,7 @@ function MatrixGradeScreen({
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10.5rem)] w-full max-w-5xl flex-col">
+    <div className="m-auto flex w-full max-w-5xl flex-col">
       <div className="flex items-center justify-between gap-3">
         <p className="font-display text-3xl leading-none text-accent">{produto.codigo}</p>
         <button type="button" onClick={() => setProdutoId("")} className="text-sm font-semibold text-muted">
