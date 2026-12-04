@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -65,7 +65,7 @@ import {
   type State,
   type StationConfig,
 } from "@/lib/perdas";
-import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, definirProdutoDaMaquina, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync, type ProdutoCatalogo } from "@/lib/catalogo-sync";
 import { enviarPlanilha, pullApontamentos, pullCatalogo, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
 import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -125,6 +125,7 @@ type Screen =
   | { kind: "sheet"; machine: MachineId | null }
   | { kind: "fechamento" }
   | { kind: "horas" }
+  | { kind: "produtos" }
   | { kind: "lados" }
   | { kind: "config" }
   | { kind: "menu" };
@@ -683,6 +684,8 @@ function screenKey(screen: Screen): string {
       return "fechamento";
     case "horas":
       return "horas";
+    case "produtos":
+      return "produtos";
     case "lados":
       return "lados";
     case "config":
@@ -699,6 +702,7 @@ function machineFrom(screen: Screen): MachineId | null {
     screen.kind === "machines" ||
     screen.kind === "fechamento" ||
     screen.kind === "horas" ||
+    screen.kind === "produtos" ||
     screen.kind === "lados" ||
     screen.kind === "config" ||
     screen.kind === "menu"
@@ -1947,7 +1951,7 @@ export function EstratificacaoApp() {
               !telaProblemas &&
               !telaProducao &&
               !telaEstacoes &&
-              (screen.kind === "matrices" || screen.kind === "outros" || screen.kind === "horas" ? "pb-4" : "pb-28"),
+              (screen.kind === "matrices" || screen.kind === "outros" || screen.kind === "horas" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
           )}
@@ -1985,6 +1989,24 @@ export function EstratificacaoApp() {
             </Suspense>
           ) : null}
 
+          {screen.kind === "produtos" ? (
+            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo os produtos…</p>}>
+              <AcompanhamentoHoras
+                aoVoltar={horasDentro}
+                onProducao={() => undefined}
+                enviarProducao={false}
+                remoto={null}
+                onGravar={() => undefined}
+                modelos={state.modelos}
+                somenteProdutos
+                catalogoRemoto={catalogoRemoto}
+                onCatalogo={(pacote) => {
+                  void pushApontamentos({ data: { catalogo: pacote } }).catch(() => undefined);
+                }}
+              />
+            </Suspense>
+          ) : null}
+
           {screen.kind === "config" ? (
             <div className="mx-auto grid w-full max-w-md gap-2">
               <button
@@ -1996,6 +2018,16 @@ export function EstratificacaoApp() {
                   <Columns2 className="size-5" strokeWidth={2.1} />
                 </span>
                 <span className="font-display text-2xl leading-none">Lados</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => push({ kind: "produtos" })}
+                className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <Layers className="size-5" strokeWidth={2.1} />
+                </span>
+                <span className="font-display text-2xl leading-none">Produtos</span>
               </button>
               <div className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
@@ -2293,6 +2325,8 @@ function headerFor(screen: Screen): { context: string } {
     case "fechamento":
       return { context: "" };
     case "horas":
+      return { context: "" };
+    case "produtos":
       return { context: "" };
     case "lados":
       return { context: "Lados" };
@@ -2866,6 +2900,7 @@ function TrocaCorScreen({
             <p className="text-sm font-semibold">Estação {pad2(station)}</p>
             {config.ambos ? (
               <NumberPair
+                numeros={numerosDaMaquina(machine)}
                 numero={config.numero}
                 referencia={config.referencia}
                 onNumero={(numero) => patch(station, { ...config, numero })}
@@ -2876,6 +2911,7 @@ function TrocaCorScreen({
                 <div>
                   <p className="mb-1 text-xs font-semibold text-muted">Esquerda</p>
                   <NumberPair
+                    numeros={numerosDaMaquina(machine)}
                     numero={config.esq.numero}
                     referencia={config.esq.referencia}
                     onNumero={(numero) => patch(station, { ...config, esq: { ...config.esq, numero } })}
@@ -2885,6 +2921,7 @@ function TrocaCorScreen({
                 <div>
                   <p className="mb-1 text-xs font-semibold text-muted">Direita</p>
                   <NumberPair
+                    numeros={numerosDaMaquina(machine)}
                     numero={config.dir.numero}
                     referencia={config.dir.referencia}
                     onNumero={(numero) => patch(station, { ...config, dir: { ...config.dir, numero } })}
@@ -3116,6 +3153,7 @@ function StationsScreen({
 }
 
 function OutrosScreen({
+  machine,
   offDay,
   onSave,
 }: {
@@ -3201,7 +3239,7 @@ function OutrosScreen({
         </div>
       )}
       <div className="mt-4">
-        <NumberPair numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
+        <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
       </div>
       <div className="sticky bottom-0 mt-auto bg-bg/95 py-3 backdrop-blur">
         <button
@@ -3537,6 +3575,23 @@ function AskScreen({
   );
 }
 
+function numerosDoProduto(produto: ProdutoCatalogo | undefined) {
+  if (!produto) return [];
+  const unicos = [...new Set(produto.caixas.map((caixa) => caixa.numero).filter(Boolean))];
+  return unicos.sort((a, b) => {
+    const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
+    const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+}
+
+function numerosDaMaquina(machine: MachineId) {
+  const catalogo = lerCatalogoLocal();
+  const ligacao = (catalogo.ligacoes ?? []).find((item) => item.machine === machine);
+  if (!ligacao) return [];
+  return numerosDoProduto(catalogo.produtos.find((item) => item.id === ligacao.produtoId));
+}
+
 function MatrixGradeScreen({
   state,
   machine,
@@ -3552,6 +3607,18 @@ function MatrixGradeScreen({
     STATIONS.map((station) => grades?.[String(station)] ?? state.stations[stationKey(machine, station)] ?? emptyConfig()),
   );
   const [falhas, setFalhas] = useState<string[]>([]);
+  const [catalogo, setCatalogo] = useState(() => lerCatalogoLocal());
+  const [produtoId, setProdutoId] = useState("");
+  const produto = catalogo.produtos.find((item) => item.id === produtoId);
+  const permitidos = numerosDoProduto(produto);
+
+  function escolherProduto(id: string) {
+    const proximo = definirProdutoDaMaquina(lerCatalogoLocal(), machine, id);
+    salvarCatalogoLocal(proximo);
+    setCatalogo(proximo);
+    setProdutoId(id);
+    void pushApontamentos({ data: { catalogo: proximo } }).catch(() => undefined);
+  }
 
   function patch(index: number, next: StationConfig) {
     setDrafts((current) => current.map((item, itemIndex) => (itemIndex === index ? next : item)));
@@ -3572,6 +3639,7 @@ function MatrixGradeScreen({
         const temReferencia = Boolean(referenciaLimpa(referencia));
         if (temNumero && !temReferencia) avisos.push(`${lugar}: falta a referência.`);
         if (!temNumero && temReferencia) avisos.push(`${lugar}: falta a numeração.`);
+        if (temNumero && !permitidos.includes(numeroLimpo(numero))) avisos.push(`${lugar}: número fora do produto.`);
       }
     });
     if (avisos.length > 0) {
@@ -3581,9 +3649,42 @@ function MatrixGradeScreen({
     onSave(drafts);
   }
 
+  if (!produto) {
+    return (
+      <div className="mx-auto w-full max-w-md">
+        <p className="text-center font-display text-4xl leading-none text-accent">{machine}</p>
+        <p className="mt-3 text-center text-base text-muted">Escolha o produto. A grade só aceita as numerações dele.</p>
+        {catalogo.produtos.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-line bg-surface px-4 py-8 text-center text-base text-muted">
+            Nenhum produto. Cadastre em Configurações.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-2">
+            {catalogo.produtos.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => escolherProduto(item.id)}
+                className="rounded-2xl border border-line bg-surface px-4 py-4 text-left font-display text-3xl leading-none"
+              >
+                {item.codigo}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-10.5rem)] w-full max-w-5xl flex-col">
-      <p className="text-center text-base text-muted">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-display text-3xl leading-none text-accent">{produto.codigo}</p>
+        <button type="button" onClick={() => setProdutoId("")} className="text-sm font-semibold text-muted">
+          Trocar produto
+        </button>
+      </div>
+      <p className="mt-2 text-center text-base text-muted">
         Em cada estação, ative o seletor se a mesma numeração vale para a esquerda e a direita.
       </p>
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -3616,6 +3717,7 @@ function MatrixGradeScreen({
               {draft.ambos ? (
                 <div className="mt-3">
                   <NumberPair
+                    numeros={permitidos}
                     numero={draft.numero}
                     referencia={draft.referencia}
                     onNumero={(numero) => patch(index, { ...draft, numero })}
@@ -3627,6 +3729,7 @@ function MatrixGradeScreen({
                   <div>
                     <p className="mb-2 font-semibold">Esquerda</p>
                     <NumberPair
+                      numeros={permitidos}
                       numero={draft.esq.numero}
                       referencia={draft.esq.referencia}
                       onNumero={(numero) =>
@@ -3640,6 +3743,7 @@ function MatrixGradeScreen({
                   <div>
                     <p className="mb-2 font-semibold">Direita</p>
                     <NumberPair
+                      numeros={permitidos}
                       numero={draft.dir.numero}
                       referencia={draft.dir.referencia}
                       onNumero={(numero) =>
@@ -3698,17 +3802,21 @@ function opcoesComAtual(lista: readonly string[], atual: string) {
 function NumberPair({
   numero,
   referencia,
+  numeros,
   onNumero,
   onReferencia,
 }: {
   numero: string;
   referencia: string;
+  numeros?: readonly string[];
   onNumero: (value: string) => void;
   onReferencia: (value: string) => void;
 }) {
   const numeroAtual = numeroLimpo(numero);
   const referenciaAtual = referenciaLimpa(referencia);
-  const numeros = opcoesComAtual(NUMEROS_MATRIZ, numeroAtual);
+  const base = numeros ?? NUMEROS_MATRIZ;
+  const lista = opcoesComAtual(base, numeros ? "" : numeroAtual).filter(Boolean);
+  const numerosOpcoes = numeroAtual && !lista.includes(numeroAtual) ? [numeroAtual, ...lista] : lista;
   const referencias = opcoesComAtual(REFERENCIAS_MATRIZ, referenciaAtual);
   const campo =
     "w-full appearance-none rounded-tile border border-line bg-surface-2 px-3 py-3 text-base text-fg";
@@ -3719,7 +3827,7 @@ function NumberPair({
         <span className="mb-1 block text-sm font-semibold text-muted">Numeração</span>
         <select value={numeroAtual} onChange={(event) => onNumero(event.target.value)} className={campo}>
           <option value="">—</option>
-          {numeros.map((item) => (
+          {numerosOpcoes.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>

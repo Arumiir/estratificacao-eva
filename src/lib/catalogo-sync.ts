@@ -1,7 +1,14 @@
 export type ValorMatriz = { qtd: number; padrao: string };
 export type CaixaProduto = { numero: string; pares: string };
 export type ProdutoCatalogo = { id: string; codigo: string; em: number; valores: ValorMatriz[]; caixas: CaixaProduto[] };
-export type CatalogoSync = { v: 1; salvoEm: number; produtos: ProdutoCatalogo[]; apagados: { id: string; em: number }[] };
+export type LigacaoProduto = { machine: string; produtoId: string; em: number };
+export type CatalogoSync = {
+  v: 1;
+  salvoEm: number;
+  produtos: ProdutoCatalogo[];
+  apagados: { id: string; em: number }[];
+  ligacoes: LigacaoProduto[];
+};
 
 const CHAVE = "eva-catalogo-produtos";
 
@@ -53,7 +60,7 @@ function lerApagados(value: unknown): CatalogoSync["apagados"] {
 }
 
 export function catalogoVazio(): CatalogoSync {
-  return { v: 1, salvoEm: 0, produtos: [], apagados: [] };
+  return { v: 1, salvoEm: 0, produtos: [], apagados: [], ligacoes: [] };
 }
 
 export function lerCatalogo(value: unknown): CatalogoSync | null {
@@ -63,7 +70,7 @@ export function lerCatalogo(value: unknown): CatalogoSync | null {
       const lido = lerProduto(item);
       return lido ? [lido] : [];
     });
-    return produtos.length ? { v: 1, salvoEm: 0, produtos, apagados: [] } : null;
+    return produtos.length ? { v: 1, salvoEm: 0, produtos, apagados: [], ligacoes: [] } : null;
   }
   if (typeof value !== "object") return null;
   const item = value as { produtos?: unknown; apagados?: unknown; salvoEm?: unknown };
@@ -76,19 +83,41 @@ export function lerCatalogo(value: unknown): CatalogoSync | null {
       return lido ? [lido] : [];
     }),
     apagados: lerApagados(item.apagados),
+    ligacoes: lerLigacoes((item as { ligacoes?: unknown }).ligacoes),
   };
+}
+
+function lerLigacoes(value: unknown): LigacaoProduto[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const machine = texto((item as { machine?: unknown }).machine);
+    const produtoId = texto((item as { produtoId?: unknown }).produtoId);
+    if (!machine || !produtoId) return [];
+    return [{ machine, produtoId, em: emDe((item as { em?: unknown }).em) }];
+  });
 }
 
 export function assinaturaCatalogo(catalogo: CatalogoSync) {
   const produtos = [...catalogo.produtos].sort((a, b) => a.id.localeCompare(b.id));
   const apagados = [...catalogo.apagados].sort((a, b) => a.id.localeCompare(b.id));
-  return JSON.stringify({ produtos, apagados });
+  const ligacoes = [...(catalogo.ligacoes ?? [])].sort((a, b) => a.machine.localeCompare(b.machine));
+  return JSON.stringify({ produtos, apagados, ligacoes });
 }
 
 function juntarApagados(esquerda: CatalogoSync["apagados"], direita: CatalogoSync["apagados"]) {
   const mapa = new Map<string, number>();
   for (const item of [...esquerda, ...direita]) mapa.set(item.id, Math.max(mapa.get(item.id) ?? 0, item.em));
   return [...mapa.entries()].map(([id, em]) => ({ id, em }));
+}
+
+function juntarLigacoes(esquerda: LigacaoProduto[], direita: LigacaoProduto[]) {
+  const mapa = new Map<string, LigacaoProduto>();
+  for (const item of [...esquerda, ...direita]) {
+    const outro = mapa.get(item.machine);
+    if (!outro || item.em >= outro.em) mapa.set(item.machine, item);
+  }
+  return [...mapa.values()];
 }
 
 export function juntarCatalogo(esquerda: CatalogoSync | null, direita: CatalogoSync | null): CatalogoSync {
@@ -102,11 +131,14 @@ export function juntarCatalogo(esquerda: CatalogoSync | null, direita: CatalogoS
     if (!outro || item.em >= outro.em) mapa.set(item.id, item);
   }
   const produtos = [...mapa.values()].filter((item) => (tumulo.get(item.id) ?? 0) < item.em);
+  const vivos = new Set(produtos.map((item) => item.id));
+  const ligacoes = juntarLigacoes(esquerda.ligacoes ?? [], direita.ligacoes ?? []).filter((item) => vivos.has(item.produtoId));
   return {
     v: 1,
-    salvoEm: Math.max(esquerda.salvoEm, direita.salvoEm, ...produtos.map((item) => item.em), ...apagados.map((item) => item.em)),
+    salvoEm: Math.max(esquerda.salvoEm, direita.salvoEm, ...produtos.map((item) => item.em), ...apagados.map((item) => item.em), ...ligacoes.map((item) => item.em)),
     produtos,
     apagados,
+    ligacoes,
   };
 }
 
@@ -127,6 +159,15 @@ export function lerCatalogoLocal(): CatalogoSync {
   } catch {
     return catalogoVazio();
   }
+}
+
+export function definirProdutoDaMaquina(catalogo: CatalogoSync, machine: string, produtoId: string): CatalogoSync {
+  const agora = Date.now();
+  const ligacoes = [
+    ...(catalogo.ligacoes ?? []).filter((item) => item.machine !== machine),
+    { machine, produtoId, em: agora },
+  ];
+  return { ...catalogo, ligacoes, salvoEm: agora };
 }
 
 export function salvarCatalogoLocal(catalogo: CatalogoSync) {

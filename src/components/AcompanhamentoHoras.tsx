@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Clock, Check } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -499,6 +499,7 @@ export function AcompanhamentoHoras({
   onGravar,
   modelos,
   permanente = false,
+  somenteProdutos = false,
   catalogoRemoto = null,
   onCatalogo,
 }: {
@@ -509,13 +510,14 @@ export function AcompanhamentoHoras({
   onGravar: (dia: HorasDia) => void;
   modelos: readonly MachineId[];
   permanente?: boolean;
+  somenteProdutos?: boolean;
   catalogoRemoto?: CatalogoSync | null;
   onCatalogo?: (catalogo: CatalogoSync) => void;
 }) {
   const turnoAtivo: Turno = "1";
   const dia = diaDasHoras();
   const [data, setData] = useState<Data>({ maquinas: [] });
-  const [screen, setScreen] = useState<"home" | "maq" | "prog" | "produtos" | "produto">("home");
+  const [screen, setScreen] = useState<"home" | "maq" | "prog" | "produtos" | "produto">(somenteProdutos ? "produtos" : "home");
   const [currentMaqId, setCurrentMaqId] = useState<string | null>(null);
   const [currentProgId, setCurrentProgId] = useState<string | null>(null);
   const [openNums, setOpenNums] = useState<Set<string>>(new Set());
@@ -586,7 +588,8 @@ export function AcompanhamentoHoras({
   }
 
   useEffect(() => {
-    const memoria: CatalogoSync = { v: 1, salvoEm: 0, produtos, apagados: apagadosCatalogo.current };
+    const local = lerCatalogoLocal();
+    const memoria: CatalogoSync = { v: 1, salvoEm: 0, produtos, apagados: apagadosCatalogo.current, ligacoes: local.ligacoes ?? [] };
     const pacote = juntarCatalogo(lerCatalogoLocal(), memoria);
     if (assinaturaCatalogo(pacote) !== assinaturaCatalogo(memoria)) {
       apagadosCatalogo.current = pacote.apagados;
@@ -605,7 +608,7 @@ export function AcompanhamentoHoras({
   useEffect(() => {
     if (!catalogoRemoto) return;
     setProdutos((atual) => {
-      const local = { v: 1 as const, salvoEm: 0, produtos: atual, apagados: apagadosCatalogo.current };
+      const local = { v: 1 as const, salvoEm: 0, produtos: atual, apagados: apagadosCatalogo.current, ligacoes: lerCatalogoLocal().ligacoes ?? [] };
       const junto = juntarCatalogo(local, catalogoRemoto);
       if (assinaturaCatalogo(junto) === assinaturaCatalogo(local)) return atual;
       apagadosCatalogo.current = junto.apagados;
@@ -644,6 +647,7 @@ export function AcompanhamentoHoras({
       return true;
     }
     if (screen === "produtos") {
+      if (somenteProdutos) return false;
       setScreen("home");
       return true;
     }
@@ -829,18 +833,6 @@ export function AcompanhamentoHoras({
 
   return (
     <div className="text-fg">
-      {screen === "home" ? (
-        <div className="relative mb-3 flex min-h-11 items-center justify-end">
-          <button
-            type="button"
-            aria-label="Produtos"
-            onClick={() => { setFocoNum(null); setAviso(""); setScreen("produtos"); }}
-            className="grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
-          >
-            <Layers className="size-5" strokeWidth={2.2} />
-          </button>
-        </div>
-      ) : null}
       {screen === "home" && (
         <div className="grid grid-cols-2 gap-2">
             {maquinasDoFiltro(modelos).map((id) => {
