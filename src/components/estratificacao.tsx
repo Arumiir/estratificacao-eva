@@ -1730,7 +1730,7 @@ export function EstratificacaoApp() {
   }
 
   const header = headerFor(screen);
-  const telaFixa = screen.kind === "hub" || screen.kind === "papel";
+  const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines";
   const telaProblemas = screen.kind === "problems";
 
   return (
