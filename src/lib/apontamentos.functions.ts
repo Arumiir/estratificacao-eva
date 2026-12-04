@@ -847,7 +847,7 @@ export const pullEvolucaoMolde = createServerFn({ method: "POST" })
         for (const qtd of grupos.values()) solas += qtd;
         const pares = solas <= 0 ? 0 : Math.ceil(solas / 2);
         const motivos = [...(porMotivo.get(date) ?? new Map<string, number>()).entries()]
-          .map(([id, solas]) => ({ nome: problemName(id), pares: solas }))
+          .map(([id, solas]) => ({ nome: problemName(id), pares: solas <= 0 ? 0 : Math.ceil(solas / 2) }))
           .filter((item) => item.pares > 0)
           .sort((a, b) => b.pares - a.pares || a.nome.localeCompare(b.nome, "pt-BR"));
         return { date, pares, motivos };

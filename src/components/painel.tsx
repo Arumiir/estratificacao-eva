@@ -1529,7 +1529,7 @@ function motivosDoDia(entries: Entry[]): MotivoDia[] {
     porProblema.set(entry.problem, lista);
   }
   return [...porProblema.entries()]
-    .map(([id, itens]) => ({ nome: problemName(id), pares: itens.length }))
+    .map(([id, itens]) => ({ nome: problemName(id), pares: pares(itens.length) }))
     .filter((item) => item.pares > 0)
     .sort((a, b) => b.pares - a.pares || a.nome.localeCompare(b.nome, "pt-BR"));
 }
@@ -1844,7 +1844,7 @@ function EvolucaoMolde({
                       <li key={item.nome} className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="font-semibold">{item.nome}</span>
                         <span className="shrink-0 tabular-nums">
-                          {item.pares} {item.pares === 1 ? "sola" : "solas"}
+                          {item.pares} {item.pares === 1 ? "par" : "pares"}
                         </span>
                       </li>
                     ))}
@@ -3991,8 +3991,7 @@ function TopProblems({ lines }: { lines: FichaLine[] }) {
 function topProblems(lines: FichaLine[]): { name: string; solas: number; pares: number }[] {
   const ranked = PROBLEMS.map((problem, index) => {
     const solas = lines.reduce((sum, line) => sum + (line.counts[index] ?? 0), 0);
-    const emPares = lines.reduce((sum, line) => sum + pares(line.counts[index] ?? 0), 0);
-    return { name: problem.name, solas, pares: emPares };
+    return { name: problem.name, solas, pares: pares(solas) };
   }).sort((a, b) => b.solas - a.solas);
   const acima = ranked.filter((item) => item.solas > 3);
   const lista = acima.length > 0 ? acima : ranked.filter((item) => item.solas >= 2);
