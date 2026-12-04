@@ -2579,77 +2579,82 @@ function ProducaoScreen({
   useFecharTeclado(Boolean(toque && foco && livre), fecharProducao, foco);
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10.5rem)] w-full max-w-md flex-col">
-      <div className="text-center">
-        <h2 className="font-display text-5xl leading-none">{machine}</h2>
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
+      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mx-auto w-fit">
+          <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
+          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+        </div>
+        <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+          <div className="px-2 py-3">
+            <p className="text-xs font-semibold text-muted">Produção</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
+          </div>
+          <div className="border-x border-[#d5dee8] px-2 py-3">
+            <p className="text-xs font-semibold text-muted">Perdas</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{perdas}</p>
+          </div>
+          <div className="px-2 py-3">
+            <p className="text-xs font-semibold text-muted">% perdas</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{textoPercentual(percentualPerda(perdas, producao))}</p>
+          </div>
+        </div>
+        {numeros.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
+            Sem matrizaria.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {numeros.map((item) => (
+              <label
+                key={item.id}
+                data-bloco=""
+                className={cx(
+                  "flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]",
+                  foco === item.id && "border-accent",
+                )}
+              >
+                <span className="font-display text-4xl leading-none">{item.numero}</span>
+                <span className="mx-1 mt-2 h-px bg-[#b7c6d6]" />
+                {toque && livre ? (
+                  <button
+                    type="button"
+                    data-campo-teclado=""
+                    data-foco={foco === item.id ? "" : undefined}
+                    onClick={() => abrirProducao(item.id)}
+                    className={cx(
+                      "mt-2 w-full rounded-xl border px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
+                      foco === item.id ? "border-accent bg-white text-accent" : "border-[#d5dee8] bg-white",
+                    )}
+                  >
+                    {foco === item.id ? campo.texto : valores[item.id] || "0"}
+                  </button>
+                ) : (
+                  <input
+                    inputMode="numeric"
+                    value={valores[item.id] ?? ""}
+                    aria-label={`Pares de ${item.numero}`}
+                    placeholder="0"
+                    readOnly={!livre}
+                    onChange={(event) => {
+                      if (!livre) return;
+                      const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
+                      setSujo(true);
+                      setValores((atual) => ({ ...atual, [item.id]: limpo }));
+                    }}
+                    className={cx(
+                      "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums outline-none",
+                      livre ? "focus:border-accent" : "text-muted",
+                    )}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+        )}
       </div>
-      <section className="mt-4 grid grid-cols-3 gap-2 rounded-3xl bg-white p-4 text-center shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
-        <div>
-          <p className="text-xs font-semibold text-muted">Produção</p>
-          <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-muted">Perdas</p>
-          <p className="mt-1 font-display text-3xl leading-none tabular-nums">{perdas}</p>
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-muted">% perda</p>
-          <p className="mt-1 font-display text-3xl leading-none tabular-nums">{textoPercentual(percentualPerda(perdas, producao))}</p>
-        </div>
-      </section>
-      {numeros.length === 0 ? (
-        <p className="mt-4 rounded-3xl border border-dashed border-line bg-surface px-4 py-8 text-center text-base text-muted">
-          Sem matrizaria.
-        </p>
-      ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {numeros.map((item) => (
-            <label
-              key={item.id}
-              data-bloco=""
-              className={cx(
-                "flex flex-col items-center rounded-3xl bg-white p-4 text-center shadow-[0_8px_24px_rgba(47,84,150,0.08)]",
-                foco === item.id && "ring-2 ring-accent",
-              )}
-            >
-              <span className="font-display text-4xl leading-none">{item.numero}</span>
-              {toque && livre ? (
-                <button
-                  type="button"
-                  data-campo-teclado=""
-                  data-foco={foco === item.id ? "" : undefined}
-                  onClick={() => abrirProducao(item.id)}
-                  className={cx(
-                    "mt-4 w-full rounded-2xl border px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
-                    foco === item.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-[#f7f9fd]",
-                  )}
-                >
-                  {foco === item.id ? campo.texto : valores[item.id] || "0"}
-                </button>
-              ) : (
-                <input
-                  inputMode="numeric"
-                  value={valores[item.id] ?? ""}
-                  aria-label={`Pares de ${item.numero}`}
-                  placeholder="0"
-                  readOnly={!livre}
-                  onChange={(event) => {
-                    if (!livre) return;
-                    const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
-                    setSujo(true);
-                    setValores((atual) => ({ ...atual, [item.id]: limpo }));
-                  }}
-                  className={cx(
-                    "mt-4 w-full rounded-2xl border border-line px-3 py-3 text-center font-display text-3xl leading-none tabular-nums outline-none",
-                    livre ? "bg-[#f7f9fd] focus:border-[#4682B4]" : "bg-[#f3f4f6] text-muted",
-                  )}
-                />
-              )}
-            </label>
-          ))}
-        </div>
-      )}
-      <div className="sticky bottom-0 mt-auto bg-bg/95 py-3 backdrop-blur">
+      <div className="sticky bottom-0 mt-4 bg-bg/95 py-3 backdrop-blur">
         {toque && foco && livre ? (
           <Teclado
             modo="conta"
