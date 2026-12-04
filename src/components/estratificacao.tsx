@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2 } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -2424,12 +2424,7 @@ function HubMaquina({
         className="flex items-center gap-3 rounded-tile border border-line bg-white px-4 py-4 text-left"
       >
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3.5 8.2 12 4.2l8.5 4v8.6L12 20.8 3.5 16.8V8.2Z" />
-            <path d="M12 12.4 20.5 8.2" />
-            <path d="M12 12.4v8.4" />
-            <path d="M12 12.4 3.5 8.2" />
-          </svg>
+          <Boxes className="size-6" strokeWidth={2.1} />
         </span>
         <span className="font-display text-3xl leading-none">Produção</span>
       </button>
@@ -2439,11 +2434,7 @@ function HubMaquina({
         className="flex items-center gap-3 rounded-tile border border-line bg-white px-4 py-4 text-left"
       >
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M8.2 3.6c2 0 3 1.6 3 3.6 0 1.3-.3 2.2-.3 3.8 0 2.2-1.1 3.8-2.7 3.8s-2.7-1.6-2.7-3.8c0-1.6-.3-2.5-.3-3.8.1-2 1.1-3.6 3-3.6Z" />
-            <path d="M14.2 8.2 19.4 13.4" />
-            <path d="M19.4 8.2 14.2 13.4" />
-          </svg>
+          <TriangleAlert className="size-6" strokeWidth={2.1} />
         </span>
         <span className="font-display text-3xl leading-none">Perdas</span>
       </button>
@@ -2733,7 +2724,7 @@ function MachinesScreen({
                 key={machine}
                 type="button"
                 onClick={() => onOpen(machine)}
-                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#fafafa] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
               >
                 <span className="font-display text-4xl leading-none">{machine}</span>
                 <span className="mx-1 mt-2 h-px bg-[#b7c6d6]" />
