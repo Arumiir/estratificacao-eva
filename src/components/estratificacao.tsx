@@ -2653,8 +2653,7 @@ function ProducaoScreen({
             ))}
           </div>
         )}
-      </div>
-      <div className="sticky bottom-0 mt-4 bg-bg/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 mt-4 bg-surface/95 py-3 backdrop-blur">
         {toque && foco && livre ? (
           <Teclado
             modo="conta"
@@ -2695,6 +2694,7 @@ function ProducaoScreen({
             Editar produção
           </button>
         )}
+      </div>
       </div>
     </div>
   );
