@@ -3219,7 +3219,6 @@ function TrocaPopup({
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
       <div
         data-teclado=""
-        data-teclado=""
         className="flex h-[32rem] max-h-[78dvh] w-full max-w-lg flex-col rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
         onClick={(event) => event.stopPropagation()}
       >
