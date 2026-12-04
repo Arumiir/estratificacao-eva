@@ -3301,7 +3301,7 @@ function ProblemsScreen({
         <p className="mt-1 text-sm text-muted">Digite o total de solas. + soma e – tira. Só grava em Salvar.</p>
       </div>
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <div className="grid gap-2 pr-1">
+        <div className="grid grid-cols-2 items-stretch gap-2 pr-1">
           {PROBLEMS.filter((problem) => problem.id !== "contaminacao").map((problem) => {
             const campo = campos[problem.id] ?? campoInicial(counts.get(problem.id) ?? 0);
             const ativo = foco === problem.id;
@@ -3310,11 +3310,11 @@ function ProblemsScreen({
                 key={problem.id}
                 data-bloco=""
                 className={cx(
-                  "flex items-center gap-2 rounded-tile border bg-surface px-3 py-2",
+                  "flex min-h-36 flex-col items-center justify-between rounded-tile border bg-surface px-2.5 py-3 text-center",
                   ativo ? "border-accent" : "border-line",
                 )}
               >
-                <p className="min-w-0 flex-1 text-sm font-semibold leading-snug">{problem.name}</p>
+                <p className="w-full text-sm font-semibold leading-snug">{problem.name}</p>
                 {toque ? (
                   <button
                     type="button"
@@ -3323,7 +3323,7 @@ function ProblemsScreen({
                     disabled={offDay}
                     onClick={() => abrirCampo(problem.id)}
                     className={cx(
-                      "grid h-12 w-16 shrink-0 place-items-center rounded-xl border font-display text-2xl leading-none tabular-nums",
+                      "mt-3 grid h-12 w-16 place-items-center rounded-xl border font-display text-2xl leading-none tabular-nums",
                       ativo ? "border-accent bg-accent-soft text-accent" : "border-line bg-[#f7f9fd]",
                     )}
                   >
@@ -3340,7 +3340,7 @@ function ProblemsScreen({
                       const n = Number(digitos) || 0;
                       setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
                     }}
-                    className="h-12 w-16 shrink-0 rounded-xl border border-line bg-[#f7f9fd] text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
+                    className="mt-3 h-12 w-16 rounded-xl border border-line bg-[#f7f9fd] text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
                   />
                 )}
               </div>
