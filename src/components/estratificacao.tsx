@@ -2446,7 +2446,7 @@ function HubMaquina({
       </button>
       {perguntar ? (
         <div
-          className="fixed inset-0 z-[60] grid place-items-end bg-black/40 p-3 sm:place-items-center"
+          className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) setPerguntar(false);
           }}
@@ -2454,10 +2454,10 @@ function HubMaquina({
           <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
             <p className="text-center text-lg font-semibold">Deseja atualizar a grade de matrizes?</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => responder(true)} className="rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white">
+              <button type="button" onClick={() => responder(true)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
                 Sim
               </button>
-              <button type="button" onClick={() => responder(false)} className="rounded-2xl bg-[#f3f6fb] py-3 text-sm font-semibold">
+              <button type="button" onClick={() => responder(false)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
                 Não
               </button>
             </div>
