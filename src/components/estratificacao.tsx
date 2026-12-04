@@ -65,7 +65,7 @@ import {
   type State,
   type StationConfig,
 } from "@/lib/perdas";
-import { juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync } from "@/lib/catalogo-sync";
 import { enviarPlanilha, pullApontamentos, pullCatalogo, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
 import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -720,6 +720,17 @@ export function EstratificacaoApp() {
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   const puxandoTudo = useRef(false);
+  const catalogoRemotoRef = useRef<CatalogoSync | null>(null);
+
+  async function trazerCatalogo() {
+    const remoto = await pullCatalogo({ data: { ok: true } });
+    if (!remoto.catalogo) return;
+    const junto = juntarCatalogo(lerCatalogoLocal(), remoto.catalogo);
+    salvarCatalogoLocal(junto);
+    if (catalogoRemotoRef.current && assinaturaCatalogo(catalogoRemotoRef.current) === assinaturaCatalogo(junto)) return;
+    catalogoRemotoRef.current = junto;
+    setCatalogoRemoto(junto);
+  }
 
   useEffect(() => {
     if (!state) return;
@@ -741,12 +752,7 @@ export function EstratificacaoApp() {
             }
           }
         }
-        const catalogo = await pullCatalogo({ data: { ok: true } });
-        if (vivo && catalogo.catalogo) {
-          const junto = juntarCatalogo(lerCatalogoLocal(), catalogo.catalogo);
-          salvarCatalogoLocal(junto);
-          setCatalogoRemoto(junto);
-        }
+        if (vivo) await trazerCatalogo();
       } catch {
         /* fica com o que já está no celular */
       } finally {
@@ -760,6 +766,21 @@ export function EstratificacaoApp() {
       window.clearInterval(id);
     };
   }, [state?.date]);
+
+  useEffect(() => {
+    if (screen.kind !== "horas") return;
+    let vivo = true;
+    const buscar = () => {
+      void trazerCatalogo().catch(() => undefined);
+      if (!vivo) return;
+    };
+    buscar();
+    const id = window.setInterval(buscar, 15_000);
+    return () => {
+      vivo = false;
+      window.clearInterval(id);
+    };
+  }, [screen.kind]);
 
   useEffect(() => {
     setPelasHoras(localStorage.getItem("producao_pelas_horas") === "1");

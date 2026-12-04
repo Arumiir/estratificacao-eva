@@ -557,9 +557,16 @@ export function AcompanhamentoHoras({
   }
 
   useEffect(() => {
-    const pacote: CatalogoSync = { v: 1, salvoEm: Date.now(), produtos, apagados: apagadosCatalogo.current };
-    salvarCatalogoLocal(pacote);
-    if (produtos.length === 0 && pacote.apagados.length === 0) return;
+    const memoria: CatalogoSync = { v: 1, salvoEm: 0, produtos, apagados: apagadosCatalogo.current };
+    const pacote = juntarCatalogo(lerCatalogoLocal(), memoria);
+    if (assinaturaCatalogo(pacote) !== assinaturaCatalogo(memoria)) {
+      apagadosCatalogo.current = pacote.apagados;
+      catalogoEnviado.current = assinaturaCatalogo(pacote);
+      setProdutos(pacote.produtos);
+      return;
+    }
+    salvarCatalogoLocal({ ...pacote, salvoEm: Date.now() });
+    if (pacote.produtos.length === 0 && pacote.apagados.length === 0) return;
     const assinatura = assinaturaCatalogo(pacote);
     if (assinatura === catalogoEnviado.current) return;
     catalogoEnviado.current = assinatura;
