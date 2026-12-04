@@ -3213,37 +3213,43 @@ function TrocaPopup({
     if (onSave(station, ambos, side, numero, referencia)) onFechar();
   }
 
+  const passoIndice = passo === "estacao" ? 0 : passo === "lado" ? 1 : 2;
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
       <div
         data-teclado=""
-        className="w-full max-w-lg rounded-[1.75rem] bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+        data-teclado=""
+        className="flex h-[32rem] max-h-[78dvh] w-full max-w-lg flex-col rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
         onClick={(event) => event.stopPropagation()}
       >
-        {passo === "estacao" ? (
-          <>
-            <p className="text-center font-display text-4xl leading-none text-accent">Estação</p>
-            <div className="mt-5 grid grid-cols-4 gap-2">
-              {STATIONS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => {
-                    setStation(item);
-                    setPasso("lado");
-                  }}
-                  className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
-                >
-                  {pad2(item)}
-                </button>
-              ))}
+        <div className="mx-auto w-fit">
+          <p className="text-center font-display text-4xl leading-none text-accent">Troca de matriz</p>
+          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+        </div>
+        <div className="relative mt-4 min-h-0 flex-1 overflow-hidden">
+          <div
+            className="flex h-full transition-transform duration-300 ease-out"
+            style={{ width: "300%", transform: `translateX(-${passoIndice * (100 / 3)}%)` }}
+          >
+            <div className="flex h-full w-1/3 shrink-0 flex-col items-center justify-center">
+              <div className="grid w-full grid-cols-4 gap-2">
+                {STATIONS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => {
+                      setStation(item);
+                      setPasso("lado");
+                    }}
+                    className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                  >
+                    {pad2(item)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </>
-        ) : null}
-        {passo === "lado" ? (
-          <>
-            <p className="text-center font-display text-4xl leading-none text-accent">Estação {pad2(station)}</p>
-            <div className="mt-5 grid gap-2">
+            <div className="flex h-full w-1/3 shrink-0 flex-col justify-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -3277,27 +3283,25 @@ function TrocaPopup({
                 Direita
               </button>
             </div>
-          </>
-        ) : null}
-        {passo === "numero" ? (
-          <>
-            <p className="text-center font-display text-3xl leading-none text-accent">
-              Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
-            </p>
-            <div className="mt-5">
-              <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
+            <div className="flex h-full w-1/3 shrink-0 flex-col justify-center">
+              <p className="text-center text-sm font-semibold text-muted">
+                Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
+              </p>
+              <div className="mt-4">
+                <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
+              </div>
+              {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+                  Cancelar
+                </button>
+                <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+                  Salvar
+                </button>
+              </div>
             </div>
-            {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                Cancelar
-              </button>
-              <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                Salvar
-              </button>
-            </div>
-          </>
-        ) : null}
+          </div>
+        </div>
       </div>
     </div>
   );
