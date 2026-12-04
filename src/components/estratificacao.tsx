@@ -118,7 +118,7 @@ type Screen =
   | { kind: "matrices"; machine: MachineId; corId?: string; diaria?: boolean; escolher?: boolean }
   | { kind: "hub"; machine: MachineId }
   | { kind: "producao"; machine: MachineId }
-  | { kind: "stations"; machine: MachineId; corId?: string }
+  | { kind: "stations"; machine: MachineId; corId?: string; lado?: number }
   | { kind: "outros"; machine: MachineId }
   | { kind: "side"; machine: MachineId; station: number; outroId?: string; corId?: string }
   | { kind: "problems"; machine: MachineId; station: number; side: Side; outroId?: string; corId?: string }
@@ -671,7 +671,7 @@ function screenKey(screen: Screen): string {
     case "producao":
       return `producao-${screen.machine}`;
     case "stations":
-      return `stations-${screen.machine}-${screen.corId ?? ""}`;
+      return `stations-${screen.machine}-${screen.corId ?? ""}-${screen.lado ?? ""}`;
     case "outros":
       return `outros-${screen.machine}`;
     case "side":
@@ -1027,7 +1027,7 @@ export function EstratificacaoApp() {
     }
     const tela: Screen =
       destino === "side"
-        ? { kind: "side", machine: topo.machine, station: topo.station, outroId: topo.outroId, corId: topo.corId }
+        ? { kind: "stations", machine: topo.machine, corId: topo.corId, lado: topo.station }
         : { kind: "stations", machine: topo.machine, corId: topo.corId };
     replaceTop(tela);
   }
@@ -2169,6 +2169,10 @@ export function EstratificacaoApp() {
               onEditar={() => push({ kind: "matrices", machine: screen.machine })}
               onProduto={() => push({ kind: "matrices", machine: screen.machine, escolher: true })}
               onOpen={(station) => abrirApontamento(screen.machine, station)}
+              onEscolherLado={(station, side) =>
+                push({ kind: "problems", machine: screen.machine, station, side })
+              }
+              ladoInicial={screen.lado ?? 0}
               onOpenOutro={(outro) => abrirApontamento(screen.machine, outro.station, outro)}
               onDeleteOutro={removeOutro}
               onSalvarTroca={(station, ambos, side, numero, referencia) =>
@@ -2950,6 +2954,8 @@ function StationsScreen({
   onEditar,
   onProduto,
   onOpen,
+  onEscolherLado,
+  ladoInicial = 0,
   onOpenOutro,
   onDeleteOutro,
   onSalvarTroca,
@@ -2961,6 +2967,8 @@ function StationsScreen({
   onEditar: () => void;
   onProduto: () => void;
   onOpen: (station: number) => void;
+  onEscolherLado: (station: number, side: Side) => void;
+  ladoInicial?: number;
   onOpenOutro: (outro: OutroMatriz) => void;
   onDeleteOutro: (id: string) => void;
   onSalvarTroca: (station: number, ambos: boolean, side: Side, numero: string, referencia: string) => boolean;
@@ -2968,6 +2976,7 @@ function StationsScreen({
   const [pedindo, setPedindo] = useState("");
   const [acoes, setAcoes] = useState(false);
   const [troca, setTroca] = useState(false);
+  const [ladoEstacao, setLadoEstacao] = useState(ladoInicial);
   const outros = state.outros.filter(
     (item) => outroVivo(item) && item.machine === machine && item.date === state.date && item.turno === state.turno,
   );
@@ -3037,7 +3046,11 @@ function StationsScreen({
             <button
               key={station}
               type="button"
-              onClick={() => onOpen(station)}
+              onClick={() => {
+                const config = state.stations[stationKey(machine, station)];
+                if (matrizUnicaNoDia(state.date, config?.ambos)) onOpen(station);
+                else setLadoEstacao(station);
+              }}
               className="flex min-h-32 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
             >
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
@@ -3168,7 +3181,54 @@ function StationsScreen({
           onSave={onSalvarTroca}
         />
       ) : null}
+      {ladoEstacao > 0 ? (
+        <LadoPopup
+          config={state.stations[stationKey(machine, ladoEstacao)]}
+          onFechar={() => setLadoEstacao(0)}
+          onEscolher={(side) => {
+            const station = ladoEstacao;
+            setLadoEstacao(0);
+            onEscolherLado(station, side);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+function LadoPopup({
+  config,
+  onFechar,
+  onEscolher,
+}: {
+  config: StationConfig | undefined;
+  onFechar: () => void;
+  onEscolher: (side: Side) => void;
+}) {
+  useFecharTeclado(true, onFechar);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
+      <div
+        data-teclado=""
+        className="w-full max-w-md rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <p className="text-center font-display text-4xl leading-none text-accent">Escolha o lado:</p>
+        <div className="mt-5 grid gap-2">
+          {SIDES.map((side) => (
+            <button
+              key={side}
+              type="button"
+              onClick={() => onEscolher(side)}
+              className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-4 py-4 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+            >
+              <span className="block font-display text-3xl leading-none">{SIDE_LABEL[side]}</span>
+              <span className="mt-2 block text-base font-semibold">{textoMatriz(config, side)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
