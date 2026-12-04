@@ -3485,11 +3485,8 @@ function ProblemsScreen({
   for (const entry of rows) counts.set(entry.problem, (counts.get(entry.problem) ?? 0) + 1);
   const base = PROBLEMS.map((problem) => `${problem.id}:${counts.get(problem.id) ?? 0}`).join("|");
   const [campos, setCampos] = useState<Record<string, Campo>>(() => camposDasContagens(counts));
-  const [foco, setFoco] = useState<string | null>(null);
   const [aviso, setAviso] = useState(false);
   const [salvo, setSalvo] = useState(false);
-  const toque = useToque();
-  const sessao = useRef<{ id: string; campo: Campo } | null>(null);
   const sujo = PROBLEMS.some((problem) => Number(campos[problem.id]?.texto ?? 0) !== (counts.get(problem.id) ?? 0));
 
   useEffect(() => {
@@ -3505,108 +3502,62 @@ function ProblemsScreen({
   }, [sujo, offDay, bloqueioRef]);
 
   const unica = matrizUnicaNoDia(state.date, outro ? outro.ambos : Boolean(config?.ambos));
-
-  function abrirCampo(id: string) {
-    if (!toque || offDay || foco === id) return;
-    setCampos((atual) => {
-      const aberta = sessao.current;
-      const proximo =
-        aberta && aberta.id !== id
-          ? { ...atual, [aberta.id]: teclaConta(atual[aberta.id] ?? campoInicial(counts.get(aberta.id) ?? 0), "ok") }
-          : atual;
-      sessao.current = { id, campo: proximo[id] ?? campoInicial(counts.get(id) ?? 0) };
-      return proximo;
-    });
-    setFoco(id);
-  }
-
-  function fecharTeclado() {
-    if (foco) setCampos((atual) => ({ ...atual, [foco]: teclaConta(atual[foco] ?? campoInicial(0), "ok") }));
-    sessao.current = null;
-    setFoco(null);
-  }
-  useFecharTeclado(Boolean(toque && foco && !offDay), fecharTeclado, foco);
+  const titulo = outro
+    ? textoMatriz({ ...emptyConfig(), numero: outro.numero, referencia: outro.referencia, ambos: true }, "esq")
+    : textoMatriz(config, side);
+  const lugar = unica ? `Estação ${pad2(station)}` : `Estação ${pad2(station)} · ${SIDE_LABEL[side]}`;
 
   function salvar() {
     if (offDay) return;
     const alvos: Record<string, number> = {};
     for (const problem of PROBLEMS) alvos[problem.id] = Number(campos[problem.id]?.texto) || 0;
     if (!onSave(alvos)) return;
-    setFoco(null);
     setSalvo(true);
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0">
-        {offDay ? <p className="text-sm font-semibold text-accent">Dia fechado.</p> : null}
+    <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="mx-auto w-fit shrink-0">
+        <p className="text-center font-display text-4xl leading-none tracking-wide text-accent">{titulo}</p>
+        <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
       </div>
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-2 items-stretch gap-2 pr-1">
+      <p className="mt-2 shrink-0 text-center font-display text-2xl leading-none text-fg">{lugar}</p>
+      {offDay ? <p className="mt-2 shrink-0 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
+      <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        <div className="grid grid-cols-2 gap-2">
           {PROBLEMS.filter((problem) => problem.id !== "contaminacao").map((problem) => {
             const campo = campos[problem.id] ?? campoInicial(counts.get(problem.id) ?? 0);
-            const ativo = foco === problem.id;
             return (
               <div
                 key={problem.id}
-                data-bloco=""
-                className={cx(
-                  "flex min-h-36 flex-col items-center justify-between rounded-tile border bg-surface px-2.5 py-3 text-center",
-                  ativo ? "border-accent" : "border-line",
-                )}
+                className="flex h-28 flex-col items-center justify-between rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-2 text-center"
               >
-                <p className="w-full text-sm font-semibold leading-snug">{problem.name}</p>
-                {toque ? (
-                  <button
-                    type="button"
-                    data-campo-teclado=""
-                    data-foco={ativo ? "" : undefined}
-                    disabled={offDay}
-                    onClick={() => abrirCampo(problem.id)}
-                    className={cx(
-                      "mt-3 grid h-12 w-16 place-items-center rounded-xl border font-display text-2xl leading-none tabular-nums",
-                      ativo ? "border-accent bg-accent-soft text-accent" : "border-line bg-[#f7f9fd]",
-                    )}
-                  >
-                    {campo.texto}
-                  </button>
-                ) : (
-                  <input
-                    inputMode="numeric"
-                    value={campo.texto}
-                    aria-label={problem.name}
-                    disabled={offDay}
-                    onChange={(event) => {
-                      const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
-                      const n = Number(digitos) || 0;
-                      setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
-                    }}
-                    className="mt-3 h-12 w-16 rounded-xl border border-line bg-[#f7f9fd] text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
-                  />
-                )}
+                <p className="line-clamp-2 w-full text-sm font-semibold leading-snug">{problem.name}</p>
+                <input
+                  inputMode="numeric"
+                  value={campo.texto}
+                  aria-label={problem.name}
+                  disabled={offDay}
+                  onChange={(event) => {
+                    const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
+                    const n = Number(digitos) || 0;
+                    setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
+                  }}
+                  className="h-10 w-16 rounded-xl border border-[#d5dee8] bg-surface text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
+                />
               </div>
             );
           })}
         </div>
       </div>
-      <div className="shrink-0 bg-bg pt-2">
-        {toque && foco && !offDay ? (
-          <Teclado
-            modo="conta"
-            conta={campos[foco]?.modo}
-            onTecla={(tecla) => setCampos((atual) => ({ ...atual, [foco]: teclaConta(atual[foco] ?? campoInicial(0), tecla) }))}
-          />
-        ) : (
-          <button
-            type="button"
-            disabled={offDay}
-            onClick={salvar}
-            className="mt-2 w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
-          >
-            Salvar
-          </button>
-        )}
-      </div>
+      <button
+        type="button"
+        disabled={offDay}
+        onClick={salvar}
+        className="mt-4 w-full shrink-0 rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
+      >
+        Salvar
+      </button>
       {aviso ? (
         <AvisoSair
           onFicar={() => {
