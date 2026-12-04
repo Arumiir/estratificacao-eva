@@ -1298,7 +1298,7 @@ type BlocoRanking = {
   machine: MachineId;
   linhas: { numero: string; referencia: string; pares: number; cor: string; taxa: string }[];
   total: number;
-  motivos: string[];
+  motivos: { nome: string; pares: number }[];
 };
 
 function montarRanking(entries: Entry[]): BlocoRanking[] {
@@ -1333,8 +1333,7 @@ function montarRanking(entries: Entry[]): BlocoRanking[] {
     }))
       .filter((item) => item.pares > 0)
       .sort((a, b) => b.pares - a.pares)
-      .slice(0, 3)
-      .map((item) => item.nome);
+      .slice(0, 3);
     return { machine, linhas, total, motivos };
   }).filter((item) => item.total > 0);
 }
@@ -1348,11 +1347,6 @@ function paresNoRecorte(entries: Entry[]): number {
   let total = 0;
   for (const solas of grupos.values()) total += solas;
   return pares(total);
-}
-
-function fraseMotivos(nomes: string[]): string {
-  if (nomes.length <= 1) return nomes[0] ?? "";
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
 }
 
 function rotuloNumero(numero: string, referencia: string) {
@@ -1409,7 +1403,7 @@ function RankingDoDia({
             percentual: linha.taxa,
             cor: linha.cor,
           })),
-          motivos: fraseMotivos(item.motivos),
+          motivos: item.motivos.map((motivo, index) => `${index + 1} ${motivo.nome} — ${motivo.pares}`).join("\n") || "Sem motivo.",
         })),
       });
       await entregarArquivos([{ name: `ranking-${data}-${turno}.png`, blob }]);
@@ -1486,7 +1480,18 @@ function RankingDoDia({
               </ol>
               <footer className="border-t border-[#e6ebf2] bg-[#f7f9fc] px-3 py-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-[#1e3a5f]">Principais motivos</p>
-                <p className="mt-0.5 whitespace-normal break-words text-sm font-semibold leading-snug text-fg">{fraseMotivos(item.motivos) || "Sem motivo."}</p>
+                {item.motivos.length > 0 ? (
+                  <ol className="mt-1 grid gap-0.5">
+                    {item.motivos.map((motivo, index) => (
+                      <li key={motivo.nome} className="break-words text-sm font-semibold leading-snug">
+                        <span className="mr-1 text-accent">{index + 1}</span>
+                        {motivo.nome} — {motivo.pares}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-0.5 text-sm font-semibold text-muted">Sem motivo.</p>
+                )}
               </footer>
             </article>
           ))}

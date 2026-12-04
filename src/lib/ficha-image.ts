@@ -284,9 +284,11 @@ function drawRanking(ctx: CanvasRenderingContext2D, ficha: RankingImagem, width:
       ctx.fillText("PRINCIPAIS MOTIVOS", x + 10, y + 8);
       ctx.fillStyle = "#1c1c1c";
       ctx.font = "600 14px 'Source Sans 3', sans-serif";
-      const linhasMotivo = quebrarTexto(ctx, item.motivos || "Sem motivo.", colW - 20);
-      linhasMotivo.slice(0, 3).forEach((texto, motivoIndex) => {
-        ctx.fillText(texto, x + 10, y + 28 + motivoIndex * 18);
+      const linhasMotivo = (item.motivos || "Sem motivo.").split("\n").map((linha) => linha.trim()).filter(Boolean).slice(0, 3);
+      linhasMotivo.forEach((texto, motivoIndex) => {
+        let linha = texto;
+        while (ctx.measureText(linha).width > colW - 20 && linha.length > 4) linha = `${linha.slice(0, -2)}…`;
+        ctx.fillText(linha, x + 10, y + 28 + motivoIndex * 18);
       });
     });
     yBase += Math.max(...fatia.map((item) => alturaRanking(item.linhas.length))) + gap;
