@@ -2303,7 +2303,7 @@ function headerFor(screen: Screen): { context: string } {
     case "troca-cor":
       return { context: `Máquina ${screen.machine} · troca de cor` };
     case "matrices":
-      return { context: `Máquina ${screen.machine} · matrizes` };
+      return { context: "" };
     case "hub":
       return { context: "" };
     case "producao":
@@ -3741,77 +3741,76 @@ function MatrixGradeScreen({
   }
 
   return (
-    <div className="m-auto flex w-full max-w-5xl flex-col">
-      <p className="text-center font-display text-3xl leading-none text-accent">{produto.codigo}</p>
-      <p className="mt-2 text-center text-base text-muted">
-        Em cada estação, ative o seletor se a mesma numeração vale para a esquerda e a direita.
-      </p>
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+    <div className="m-auto w-full max-w-5xl rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="mx-auto w-fit">
+        <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
+        <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+      </div>
+      <p className="mt-3 text-center font-display text-2xl leading-none text-fg">{produto.codigo}</p>
+      <div className="mt-5 grid gap-2 md:grid-cols-2">
         {STATIONS.map((station, index) => {
           const draft = drafts[index] ?? emptyConfig();
+          const lado = (titulo: string, numero: string, referencia: string, onNumero: (valor: string) => void, onReferencia: (valor: string) => void) => (
+            <div>
+              <p className="mb-1 text-center text-xs font-semibold tracking-wide text-muted">{titulo}</p>
+              <NumberPair
+                vertical
+                numeros={permitidos}
+                numero={numero}
+                referencia={referencia}
+                onNumero={onNumero}
+                onReferencia={onReferencia}
+              />
+            </div>
+          );
           return (
-            <section key={station} className="rounded-tile border border-line bg-surface p-4">
-              <h2 className="font-display text-3xl leading-none">Estação {pad2(station)}</h2>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <p className="text-base font-semibold">Usar numeração para ambos os lados?</p>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={draft.ambos}
-                  aria-label={`Usar numeração para ambos os lados na estação ${station}`}
-                  onClick={() => patch(index, { ...draft, ambos: !draft.ambos })}
-                  className={cx(
-                    "relative h-8 w-14 shrink-0 rounded-full border",
-                    draft.ambos ? "border-accent bg-accent" : "border-line bg-surface-2",
-                  )}
-                >
-                  <span
-                    className={cx(
-                      "absolute top-1 size-6 rounded-full bg-surface",
-                      draft.ambos ? "right-1" : "left-1",
-                    )}
-                  />
-                </button>
+            <section key={station} className="relative rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+              <div className="mx-auto w-fit">
+                <p className="text-center font-display text-3xl leading-none">Estação {pad2(station)}</p>
+                <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
               </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draft.ambos}
+                aria-label={`Matriz única na estação ${station}`}
+                onClick={() => patch(index, { ...draft, ambos: !draft.ambos })}
+                className={cx(
+                  "absolute top-3 right-3 h-8 w-14 rounded-full border",
+                  draft.ambos ? "border-accent bg-accent" : "border-line bg-surface",
+                )}
+              >
+                <span className={cx("absolute top-1 size-6 rounded-full bg-white", draft.ambos ? "right-1" : "left-1")} />
+              </button>
               {draft.ambos ? (
-                <div className="mt-3">
-                  <NumberPair
-                    numeros={permitidos}
-                    numero={draft.numero}
-                    referencia={draft.referencia}
-                    onNumero={(numero) => patch(index, { ...draft, numero })}
-                    onReferencia={(referencia) => patch(index, { ...draft, referencia })}
-                  />
+                <div className="mx-auto mt-3 max-w-xs">
+                  {lado(
+                    "AMBOS",
+                    draft.numero,
+                    draft.referencia,
+                    (numero) => patch(index, { ...draft, numero }),
+                    (referencia) => patch(index, { ...draft, referencia }),
+                  )}
                 </div>
               ) : (
-                <div className="mt-3 grid gap-3">
-                  <div>
-                    <p className="mb-2 font-semibold">Esquerda</p>
-                    <NumberPair
-                      numeros={permitidos}
-                      numero={draft.esq.numero}
-                      referencia={draft.esq.referencia}
-                      onNumero={(numero) =>
-                        patch(index, { ...draft, esq: { ...draft.esq, numero } })
-                      }
-                      onReferencia={(referencia) =>
-                        patch(index, { ...draft, esq: { ...draft.esq, referencia } })
-                      }
-                    />
+                <div className="mt-3 grid grid-cols-2">
+                  <div className="pr-2">
+                    {lado(
+                      "ESQ",
+                      draft.esq.numero,
+                      draft.esq.referencia,
+                      (numero) => patch(index, { ...draft, esq: { ...draft.esq, numero } }),
+                      (referencia) => patch(index, { ...draft, esq: { ...draft.esq, referencia } }),
+                    )}
                   </div>
-                  <div>
-                    <p className="mb-2 font-semibold">Direita</p>
-                    <NumberPair
-                      numeros={permitidos}
-                      numero={draft.dir.numero}
-                      referencia={draft.dir.referencia}
-                      onNumero={(numero) =>
-                        patch(index, { ...draft, dir: { ...draft.dir, numero } })
-                      }
-                      onReferencia={(referencia) =>
-                        patch(index, { ...draft, dir: { ...draft.dir, referencia } })
-                      }
-                    />
+                  <div className="border-l border-[#b7c6d6] pl-2">
+                    {lado(
+                      "DIR",
+                      draft.dir.numero,
+                      draft.dir.referencia,
+                      (numero) => patch(index, { ...draft, dir: { ...draft.dir, numero } }),
+                      (referencia) => patch(index, { ...draft, dir: { ...draft.dir, referencia } }),
+                    )}
                   </div>
                 </div>
               )}
@@ -3819,15 +3818,13 @@ function MatrixGradeScreen({
           );
         })}
       </div>
-      <div className="sticky bottom-0 mt-auto bg-bg/95 py-3 backdrop-blur">
-        <button
-          type="button"
-          onClick={salvar}
-          className="w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink"
-        >
-          Salvar grade
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={salvar}
+        className="mt-4 w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink"
+      >
+        Salvar grade
+      </button>
       {falhas.length > 0 ? (
         <div
           className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
@@ -3862,12 +3859,14 @@ function NumberPair({
   numero,
   referencia,
   numeros,
+  vertical = false,
   onNumero,
   onReferencia,
 }: {
   numero: string;
   referencia: string;
   numeros?: readonly string[];
+  vertical?: boolean;
   onNumero: (value: string) => void;
   onReferencia: (value: string) => void;
 }) {
@@ -3881,7 +3880,7 @@ function NumberPair({
     "w-full appearance-none rounded-tile border border-line bg-surface-2 px-3 py-3 text-base text-fg";
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className={cx("grid gap-2", vertical ? "grid-cols-1" : "grid-cols-2")}>
       <label className="block">
         <span className="mb-1 block text-sm font-semibold text-muted">Numeração</span>
         <select value={numeroAtual} onChange={(event) => onNumero(event.target.value)} className={campo}>
