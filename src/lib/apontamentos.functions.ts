@@ -842,15 +842,12 @@ export const pullEvolucaoMolde = createServerFn({ method: "POST" })
       porMotivo.set(date, motivosDia);
     }
     return {
-      dias: [...porDia.entries()].map(([date, grupos]) => {
-        let solas = 0;
-        for (const qtd of grupos.values()) solas += qtd;
-        const pares = solas <= 0 ? 0 : Math.ceil(solas / 2);
+      dias: [...porDia.entries()].map(([date]) => {
         const motivos = [...(porMotivo.get(date) ?? new Map<string, number>()).entries()]
           .map(([id, solas]) => ({ nome: problemName(id), pares: solas <= 0 ? 0 : Math.ceil(solas / 2) }))
           .filter((item) => item.pares > 0)
           .sort((a, b) => b.pares - a.pares || a.nome.localeCompare(b.nome, "pt-BR"));
-        return { date, pares, motivos };
+        return { date, pares: motivos.reduce((soma, item) => soma + item.pares, 0), motivos };
       }),
     };
   });

@@ -1318,7 +1318,7 @@ function montarRanking(entries: Entry[]): BlocoRanking[] {
       .map((item) => ({
         numero: item.numero,
         referencia: item.referencia,
-        pares: paresNoRecorte(item.itens),
+        pares: paresDoGrupo(item.itens),
       }))
       .filter((item) => item.pares > 0)
       .sort((a, b) => b.pares - a.pares || a.numero.localeCompare(b.numero, "pt-BR", { numeric: true }));
@@ -1327,26 +1327,50 @@ function montarRanking(entries: Entry[]): BlocoRanking[] {
       const taxa = total > 0 ? (item.pares / total) * 100 : 0;
       return { ...item, cor: corDaTaxa(taxa), taxa: textoTaxa(taxa) };
     });
+    const soma = motivosDaMaquina(daMaquina);
     const motivos = PROBLEMS.map((problem) => ({
       nome: problem.name,
-      pares: paresDasEntradas(daMaquina.filter((entry) => entry.problem === problem.id)),
+      pares: soma.get(problem.id) ?? 0,
     }))
       .filter((item) => item.pares > 0)
-      .sort((a, b) => b.pares - a.pares)
+      .sort((a, b) => b.pares - a.pares || a.nome.localeCompare(b.nome, "pt-BR"))
       .slice(0, 3);
     return { machine, linhas, total, motivos };
   }).filter((item) => item.total > 0);
 }
 
-function paresNoRecorte(entries: Entry[]): number {
-  const grupos = new Map<string, number>();
-  for (const entry of entries) {
-    const chave = `${entry.station}|${entry.side}|${entry.outroId}`;
-    grupos.set(chave, (grupos.get(chave) ?? 0) + 1);
-  }
+function chaveDoNumero(entry: Entry) {
+  const numero = numeroLimpo(entry.matrizNumero);
+  if (!numero) return `sem||${entry.station}|${entry.side}|${entry.outroId}`;
+  return `${numero}||${referenciaLimpa(entry.matrizRel)}`;
+}
+
+function paresDoGrupo(entries: Entry[]) {
+  const porProblema = new Map<string, number>();
+  for (const entry of entries) porProblema.set(entry.problem, (porProblema.get(entry.problem) ?? 0) + 1);
   let total = 0;
-  for (const solas of grupos.values()) total += solas;
-  return pares(total);
+  for (const solas of porProblema.values()) total += pares(solas);
+  return total;
+}
+
+function motivosDaMaquina(entries: Entry[]) {
+  const grupos = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    const chave = chaveDoNumero(entry);
+    const lista = grupos.get(chave) ?? [];
+    lista.push(entry);
+    grupos.set(chave, lista);
+  }
+  const soma = new Map<string, number>();
+  for (const lista of grupos.values()) {
+    const porProblema = new Map<string, number>();
+    for (const entry of lista) porProblema.set(entry.problem, (porProblema.get(entry.problem) ?? 0) + 1);
+    for (const [problem, solas] of porProblema) {
+      const n = pares(solas);
+      if (n > 0) soma.set(problem, (soma.get(problem) ?? 0) + n);
+    }
+  }
+  return soma;
 }
 
 function rotuloNumero(numero: string, referencia: string) {
@@ -1567,7 +1591,7 @@ function serieDiaria(
   const inicioMes = diasDoMes(ate)[0] ?? ate;
   const faixa = diasDesde(INICIO_LINHA, ate);
   for (const dia of faixa) {
-    if (dia >= inicioMes) mapa.set(dia, paresNoRecorte(local.filter((entry) => entry.date === dia)));
+    if (dia >= inicioMes) mapa.set(dia, paresDoGrupo(local.filter((entry) => entry.date === dia)));
   }
   return faixa.map((dia) => ({
     id: dia,
@@ -3509,12 +3533,16 @@ function AcompanhamentoDiario({
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visiveis.map((machine) => {
-            const linhasCard = fichaLines(state, machine);
-            const paresMaquina = paresDasEntradas(shiftEntries(state, machine));
+            const entradasTurno = shiftEntries(state, machine);
+            const motivosTurno = motivosDaMaquina(entradasTurno);
+            const paresMaquina = [...motivosTurno.values()].reduce((soma, item) => soma + item, 0);
             const producaoMaquina = (state.producao ?? [])
               .filter((item) => diaDoApontamento(item) === state.date && item.turno === state.turno && item.machine === machine)
               .reduce((soma, item) => soma + item.pares, 0);
-            const piores = topProblems(linhasCard);
+            const piores = PROBLEMS.map((problem) => ({ name: problem.name, pares: motivosTurno.get(problem.id) ?? 0 }))
+              .filter((item) => item.pares > 0)
+              .sort((a, b) => b.pares - a.pares)
+              .slice(0, 3);
             return (
               <article key={machine} className="flex min-w-0 flex-col rounded-3xl bg-white p-3 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
                 <div className="flex items-center justify-between gap-2">
@@ -3689,8 +3717,12 @@ function MaquinaDoDia({
 }) {
   const lines = fichaLines(state, machine);
   const mine = shiftEntries(state, machine);
-  const paresMaquina = paresDasEntradas(mine);
-  const piores = topProblems(lines);
+  const motivosTurno = motivosDaMaquina(mine);
+  const paresMaquina = [...motivosTurno.values()].reduce((soma, item) => soma + item, 0);
+  const piores = PROBLEMS.map((problem) => ({ name: problem.name, pares: motivosTurno.get(problem.id) ?? 0 }))
+    .filter((item) => item.pares > 0)
+    .sort((a, b) => b.pares - a.pares)
+    .slice(0, 3);
   const [pedir, setPedir] = useState(false);
   const [grade, setGrade] = useState(false);
   const editaveis = mine.filter((entry) => podeAlterarApontamento(entry));
@@ -3989,13 +4021,27 @@ function TopProblems({ lines }: { lines: FichaLine[] }) {
 }
 
 function topProblems(lines: FichaLine[]): { name: string; solas: number; pares: number }[] {
+  const grupos = new Map<string, number[]>();
+  for (const line of lines) {
+    const numero = numeroLimpo(line.numero);
+    const chave = numero ? `${numero}||${referenciaLimpa(line.referencia)}` : `${line.station}|${line.side}|${line.outroId}`;
+    const atual = grupos.get(chave) ?? PROBLEMS.map(() => 0);
+    line.counts.forEach((valor, index) => {
+      atual[index] += valor;
+    });
+    grupos.set(chave, atual);
+  }
   const ranked = PROBLEMS.map((problem, index) => {
-    const solas = lines.reduce((sum, line) => sum + (line.counts[index] ?? 0), 0);
-    return { name: problem.name, solas, pares: pares(solas) };
-  }).sort((a, b) => b.solas - a.solas);
-  const acima = ranked.filter((item) => item.solas > 3);
-  const lista = acima.length > 0 ? acima : ranked.filter((item) => item.solas >= 2);
-  return lista.slice(0, 3);
+    let solas = 0;
+    let emPares = 0;
+    for (const counts of grupos.values()) {
+      const n = counts[index] ?? 0;
+      solas += n;
+      emPares += pares(n);
+    }
+    return { name: problem.name, solas, pares: emPares };
+  }).sort((a, b) => b.pares - a.pares || b.solas - a.solas);
+  return ranked.filter((item) => item.pares > 0).slice(0, 3);
 }
 
 function ApontamentosLista({ lines }: { lines: FichaLine[] }) {
