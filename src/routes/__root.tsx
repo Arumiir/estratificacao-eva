@@ -39,7 +39,7 @@ export const Route = createRootRoute({
     return {
       meta: [
         { charSet: "utf-8" },
-        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, interactive-widget=resizes-content" },
         { title: APP_NAME },
         { name: "theme-color", content: "#4682B4" },
         ...(xBanner ? [{ property: "x:game:image", content: xBanner }] : []),

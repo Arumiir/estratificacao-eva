@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
-import { CampoNumero, Teclado, TecladoLetras, teclaCor, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
+import { CampoNumero, Teclado, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
 
 type Destino = "saldo" | "baixada";
 type Caixa = { destino: Destino | null; date?: string; turno?: Turno; em?: number };
@@ -540,16 +540,33 @@ export function AcompanhamentoHoras({
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
   const [aviso, setAviso] = useState("");
+  const [folgaTeclado, setFolgaTeclado] = useState(0);
   useFecharTeclado(Boolean(toque && focoNum), () => setFocoNum(null), focoNum);
   useEffect(() => {
-    if (focoNum !== "nome" && focoNum !== "documento" && focoNum !== "cor") return;
+    if (focoNum !== "nome" && focoNum !== "documento") return;
     document.querySelector("[data-foco]")?.scrollIntoView({ block: "nearest" });
   }, [focoNum]);
+  useEffect(() => {
+    if (!modalProg) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const medir = () => {
+      const coberto = window.innerHeight - vv.height - vv.offsetTop;
+      setFolgaTeclado(coberto > 80 ? Math.round(coberto) : 0);
+    };
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+      setFolgaTeclado(0);
+    };
+  }, [modalProg]);
 
   function digitarNumero(tecla: string) {
     if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
     else if (focoNum === "documento") setDocCampo((atual) => teclaNumero(atual, tecla, { max: 8 }));
-    else if (focoNum === "cor") setCorCampo((atual) => teclaCor(atual, tecla));
     else if (focoNum === "padraoBase") setBaseCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
     else if (focoNum === "moldes") setMoldesCampo((atual) => teclaNumero(atual, tecla, { max: 2 }));
     else if (focoNum === "padrao") setPadraoCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
@@ -1403,11 +1420,12 @@ export function AcompanhamentoHoras({
         <div
           className="fixed inset-0 z-50 bg-black/40"
           onClick={() => {
-            if (toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor")) setFocoNum(null);
+            if (toque && (focoNum === "nome" || focoNum === "documento")) setFocoNum(null);
           }}
         >
           <form
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[100dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-xl"
+            className="absolute inset-x-0 mx-auto flex max-h-[100dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-xl"
+            style={{ bottom: folgaTeclado }}
             onClick={(event) => event.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
@@ -1469,9 +1487,17 @@ export function AcompanhamentoHoras({
                 <span className="mb-1 block text-xs text-muted">Documento</span>
                 <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
               </label>
-              <label data-bloco="">
+              <label>
                 <span className="mb-1 block text-xs text-muted">Cor</span>
-                <CampoNumero valor={corCampo} onChange={setCorCampo} placeholder="Preto" ativo={focoNum === "cor"} onAbrir={() => setFocoNum("cor")} toque={toque} texto />
+                <input
+                  value={corCampo}
+                  placeholder="Preto"
+                  autoCapitalize="words"
+                  autoCorrect="off"
+                  enterKeyHint="done"
+                  onChange={(event) => setCorCampo(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 32))}
+                  className="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                />
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Produto</span>
@@ -1493,12 +1519,12 @@ export function AcompanhamentoHoras({
               <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
               <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
-            {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? (
+            {toque && (focoNum === "nome" || focoNum === "documento") ? (
               <div className="px-3 pb-[4.75rem]">
-                {focoNum === "cor" ? <TecladoLetras onTecla={digitarNumero} /> : <Teclado modo="numero" onTecla={digitarNumero} />}
+                <Teclado modo="numero" onTecla={digitarNumero} />
               </div>
             ) : (
-              <div className="pb-[4.75rem] lg:pb-4" />
+              <div className={folgaTeclado ? "pb-3" : "pb-[4.75rem] lg:pb-4"} />
             )}
           </form>
         </div>
