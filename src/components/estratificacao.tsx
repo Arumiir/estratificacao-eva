@@ -3138,7 +3138,7 @@ function StationsScreen({
       </button>
       {acoes ? (
         <>
-          <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setAcoes(false)} />
+          <div className="fixed inset-0 z-40 bg-black/25 lg:hidden" onClick={() => setAcoes(false)} />
           <div className="fixed top-1/2 right-0 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-y-1/2 flex-col gap-2 rounded-l-3xl border border-r-0 border-line bg-surface p-3 shadow-xl lg:hidden">
             <button type="button" onClick={() => agir(onDownload)} className="flex items-center gap-3 rounded-tile bg-accent px-3 py-3 text-left text-accent-ink">
               <ImageDown className="size-6 shrink-0" />
