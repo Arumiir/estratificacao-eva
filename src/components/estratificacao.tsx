@@ -2675,8 +2675,8 @@ function MachinesScreen({
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5">
-        <p className="text-center font-display text-3xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
-        <p className="mt-3 text-center font-display text-5xl leading-none tabular-nums">{formatDateBR(state.date)}</p>
+        <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
+        <p className="mt-2 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           {MAQUINAS_PISO.map((machine) => {
             const count = perdasNoCartao(state, machine);
@@ -2685,17 +2685,17 @@ function MachinesScreen({
                 key={machine}
                 type="button"
                 onClick={() => onOpen(machine)}
-                className="flex min-h-32 flex-col rounded-2xl border border-line bg-bg px-3 py-3 text-center"
+                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-white px-3 py-3 text-center shadow-[0_6px_16px_rgba(29,42,58,0.08)]"
               >
-                <span className="font-display text-3xl leading-none">{machine}</span>
+                <span className="font-display text-4xl leading-none">{machine}</span>
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center border-t border-line pt-2">
                   {count > 0 ? (
                     <>
-                      <span className="font-display text-5xl leading-none tabular-nums text-accent">{count}</span>
+                      <span className="font-display text-3xl leading-none tabular-nums text-accent">{count}</span>
                       <span className="mt-1 text-sm font-semibold text-muted">Perdas</span>
                     </>
                   ) : (
-                    <span className="text-lg font-semibold leading-tight text-muted">Sem perdas</span>
+                    <span className="text-base font-semibold leading-tight text-muted">Sem perdas</span>
                   )}
                 </span>
               </button>
