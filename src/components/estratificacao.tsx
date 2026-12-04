@@ -1460,24 +1460,24 @@ export function EstratificacaoApp() {
     const cleanRef = referenciaLimpa(referencia);
     if (station < 1 || station > 8) {
       flash("Escolha a estação.");
-      return;
+      return false;
     }
     if (!cleanNumero && !cleanRef) {
       flash("Informe a numeração e a referência.");
-      return;
+      return false;
     }
     if (!cleanNumero || !cleanRef) {
       flash(cleanNumero ? "Falta a referência." : "Falta a numeração.");
-      return;
+      return false;
     }
     if (read()?.date !== todayISO()) {
       flash("Dia fechado.");
-      return;
+      return false;
     }
     const turnoTroca = sessao?.turno ?? "1";
     if (!dentroDaJanela(turnoTroca)) {
       flash("Fora do horário.");
-      return;
+      return false;
     }
     const item: OutroMatriz = {
       id: novoId(),
@@ -1498,7 +1498,7 @@ export function EstratificacaoApp() {
       outros: [...current.outros, item],
     }));
     flash("Troca de matriz adicionada");
-    back();
+    return true;
   }
 
   function removeOutro(id: string) {
@@ -2171,15 +2171,7 @@ export function EstratificacaoApp() {
               onOpen={(station) => abrirApontamento(screen.machine, station)}
               onOpenOutro={(outro) => abrirApontamento(screen.machine, outro.station, outro)}
               onDeleteOutro={removeOutro}
-              onTrocar={() => push({ kind: "outros", machine: screen.machine })}
-            />
-          ) : null}
-
-          {papel === "preparador" && screen.kind === "outros" ? (
-            <OutrosScreen
-              machine={screen.machine}
-              offDay={offDay}
-              onSave={(station, ambos, side, numero, referencia) =>
+              onSalvarTroca={(station, ambos, side, numero, referencia) =>
                 addOutro(screen.machine, station, ambos, side, numero, referencia)
               }
             />
@@ -2959,7 +2951,7 @@ function StationsScreen({
   onOpen,
   onOpenOutro,
   onDeleteOutro,
-  onTrocar,
+  onSalvarTroca,
 }: {
   state: State;
   machine: MachineId;
@@ -2970,10 +2962,11 @@ function StationsScreen({
   onOpen: (station: number) => void;
   onOpenOutro: (outro: OutroMatriz) => void;
   onDeleteOutro: (id: string) => void;
-  onTrocar: () => void;
+  onSalvarTroca: (station: number, ambos: boolean, side: Side, numero: string, referencia: string) => boolean;
 }) {
   const [pedindo, setPedindo] = useState("");
   const [acoes, setAcoes] = useState(false);
+  const [troca, setTroca] = useState(false);
   const outros = state.outros.filter(
     (item) => outroVivo(item) && item.machine === machine && item.date === state.date && item.turno === state.turno,
   );
@@ -3001,7 +2994,7 @@ function StationsScreen({
       </button>
       <button
         type="button"
-        onClick={() => agir(onTrocar)}
+        onClick={() => agir(() => setTroca(true))}
         aria-label="Troca de matriz"
         className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
       >
@@ -3155,7 +3148,7 @@ function StationsScreen({
               <IconeEditar />
               <span className="font-display text-2xl leading-none">Editar matrizes</span>
             </button>
-            <button type="button" onClick={() => agir(onTrocar)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
+            <button type="button" onClick={() => agir(() => setTroca(true))} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
               <IconeTroca />
               <span className="font-display text-2xl leading-none">Troca de matriz</span>
             </button>
@@ -3166,125 +3159,146 @@ function StationsScreen({
           </div>
         </>
       ) : null}
+      {troca ? (
+        <TrocaPopup
+          machine={machine}
+          offDay={offDay}
+          onFechar={() => setTroca(false)}
+          onSave={onSalvarTroca}
+        />
+      ) : null}
     </>
   );
 }
 
-function OutrosScreen({
+function TrocaPopup({
   machine,
   offDay,
+  onFechar,
   onSave,
 }: {
   machine: MachineId;
   offDay: boolean;
-  onSave: (station: number, ambos: boolean, side: Side, numero: string, referencia: string) => void;
+  onFechar: () => void;
+  onSave: (station: number, ambos: boolean, side: Side, numero: string, referencia: string) => boolean;
 }) {
+  const [passo, setPasso] = useState<"estacao" | "lado" | "numero">("estacao");
   const [station, setStation] = useState(0);
   const [ambos, setAmbos] = useState(false);
   const [side, setSide] = useState<Side>("esq");
   const [numero, setNumero] = useState("");
   const [referencia, setReferencia] = useState("");
   const [falha, setFalha] = useState("");
+  useFecharTeclado(true, onFechar);
 
-  function adicionar() {
+  function salvar() {
     const temNumero = Boolean(numeroLimpo(numero));
     const temReferencia = Boolean(referenciaLimpa(referencia));
-    if (station < 1 || station > 8) {
-      setFalha("Escolha a estação.");
-      return;
-    }
     if (!temNumero && !temReferencia) {
-      setFalha("Informe a numeração e a referência. Os dois vazios não registram a troca.");
+      setFalha("Informe a numeração e a referência.");
       return;
     }
     if (temNumero && !temReferencia) {
-      setFalha("Falta a referência. Número e referência andam juntos.");
+      setFalha("Falta a referência.");
       return;
     }
     if (!temNumero && temReferencia) {
-      setFalha("Falta a numeração. Número e referência andam juntos.");
+      setFalha("Falta a numeração.");
       return;
     }
-    onSave(station, ambos, side, numero, referencia);
+    if (offDay) {
+      setFalha("Dia fechado.");
+      return;
+    }
+    if (onSave(station, ambos, side, numero, referencia)) onFechar();
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10.5rem)] w-full max-w-md flex-col">
-      {offDay ? <p className="mb-2 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
-      <p className="mt-4 text-sm font-semibold text-muted">Estação</p>
-      <div className="mt-2 grid grid-cols-4 gap-2">
-        {STATIONS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setStation(item)}
-            className={cx(
-              "rounded-tile border py-3 font-display text-3xl leading-none",
-              station === item ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface",
-            )}
-          >
-            {pad2(item)}
-          </button>
-        ))}
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
+      <div
+        data-teclado=""
+        className="w-full max-w-lg rounded-[1.75rem] bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {passo === "estacao" ? (
+          <>
+            <p className="text-center font-display text-4xl leading-none text-accent">Estação</p>
+            <div className="mt-5 grid grid-cols-4 gap-2">
+              {STATIONS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => {
+                    setStation(item);
+                    setPasso("lado");
+                  }}
+                  className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                >
+                  {pad2(item)}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        {passo === "lado" ? (
+          <>
+            <p className="text-center font-display text-4xl leading-none text-accent">Estação {pad2(station)}</p>
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAmbos(true);
+                  setPasso("numero");
+                }}
+                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
+              >
+                Matriz única
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAmbos(false);
+                  setSide("esq");
+                  setPasso("numero");
+                }}
+                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
+              >
+                Esquerda
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAmbos(false);
+                  setSide("dir");
+                  setPasso("numero");
+                }}
+                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
+              >
+                Direita
+              </button>
+            </div>
+          </>
+        ) : null}
+        {passo === "numero" ? (
+          <>
+            <p className="text-center font-display text-3xl leading-none text-accent">
+              Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
+            </p>
+            <div className="mt-5">
+              <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
+            </div>
+            {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+                Cancelar
+              </button>
+              <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+                Salvar
+              </button>
+            </div>
+          </>
+        ) : null}
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3">
-        <p className="text-base font-semibold">Usar numeração para ambos os lados?</p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={ambos}
-          onClick={() => setAmbos((value) => !value)}
-          className={cx("relative h-8 w-14 shrink-0 rounded-full", ambos ? "bg-accent" : "bg-line")}
-        >
-          <span className={cx("absolute top-1 size-6 rounded-full bg-white", ambos ? "left-7" : "left-1")} />
-        </button>
-      </div>
-      {ambos ? null : (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {SIDES.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setSide(item)}
-              className={cx(
-                "rounded-tile border px-3 py-3 text-base font-semibold",
-                side === item ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface",
-              )}
-            >
-              {SIDE_LABEL[item]}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="mt-4">
-        <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
-      </div>
-      <div className="sticky bottom-0 mt-auto bg-bg/95 py-3 backdrop-blur">
-        <button
-          type="button"
-          disabled={offDay}
-          onClick={adicionar}
-          className="w-full rounded-2xl bg-accent py-4 font-display text-3xl leading-none text-accent-ink disabled:opacity-50"
-        >
-          Adicionar troca
-        </button>
-      </div>
-      {falha ? (
-        <div
-          className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setFalha("");
-          }}
-        >
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
-            <p className="text-lg font-semibold">Não salvei a troca</p>
-            <p className="mt-2 text-sm font-semibold">{falha}</p>
-            <button type="button" onClick={() => setFalha("")} className="mt-4 w-full rounded-2xl bg-accent py-3 text-sm font-semibold text-accent-ink">
-              Entendi
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
