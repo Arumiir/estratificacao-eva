@@ -2929,38 +2929,52 @@ function StationsScreen({
   onTrocar: () => void;
 }) {
   const [pedindo, setPedindo] = useState("");
+  const [acoes, setAcoes] = useState(false);
   const outros = state.outros.filter(
     (item) => outroVivo(item) && item.machine === machine && item.date === state.date && item.turno === state.turno,
   );
+  function agir(fazer: () => void) {
+    setAcoes(false);
+    fazer();
+  }
+  const botoes = (
+    <>
+      <button
+        type="button"
+        onClick={() => agir(onDownload)}
+        aria-label="Baixar ficha"
+        className="grid size-12 place-items-center rounded-tile bg-accent text-accent-ink"
+      >
+        <ImageDown className="size-6" />
+      </button>
+      <button
+        type="button"
+        onClick={() => agir(onEditar)}
+        aria-label="Editar matrizes"
+        className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
+      >
+        <IconeEditar />
+      </button>
+      <button
+        type="button"
+        onClick={() => agir(onTrocar)}
+        aria-label="Troca de matriz"
+        className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
+      >
+        <IconeTroca />
+      </button>
+    </>
+  );
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onDownload}
-            aria-label="Baixar ficha"
-            className="grid size-12 place-items-center rounded-tile bg-accent text-accent-ink"
-          >
-            <ImageDown className="size-6" />
-          </button>
-          <button
-            type="button"
-            onClick={onEditar}
-            aria-label="Editar matrizes"
-            className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
-          >
-            <IconeEditar />
-          </button>
-          <button
-            type="button"
-            onClick={onTrocar}
-            aria-label="Troca de matriz"
-            className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
-          >
-            <IconeTroca />
-          </button>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+    <>
+      <div className="mx-auto flex w-full max-w-5xl items-start gap-3">
+        <div className="min-w-0 flex-1 rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <div className="mx-auto w-fit">
+            <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
+            <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+          </div>
+          <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+          <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
         {STATIONS.map((station) => {
           const config = state.stations[stationKey(machine, station)];
           const count = shiftEntries(state, machine).filter(
@@ -2971,7 +2985,7 @@ function StationsScreen({
               key={station}
               type="button"
               onClick={() => onOpen(station)}
-              className="flex flex-col items-center rounded-tile border border-line bg-surface px-3 py-3 text-center"
+              className="flex flex-col items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
             >
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
               <MatrixPreview config={config} />
@@ -3044,7 +3058,40 @@ function StationsScreen({
           </div>
         </div>
       ) : null}
-    </div>
+        </div>
+        <div className="hidden shrink-0 flex-col gap-2 lg:flex">{botoes}</div>
+      </div>
+      <button
+        type="button"
+        aria-label="Abrir ações"
+        onClick={() => setAcoes(true)}
+        className={cx(
+          "fixed top-1/2 right-0 z-30 grid h-16 w-8 -translate-y-1/2 place-items-center rounded-l-2xl border border-r-0 border-line bg-surface text-accent shadow-[0_4px_12px_rgba(29,42,58,0.12)] lg:hidden",
+          acoes && "hidden",
+        )}
+      >
+        <ChevronLeft className="size-5" />
+      </button>
+      {acoes ? (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/25 lg:hidden" onClick={() => setAcoes(false)} />
+          <div className="fixed inset-y-0 right-0 z-50 flex w-64 flex-col gap-2 border-l border-line bg-surface p-4 pt-20 shadow-xl lg:hidden">
+            <button type="button" onClick={() => agir(onDownload)} className="flex items-center gap-3 rounded-tile bg-accent px-3 py-3 text-left text-accent-ink">
+              <ImageDown className="size-6 shrink-0" />
+              <span className="font-display text-2xl leading-none">Baixar ficha</span>
+            </button>
+            <button type="button" onClick={() => agir(onEditar)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
+              <IconeEditar />
+              <span className="font-display text-2xl leading-none">Editar matrizes</span>
+            </button>
+            <button type="button" onClick={() => agir(onTrocar)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
+              <IconeTroca />
+              <span className="font-display text-2xl leading-none">Troca de matriz</span>
+            </button>
+          </div>
+        </>
+      ) : null}
+    </>
   );
 }
 
