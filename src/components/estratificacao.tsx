@@ -2500,7 +2500,7 @@ function HubMaquina({
 
 function IconeEditar() {
   return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </svg>
@@ -2509,10 +2509,11 @@ function IconeEditar() {
 
 function IconeTroca() {
   return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8.5 3.8c2.2 0 3.3 1.8 3.3 4.2 0 1.5-.4 2.6-.4 4.4 0 2.3-1.3 4.1-2.9 4.1S5.6 14.7 5.6 12.4c0-1.8-.4-2.9-.4-4.4.1-2.4 1.2-4.2 3.3-4.2z" />
-      <path d="M16.2 8.2a4.2 4.2 0 1 1-1.4 3.3" />
-      <path d="M16.2 5.6v2.8h2.8" />
+    <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h13" />
+      <path d="M14 3l4 4-4 4" />
+      <path d="M20 17H7" />
+      <path d="M10 13l-4 4 4 4" />
     </svg>
   );
 }
@@ -2982,7 +2983,7 @@ function StationsScreen({
         aria-label="Baixar ficha"
         className="grid size-12 place-items-center rounded-tile bg-accent text-accent-ink"
       >
-        <ImageDown className="size-6" />
+        <ImageDown className="size-6 shrink-0" strokeWidth={2} />
       </button>
       <button
         type="button"
@@ -3006,7 +3007,7 @@ function StationsScreen({
         aria-label="Produto"
         className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
       >
-        <Layers className="size-6" strokeWidth={2.1} />
+        <Layers className="size-6 shrink-0" strokeWidth={2} />
       </button>
     </>
   );
@@ -3141,7 +3142,7 @@ function StationsScreen({
           <div className="fixed inset-0 z-40 bg-black/25 lg:hidden" onClick={() => setAcoes(false)} />
           <div className="fixed top-1/2 right-0 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-y-1/2 flex-col gap-2 rounded-l-3xl border border-r-0 border-line bg-surface p-3 shadow-xl lg:hidden">
             <button type="button" onClick={() => agir(onDownload)} className="flex items-center gap-3 rounded-tile bg-accent px-3 py-3 text-left text-accent-ink">
-              <ImageDown className="size-6 shrink-0" />
+              <ImageDown className="size-6 shrink-0" strokeWidth={2} />
               <span className="font-display text-2xl leading-none">Baixar ficha</span>
             </button>
             <button type="button" onClick={() => agir(onEditar)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
@@ -3153,7 +3154,7 @@ function StationsScreen({
               <span className="font-display text-2xl leading-none">Troca de matriz</span>
             </button>
             <button type="button" onClick={() => agir(onProduto)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
-              <Layers className="size-6 shrink-0" strokeWidth={2.1} />
+              <Layers className="size-6 shrink-0" strokeWidth={2} />
               <span className="font-display text-2xl leading-none">Produto</span>
             </button>
           </div>
