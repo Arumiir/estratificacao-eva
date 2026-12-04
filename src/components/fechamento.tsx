@@ -7,13 +7,11 @@ import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   diaDoApontamento,
   diaOperacional,
-  formatDateBR,
   maquinaBase,
   maquinasDoFiltro,
   mergeFechamentos,
   numeroLimpo,
   referenciaLimpa,
-  TURNO_LABEL,
   turnoPeloRelogio,
   type Fechamento,
   type MachineId,
@@ -257,9 +255,6 @@ export function FechamentoTurno({
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm font-semibold text-muted">
-        {TURNO_LABEL[turno]} · {formatDateBR(view.date)}
-      </p>
       <div className="mt-4 grid gap-2">
         {maquinas.map((machine) => {
           const ligada = escolhidas.includes(machine);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-react";
-import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
+import { NUMEROS_MATRIZ, diaDasHoras, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
@@ -829,21 +829,18 @@ export function AcompanhamentoHoras({
 
   return (
     <div className="text-fg">
-      <div className="relative mb-3 flex min-h-11 items-center justify-center">
-        <p className="text-center text-sm font-semibold text-muted">
-          {TURNO_LABEL[turnoAtivo]} · {formatDateBR(dia)}
-        </p>
-        {screen === "home" ? (
+      {screen === "home" ? (
+        <div className="relative mb-3 flex min-h-11 items-center justify-end">
           <button
             type="button"
             aria-label="Produtos"
             onClick={() => { setFocoNum(null); setAviso(""); setScreen("produtos"); }}
-            className="absolute right-0 grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
+            className="grid size-11 place-items-center rounded-2xl border border-line bg-surface text-accent"
           >
             <Layers className="size-5" strokeWidth={2.2} />
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {screen === "home" && (
         <div className="grid grid-cols-2 gap-2">
             {maquinasDoFiltro(modelos).map((id) => {

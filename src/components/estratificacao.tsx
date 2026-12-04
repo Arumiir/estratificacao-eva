@@ -2214,49 +2214,32 @@ function headerFor(screen: Screen): { context: string } {
     case "matrices":
       return { context: `Máquina ${screen.machine} · matrizes` };
     case "hub":
-      return { context: `Máquina ${screen.machine}` };
+      return { context: "" };
     case "producao":
-      return { context: `Máquina ${screen.machine}` };
+      return { context: "" };
     case "stations":
-      return { context: `Máquina ${screen.machine}` };
+      return { context: "" };
     case "outros":
       return { context: `Máquina ${screen.machine} · troca de matriz` };
     case "side":
-      return {
-        context: screen.outroId
-          ? `Máquina ${screen.machine} · Troca · Estação ${pad2(screen.station)}`
-          : `Máquina ${screen.machine} · Estação ${pad2(screen.station)}`,
-      };
+      return { context: "" };
     case "problems":
-      return {
-        context: screen.outroId
-          ? `Máquina ${screen.machine} · Troca · Estação ${pad2(screen.station)} · ${SIDE_LABEL[screen.side]}`
-          : `Máquina ${screen.machine} · Estação ${pad2(screen.station)} · ${SIDE_LABEL[screen.side]}`,
-      };
+      return { context: "" };
     case "sheet":
       return { context: "Lançamentos" };
     case "fechamento":
-      return { context: "Fechamento do turno" };
+      return { context: "" };
     case "horas":
-      return { context: "Acompanhamento de horas" };
+      return { context: "" };
     case "lados":
       return { context: "Lados" };
     case "config":
-      return { context: "Configurações" };
+      return { context: "" };
     case "menu":
       return { context: "Menu" };
     case "papel":
       return { context: "" };
   }
-}
-
-function ContextLine({ state, offDay }: { state: State; offDay: boolean }) {
-  return (
-    <p className={cx("text-sm font-semibold", offDay ? "text-accent" : "text-muted")}>
-      {formatDateBR(state.date)} · {TURNO_LABEL[state.turno]}
-      {offDay ? " · não é hoje" : ""}
-    </p>
-  );
 }
 
 function Field({
@@ -2543,10 +2526,7 @@ function ProducaoScreen({
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-10.5rem)] w-full max-w-md flex-col">
       <div className="text-center">
-        <p className="text-sm font-semibold text-muted">
-          {TURNO_LABEL[turno]} · {formatDateBR(state.date)}
-        </p>
-        <h2 className="mt-2 font-display text-5xl leading-none">{machine}</h2>
+        <h2 className="font-display text-5xl leading-none">{machine}</h2>
       </div>
       <section className="mt-4 grid grid-cols-3 gap-2 rounded-3xl bg-white p-4 text-center shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
         <div>
@@ -2889,8 +2869,7 @@ function StationsScreen({
   );
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <ContextLine state={state} offDay={offDay} />
-      <div className="mt-3 flex justify-end gap-2">
+      <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onDownload}
@@ -3147,7 +3126,6 @@ function SideScreen({
   state,
   machine,
   station,
-  offDay,
   onChoose,
   outroId = "",
   corId = "",
@@ -3174,8 +3152,7 @@ function SideScreen({
   const troca = outro ? [outro.numero, outro.referencia].filter(Boolean).join(" · ") : "";
   return (
     <div>
-      <ContextLine state={state} offDay={offDay} />
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {SIDES.map((side) => {
           const count = rows.filter((entry) => entry.side === side).length;
           const matrix = outro ? troca : describeMatrix(config, side);
@@ -3232,7 +3209,6 @@ function ProblemsScreen({
 }) {
   const outro = state.outros.find((item) => item.id === outroId);
   const config = state.stations[stationKey(machine, station)];
-  const matrix = outro ? [outro.numero, outro.referencia].filter(Boolean).join(" · ") : describeMatrix(config, side);
   const rows = shiftEntries(state, machine).filter((entry) => {
     if (outroId) return entry.outroId === outroId && entry.side === side;
     return !entry.outroId && entry.station === station && entry.side === side;
@@ -3295,10 +3271,7 @@ function ProblemsScreen({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0">
-        <ContextLine state={state} offDay={offDay} />
-        {offDay ? <p className="mt-2 text-sm font-semibold text-accent">Dia fechado.</p> : null}
-        {matrix ? <p className="mt-2 text-base font-semibold">{matrix}</p> : null}
-        <p className="mt-1 text-sm text-muted">Digite o total de solas. + soma e – tira. Só grava em Salvar.</p>
+        {offDay ? <p className="text-sm font-semibold text-accent">Dia fechado.</p> : null}
       </div>
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
         <div className="grid grid-cols-2 items-stretch gap-2 pr-1">
