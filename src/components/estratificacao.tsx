@@ -2985,13 +2985,30 @@ function StationsScreen({
               key={station}
               type="button"
               onClick={() => onOpen(station)}
-              className="flex flex-col items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+              className="flex min-h-32 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
             >
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
-              <MatrixPreview config={config} />
+              <span className="mx-2 mt-2 h-px bg-[#b7c6d6]" />
+              {config?.ambos ? (
+                <span className="mt-2 flex flex-1 flex-col items-center justify-center px-1">
+                  <span className="text-xs font-semibold tracking-wide text-muted">AMBOS</span>
+                  <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "esq")}</span>
+                </span>
+              ) : (
+                <span className="mt-2 grid flex-1 grid-cols-2">
+                  <span className="flex flex-col items-center px-1">
+                    <span className="text-xs font-semibold tracking-wide text-muted">ESQ</span>
+                    <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "esq")}</span>
+                  </span>
+                  <span className="flex flex-col items-center border-l border-[#b7c6d6] px-1">
+                    <span className="text-xs font-semibold tracking-wide text-muted">DIR</span>
+                    <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "dir")}</span>
+                  </span>
+                </span>
+              )}
               <span
                 className={cx(
-                  "mt-auto pt-3 font-display text-xl leading-none tabular-nums",
+                  "mt-2 border-t border-[#d5dee8] pt-2 font-display text-lg leading-none tabular-nums",
                   count > 0 ? "text-accent" : "text-muted",
                 )}
               >
@@ -3213,25 +3230,11 @@ function OutrosScreen({
   );
 }
 
-function MatrixPreview({ config }: { config: StationConfig | undefined }) {
-  const esq = describeMatrix(config, "esq");
-  const dir = describeMatrix(config, "dir");
-  if (!esq && !dir) {
-    return <span className="mt-2 text-sm text-muted">Sem numeração</span>;
-  }
-  if (config?.ambos) {
-    return <span className="mt-2 block text-sm leading-snug text-fg">Ambos · {esq}</span>;
-  }
-  return (
-    <span className="mt-2 block text-sm leading-snug">
-      <span className="block text-muted">
-        Esq. <span className="text-fg">{esq || "—"}</span>
-      </span>
-      <span className="block text-muted">
-        Dir. <span className="text-fg">{dir || "—"}</span>
-      </span>
-    </span>
-  );
+function textoMatriz(config: StationConfig | undefined, side: Side) {
+  const slot = activeMatrix(config, side);
+  if (!slot?.numero) return "—";
+  const referencia = referenciaLimpa(slot.referencia);
+  return referencia ? `Nº ${slot.numero} · ${referencia}` : `Nº ${slot.numero}`;
 }
 
 function SideScreen({
