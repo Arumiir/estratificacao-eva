@@ -2977,9 +2977,16 @@ function StationsScreen({
           <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
         {STATIONS.map((station) => {
           const config = state.stations[stationKey(machine, station)];
-          const count = shiftEntries(state, machine).filter(
+          const daEstacao = shiftEntries(state, machine).filter(
             (entry) => !entry.outroId && entry.station === station,
-          ).length;
+          );
+          const perdasEsq = daEstacao.filter((entry) => entry.side === "esq").length;
+          const perdasDir = daEstacao.filter((entry) => entry.side === "dir").length;
+          const valor = (total: number) => (
+            <span className={cx("mt-1 font-display text-lg leading-none tabular-nums", total > 0 ? "text-accent" : "text-muted")}>
+              {total}
+            </span>
+          );
           return (
             <button
               key={station}
@@ -2993,27 +3000,22 @@ function StationsScreen({
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center px-1">
                   <span className="text-xs font-semibold tracking-wide text-muted">AMBOS</span>
                   <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "esq")}</span>
+                  {valor(perdasEsq + perdasDir)}
                 </span>
               ) : (
                 <span className="mt-2 grid flex-1 grid-cols-2">
                   <span className="flex flex-col items-center px-1">
                     <span className="text-xs font-semibold tracking-wide text-muted">ESQ</span>
                     <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "esq")}</span>
+                    {valor(perdasEsq)}
                   </span>
                   <span className="flex flex-col items-center border-l border-[#b7c6d6] px-1">
                     <span className="text-xs font-semibold tracking-wide text-muted">DIR</span>
                     <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "dir")}</span>
+                    {valor(perdasDir)}
                   </span>
                 </span>
               )}
-              <span
-                className={cx(
-                  "mt-2 border-t border-[#d5dee8] pt-2 font-display text-lg leading-none tabular-nums",
-                  count > 0 ? "text-accent" : "text-muted",
-                )}
-              >
-                {count > 0 ? `${count} ${count === 1 ? "perda" : "perdas"}` : "Sem perda"}
-              </span>
             </button>
           );
         })}
