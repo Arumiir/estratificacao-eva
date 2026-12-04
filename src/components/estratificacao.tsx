@@ -728,6 +728,7 @@ export function EstratificacaoApp() {
   const horasDentro = useRef<(() => boolean) | null>(null);
   const [pelasHoras, setPelasHoras] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [hubAlvo, setHubAlvo] = useState<MachineId | null>(null);
   const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
   const [catalogoRemoto, setCatalogoRemoto] = useState<CatalogoSync | null>(null);
@@ -1032,6 +1033,10 @@ export function EstratificacaoApp() {
       setMenuAberto(false);
       return;
     }
+    if (hubAlvo) {
+      setHubAlvo(null);
+      return;
+    }
     if (tecladoAberto()) {
       tecladoAberto()?.();
       return;
@@ -1073,6 +1078,7 @@ export function EstratificacaoApp() {
       return;
     }
     setMenuAberto((aberto) => !aberto);
+    setHubAlvo(null);
   }
 
   function irDoMenu(destino: Screen) {
@@ -1342,7 +1348,7 @@ export function EstratificacaoApp() {
       machine = opcoes[0] ?? base;
     }
     if (sessao?.papel === "preparador") {
-      push({ kind: "hub", machine });
+      setHubAlvo(machine);
       return;
     }
     push(destinoDaMaquina(current, machine));
@@ -1379,7 +1385,8 @@ export function EstratificacaoApp() {
     const topo = stackRef.current[stackRef.current.length - 1];
     if (topo?.kind === "matrices" && sessao?.papel === "preparador") {
       if (topo.diaria) marcarGradeDia(sessao.turno ?? "1", machine);
-      replaceTop({ kind: "hub", machine });
+      back();
+      setHubAlvo(machine);
       return;
     }
     const dest: Screen = { kind: "stations", machine, corId: corId || undefined };
@@ -1868,6 +1875,35 @@ export function EstratificacaoApp() {
       {menuAberto ? (
         <button type="button" aria-label="Fechar menu" className="fixed inset-0 z-40 bg-black/25" onClick={() => setMenuAberto(false)} />
       ) : null}
+      {hubAlvo ? (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onClick={() => setHubAlvo(null)}
+        >
+          <div className="w-full max-w-sm rounded-[1.75rem] bg-surface p-4 shadow-[0_16px_40px_rgba(29,42,58,0.18)]" onClick={(event) => event.stopPropagation()}>
+            <p className="mb-3 text-center font-display text-4xl leading-none text-accent">{hubAlvo}</p>
+            <HubMaquina
+              machine={hubAlvo}
+              turno={sessao?.turno ?? state.turno}
+              onProducao={() => {
+                const machine = hubAlvo;
+                setHubAlvo(null);
+                push({ kind: "producao", machine });
+              }}
+              onPerdas={() => {
+                const machine = hubAlvo;
+                setHubAlvo(null);
+                push({ kind: "stations", machine });
+              }}
+              onGrade={() => {
+                const machine = hubAlvo;
+                setHubAlvo(null);
+                push({ kind: "matrices", machine });
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-4">
@@ -2040,7 +2076,7 @@ export function EstratificacaoApp() {
           {papel === "preparador" && screen.kind === "modelo" ? (
             <ModeloScreen
               opcoes={ladosAtivos(state.modelos, screen.machine)}
-              onPick={(escolhida) => push({ kind: "hub", machine: escolhida })}
+              onPick={(escolhida) => setHubAlvo(escolhida)}
             />
           ) : null}
 
@@ -2404,7 +2440,7 @@ function HubMaquina({
       </button>
       {perguntar ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
+          className="fixed inset-0 z-[60] grid place-items-end bg-black/40 p-3 sm:place-items-center"
           onClick={(event) => {
             if (event.target === event.currentTarget) setPerguntar(false);
           }}
