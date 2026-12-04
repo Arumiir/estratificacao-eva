@@ -1081,7 +1081,7 @@ export function AcompanhamentoHoras({
                 setAviso("");
                 setScreen("produtos");
               }}
-              className="mt-4 h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-ink"
+              className="mt-4 h-12 w-full rounded-2xl bg-ok text-sm font-semibold text-ok-ink"
             >
               Salvar
             </button>
@@ -1343,7 +1343,7 @@ export function AcompanhamentoHoras({
           <div className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl">
             <p className="text-base font-semibold">{apagar.tipo === "programa" ? "Apagar este programa?" : "Remover este número?"}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl border border-line text-sm font-semibold">
+              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl bg-no text-sm font-semibold text-no-ink">
                 Cancelar
               </button>
               <button
@@ -1505,8 +1505,8 @@ export function AcompanhamentoHoras({
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             </div>
             <div className="flex gap-2 px-5 py-3">
-              <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
-              <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
+              <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
+              <button type="submit" className="h-12 flex-1 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
             </div>
             <div className={folgaTeclado ? "pb-3" : "pb-[4.75rem] lg:pb-4"} />
           </form>
@@ -1670,8 +1670,8 @@ export function AcompanhamentoHoras({
             </div>
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setModalNum(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
-              <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
+              <button type="button" onClick={() => setModalNum(null)} className="h-12 flex-1 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
+              <button type="submit" className="h-12 flex-1 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
             </div>
           </form>
         </div>

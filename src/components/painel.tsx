@@ -3177,7 +3177,7 @@ function CorrigirProducao({
                 }
                 onSave(date, turno, machine, gravar);
               }}
-              className="w-full rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white"
+              className="w-full rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink"
             >
               Salvar produção
             </button>
@@ -3392,7 +3392,7 @@ function EditarPerdas({
               type="button"
               disabled={grupos.length === 0}
               onClick={salvar}
-              className="mt-2 w-full rounded-2xl bg-[#2457b8] py-3 font-display text-3xl leading-none text-white disabled:opacity-50"
+              className="mt-2 w-full rounded-2xl bg-ok py-3 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
             >
               Salvar
             </button>

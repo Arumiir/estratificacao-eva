@@ -2050,7 +2050,7 @@ export function EstratificacaoApp() {
                 <div className="rounded-tile border border-line bg-surface px-4 py-4">
                   <p className="text-sm leading-relaxed text-fg">Apaga o que é anterior ao sábado desta semana. O apontamento de agora fica.</p>
                   <div className="mt-4 flex gap-2">
-                    <button type="button" onClick={() => setConfirmarLimpeza(false)} className="flex-1 rounded-xl bg-surface-2 py-3 text-sm font-semibold">
+                    <button type="button" onClick={() => setConfirmarLimpeza(false)} className="flex-1 rounded-xl bg-no py-3 text-sm font-semibold text-no-ink">
                       Cancelar
                     </button>
                     <button type="button" onClick={limparSemanaAntiga} className="flex-1 rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink">
@@ -2709,7 +2709,7 @@ function ProducaoScreen({
               setEditando(false);
               onSave(gravar);
             }}
-            className="w-full rounded-2xl bg-accent py-4 font-display text-3xl leading-none text-accent-ink disabled:opacity-50"
+            className="w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
           >
             Salvar
           </button>
@@ -3223,15 +3223,15 @@ function TrocaPopup({
         onClick={(event) => event.stopPropagation()}
       >
         <p className="text-center font-display text-4xl leading-none text-accent">Troca de matriz</p>
-        <div className="relative mt-4 min-h-0 flex-1 overflow-hidden">
+        <div className="relative mt-5 min-h-0 flex-1 overflow-hidden px-4">
           <div
-            className="flex h-full transition-transform duration-300 ease-out"
+            className="flex h-full items-center transition-transform duration-300 ease-out"
             style={{ width: "300%", transform: `translateX(-${passoIndice * (100 / 3)}%)` }}
           >
-            <div className="flex h-full w-1/3 shrink-0 px-1">
-              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Estação</p>
-                <div className="mt-4 grid min-h-0 flex-1 grid-cols-4 content-center gap-2">
+                <div className="mt-2 grid grid-cols-4 gap-2">
                   {STATIONS.map((item) => (
                     <button
                       key={item}
@@ -3248,10 +3248,10 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-1/3 shrink-0 px-1">
-              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Lado</p>
-                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-center gap-2">
+                <div className="mt-2 grid gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -3287,27 +3287,35 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-1/3 shrink-0 px-1">
-              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
-                <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
-                <p className="mt-3 text-center text-sm font-semibold text-muted">
+            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+                <div className="mx-auto w-fit">
+                  <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
+                  <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                </div>
+                <p className="mt-2 text-center font-display text-2xl leading-none text-fg">
                   Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
                 </p>
-                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-center">
+                <div className="mt-3">
                   <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
-                  {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
-                  <div className="mt-5 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-surface py-3 text-sm font-semibold">
-                      Cancelar
-                    </button>
-                    <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-surface py-3 text-sm font-semibold">
-                      Salvar
-                    </button>
-                  </div>
                 </div>
+                {falha ? <p className="mt-3 text-center text-sm font-semibold text-no">{falha}</p> : null}
               </div>
             </div>
           </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onFechar} className="rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={passo !== "numero"}
+            onClick={salvar}
+            className="rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink disabled:opacity-40"
+          >
+            Salvar
+          </button>
         </div>
       </div>
     </div>
@@ -3532,7 +3540,7 @@ function ProblemsScreen({
             type="button"
             disabled={offDay}
             onClick={salvar}
-            className="mt-2 w-full rounded-2xl bg-accent py-4 font-display text-3xl leading-none text-accent-ink disabled:opacity-50"
+            className="mt-2 w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
           >
             Salvar
           </button>
@@ -3814,7 +3822,7 @@ function MatrixGradeScreen({
         <button
           type="button"
           onClick={salvar}
-          className="w-full rounded-2xl bg-accent py-4 font-display text-3xl leading-none text-accent-ink"
+          className="w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink"
         >
           Salvar grade
         </button>

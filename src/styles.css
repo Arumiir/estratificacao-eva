@@ -37,6 +37,10 @@
   --color-accent: #4682b4;
   --color-accent-ink: #f7fbff;
   --color-accent-soft: #e4eef6;
+  --color-ok: #2f6f4e;
+  --color-ok-ink: #f3faf6;
+  --color-no: #9b3a34;
+  --color-no-ink: #fff7f6;
 
   --radius-tile: 1.15rem;
 }
