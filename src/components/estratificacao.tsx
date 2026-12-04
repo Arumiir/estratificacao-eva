@@ -1829,13 +1829,13 @@ export function EstratificacaoApp() {
               type="button"
               onClick={abrirMenu}
               aria-expanded={menuAberto}
+              aria-label="Menu"
               className={cx(
-                "inline-flex shrink-0 items-center gap-2 rounded-tile border px-3 py-2 text-sm font-semibold",
+                "inline-flex size-11 shrink-0 items-center justify-center rounded-tile border",
                 menuAberto ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface",
               )}
             >
-              <Menu className="size-4" />
-              Menu
+              <Menu className="size-5" />
             </button>
             {menuAberto ? (
               <div className="absolute right-0 top-full mt-2 w-64 rounded-3xl border border-line bg-surface p-2 shadow-[0_16px_40px_rgba(30,58,95,0.18)]">
