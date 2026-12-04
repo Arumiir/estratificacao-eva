@@ -3231,72 +3231,92 @@ function TrocaPopup({
             className="flex h-full transition-transform duration-300 ease-out"
             style={{ width: "300%", transform: `translateX(-${passoIndice * (100 / 3)}%)` }}
           >
-            <div className="flex h-full w-1/3 shrink-0 flex-col items-center justify-center">
-              <div className="grid w-full grid-cols-4 gap-2">
-                {STATIONS.map((item) => (
+            <div className="flex h-full w-1/3 shrink-0 px-1">
+              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+                <div className="mx-auto w-fit">
+                  <p className="text-center font-display text-3xl leading-none text-accent">Estação</p>
+                  <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                </div>
+                <div className="mt-4 grid min-h-0 flex-1 grid-cols-4 content-center gap-2">
+                  {STATIONS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        setStation(item);
+                        setPasso("lado");
+                      }}
+                      className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                    >
+                      {pad2(item)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="flex h-full w-1/3 shrink-0 px-1">
+              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+                <div className="mx-auto w-fit">
+                  <p className="text-center font-display text-3xl leading-none text-accent">Lado</p>
+                  <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                </div>
+                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-center gap-2">
                   <button
-                    key={item}
                     type="button"
                     onClick={() => {
-                      setStation(item);
-                      setPasso("lado");
+                      setAmbos(true);
+                      setPasso("numero");
                     }}
-                    className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
                   >
-                    {pad2(item)}
+                    Matriz única
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmbos(false);
+                      setSide("esq");
+                      setPasso("numero");
+                    }}
+                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
+                  >
+                    Esquerda
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmbos(false);
+                      setSide("dir");
+                      setPasso("numero");
+                    }}
+                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
+                  >
+                    Direita
+                  </button>
+                </div>
               </div>
             </div>
-            <div className="flex h-full w-1/3 shrink-0 flex-col justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAmbos(true);
-                  setPasso("numero");
-                }}
-                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
-              >
-                Matriz única
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAmbos(false);
-                  setSide("esq");
-                  setPasso("numero");
-                }}
-                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
-              >
-                Esquerda
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAmbos(false);
-                  setSide("dir");
-                  setPasso("numero");
-                }}
-                className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] py-4 font-display text-3xl leading-none"
-              >
-                Direita
-              </button>
-            </div>
-            <div className="flex h-full w-1/3 shrink-0 flex-col justify-center">
-              <p className="text-center text-sm font-semibold text-muted">
-                Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
-              </p>
-              <div className="mt-4">
-                <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
-              </div>
-              {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                  Cancelar
-                </button>
-                <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                  Salvar
-                </button>
+            <div className="flex h-full w-1/3 shrink-0 px-1">
+              <div className="flex h-full w-full flex-col rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+                <div className="mx-auto w-fit">
+                  <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
+                  <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                </div>
+                <p className="mt-3 text-center text-sm font-semibold text-muted">
+                  Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
+                </p>
+                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-center">
+                  <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
+                  {falha ? <p className="mt-3 text-center text-sm font-semibold text-[#9b3a34]">{falha}</p> : null}
+                  <div className="mt-5 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={onFechar} className="rounded-2xl border border-line bg-surface py-3 text-sm font-semibold">
+                      Cancelar
+                    </button>
+                    <button type="button" onClick={salvar} className="rounded-2xl border border-line bg-surface py-3 text-sm font-semibold">
+                      Salvar
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
