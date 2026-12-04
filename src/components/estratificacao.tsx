@@ -2674,37 +2674,34 @@ function MachinesScreen({
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="mb-3 text-center">
-        <p className="font-display text-3xl leading-none text-accent">{TURNO_LABEL[state.turno]}</p>
-        <p className="mt-1 text-sm text-muted">{formatDateBR(state.date)}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-        {MAQUINAS_PISO.map((machine) => {
-          const count = perdasNoCartao(state, machine);
-          return (
-            <button
-              key={machine}
-              type="button"
-              onClick={() => onOpen(machine)}
-              className="flex flex-col items-center rounded-tile border border-line bg-surface px-3 py-3 text-center"
-            >
-              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent" aria-hidden="true">
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5.2 3.5h3.4l1.5 4.6H3.7L5.2 3.5Z" />
-                  <rect x="2.2" y="8.4" width="11.2" height="4.8" rx="1.2" />
-                  <path d="M13.4 10.8h1.8" />
-                  <rect x="15.6" y="7.1" width="6.2" height="7.6" rx="0.9" />
-                  <path d="M18.7 7.1v7.6" />
-                  <path d="M2.2 18.6h19.6" />
-                </svg>
-              </span>
-              <span className="mt-2 font-display text-3xl leading-none">{machine}</span>
-              <span className={cx("mt-1 text-sm font-semibold tabular-nums", count > 0 ? "text-accent" : "text-muted")}>
-                {count > 0 ? `${count} ${count === 1 ? "perda" : "perdas"}` : "Sem perda"}
-              </span>
-            </button>
-          );
-        })}
+      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5">
+        <p className="text-center font-display text-3xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
+        <p className="mt-3 text-center font-display text-5xl leading-none tabular-nums">{formatDateBR(state.date)}</p>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          {MAQUINAS_PISO.map((machine) => {
+            const count = perdasNoCartao(state, machine);
+            return (
+              <button
+                key={machine}
+                type="button"
+                onClick={() => onOpen(machine)}
+                className="flex min-h-32 flex-col rounded-2xl border border-line bg-bg px-3 py-3 text-center"
+              >
+                <span className="font-display text-3xl leading-none">{machine}</span>
+                <span className="mt-2 flex flex-1 flex-col items-center justify-center border-t border-line pt-2">
+                  {count > 0 ? (
+                    <>
+                      <span className="font-display text-5xl leading-none tabular-nums text-accent">{count}</span>
+                      <span className="mt-1 text-sm font-semibold text-muted">Perdas</span>
+                    </>
+                  ) : (
+                    <span className="text-lg font-semibold leading-tight text-muted">Sem perdas</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
