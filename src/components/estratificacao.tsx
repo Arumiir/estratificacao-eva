@@ -3223,12 +3223,12 @@ function TrocaPopup({
         onClick={(event) => event.stopPropagation()}
       >
         <p className="text-center font-display text-4xl leading-none text-accent">Troca de matriz</p>
-        <div className="relative mt-5 min-h-0 flex-1 overflow-hidden px-4">
+        <div className="relative mt-5 min-h-0 flex-1 overflow-hidden">
           <div
-            className="flex h-full items-center transition-transform duration-300 ease-out"
-            style={{ width: "300%", transform: `translateX(-${passoIndice * (100 / 3)}%)` }}
+            className="flex h-full w-full transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${passoIndice * 100}%)` }}
           >
-            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
               <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Estação</p>
                 <div className="mt-2 grid grid-cols-4 gap-2">
@@ -3248,7 +3248,7 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
               <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Lado</p>
                 <div className="mt-2 grid gap-2">
@@ -3287,7 +3287,7 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-1/3 shrink-0 items-center px-3">
+            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
               <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
                 <div className="mx-auto w-fit">
                   <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
