@@ -727,6 +727,7 @@ export function EstratificacaoApp() {
   const voltarTelaRef = useRef<() => void>(() => {});
   const horasDentro = useRef<(() => boolean) | null>(null);
   const [pelasHoras, setPelasHoras] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
   const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
   const [catalogoRemoto, setCatalogoRemoto] = useState<CatalogoSync | null>(null);
@@ -1027,6 +1028,10 @@ export function EstratificacaoApp() {
   }
 
   function back() {
+    if (menuAberto) {
+      setMenuAberto(false);
+      return;
+    }
     if (tecladoAberto()) {
       tecladoAberto()?.();
       return;
@@ -1067,7 +1072,12 @@ export function EstratificacaoApp() {
       tecladoAberto()?.();
       return;
     }
-    push({ kind: "menu" });
+    setMenuAberto((aberto) => !aberto);
+  }
+
+  function irDoMenu(destino: Screen) {
+    setMenuAberto(false);
+    push(destino);
   }
 
   function replaceTop(next: Screen) {
@@ -1806,19 +1816,58 @@ export function EstratificacaoApp() {
                 Voltar
               </button>
             </div>
-          <button
-            type="button"
-            onClick={abrirMenu}
-            className="inline-flex shrink-0 items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold lg:hidden"
-          >
-            <Menu className="size-4" />
-            Menu
-          </button>
+          <div className="relative z-50 lg:hidden">
+            <button
+              type="button"
+              onClick={abrirMenu}
+              aria-expanded={menuAberto}
+              className={cx(
+                "inline-flex shrink-0 items-center gap-2 rounded-tile border px-3 py-2 text-sm font-semibold",
+                menuAberto ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface",
+              )}
+            >
+              <Menu className="size-4" />
+              Menu
+            </button>
+            {menuAberto ? (
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-3xl border border-line bg-surface p-2 shadow-[0_16px_40px_rgba(30,58,95,0.18)]">
+                {(
+                  [
+                    { kind: "fechamento" as const, nome: "Fechamento", icone: ClipboardList },
+                    { kind: "horas" as const, nome: "Horas", icone: Clock },
+                    { kind: "config" as const, nome: "Configurações", icone: Settings },
+                  ]
+                ).map((item) => {
+                  const Icone = item.icone;
+                  const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
+                  return (
+                    <button
+                      key={item.kind}
+                      type="button"
+                      onClick={() => irDoMenu({ kind: item.kind })}
+                      className={cx(
+                        "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left",
+                        ativo ? "bg-accent text-accent-ink" : "text-fg",
+                      )}
+                    >
+                      <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", ativo ? "bg-white/20" : "bg-accent-soft text-accent")}>
+                        <Icone className="size-5" strokeWidth={2.1} />
+                      </span>
+                      <span className="font-display text-2xl leading-none">{item.nome}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
       <InstallPrompt />
       <UpdateNotice />
+      {menuAberto ? (
+        <button type="button" aria-label="Fechar menu" className="fixed inset-0 z-40 bg-black/25" onClick={() => setMenuAberto(false)} />
+      ) : null}
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-4">
@@ -1861,36 +1910,6 @@ export function EstratificacaoApp() {
         >
           {screen.kind === "papel" ? (
             <PortaScreen onPick={chooseSessao} />
-          ) : null}
-
-          {screen.kind === "menu" ? (
-            <div className="mx-auto grid w-full max-w-md gap-2">
-              {(
-                [
-                  { kind: "fechamento" as const, nome: "Fechamento", icone: ClipboardList },
-                  { kind: "horas" as const, nome: "Horas", icone: Clock },
-                  { kind: "config" as const, nome: "Configurações", icone: Settings },
-                ]
-              ).map((item) => {
-                const Icone = item.icone;
-                return (
-                <button
-                  key={item.kind}
-                  type="button"
-                  onClick={() => push({ kind: item.kind })}
-                  className={cx(
-                    "flex items-center gap-3 rounded-tile px-4 py-3 text-left",
-                    item.kind === "config" ? "bg-accent text-accent-ink" : "border border-line bg-surface text-fg",
-                  )}
-                >
-                  <span className={cx("grid size-11 shrink-0 place-items-center rounded-2xl", item.kind === "config" ? "bg-white/20" : "bg-accent-soft text-accent")}>
-                    <Icone className="size-5" strokeWidth={2.1} />
-                  </span>
-                  <span className="font-display text-2xl leading-none">{item.nome}</span>
-                </button>
-                );
-              })}
-            </div>
           ) : null}
 
           {screen.kind === "fechamento" ? (
@@ -2236,7 +2255,7 @@ function headerFor(screen: Screen): { context: string } {
     case "config":
       return { context: "" };
     case "menu":
-      return { context: "Menu" };
+      return { context: "" };
     case "papel":
       return { context: "" };
   }
