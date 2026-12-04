@@ -3555,12 +3555,11 @@ function AcompanhamentoDiario({
                   );
                 })()}
                 {piores.length > 0 ? (
-                  <ol className="mt-3 grid gap-1.5">
+                  <ol className="mt-3 grid gap-1">
                     {piores.map((item, index) => (
-                      <li key={item.name} className="flex items-start gap-2">
-                        <span className="w-4 shrink-0 font-display text-lg leading-none text-accent">{index + 1}</span>
-                        <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-snug">{item.name}</span>
-                        <span className="shrink-0 text-xs font-semibold tabular-nums">{item.pares}</span>
+                      <li key={item.name} className="text-sm font-semibold leading-snug">
+                        <span className="mr-1 font-display text-lg leading-none text-accent">{index + 1}</span>
+                        {item.name} — {item.pares}
                       </li>
                     ))}
                   </ol>
@@ -3705,14 +3704,11 @@ function MaquinaDoDia({
           <ChevronDown className={cx("mt-1 size-6 shrink-0 text-muted transition-transform", aberta && "rotate-180")} />
         </div>
         {piores.length > 0 ? (
-          <ol className="mt-3 grid gap-1.5">
+          <ol className="mt-3 grid gap-1">
             {piores.map((item, index) => (
-              <li key={item.name} className="flex items-start gap-2">
-                <span className="w-5 shrink-0 font-display text-xl leading-none text-accent">{index + 1}</span>
-                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{item.name}</span>
-                <span className="shrink-0 text-xs font-semibold tabular-nums">
-                  {item.pares} {item.pares === 1 ? "par" : "pares"}
-                </span>
+              <li key={item.name} className="text-sm font-semibold leading-snug">
+                <span className="mr-1 font-display text-lg leading-none text-accent">{index + 1}</span>
+                {item.name} — {item.pares}
               </li>
             ))}
           </ol>
@@ -3976,14 +3972,11 @@ function TopProblems({ lines }: { lines: FichaLine[] }) {
   const leaders = topProblems(lines);
   if (leaders.length === 0) return null;
   return (
-    <ol className="mt-3 space-y-1">
+    <ol className="mt-3 grid gap-1">
       {leaders.map((item, index) => (
-        <li key={item.name} className="flex items-start gap-2 rounded-lg bg-white/15 px-2 py-1.5">
-          <span className="w-5 shrink-0 font-display text-xl leading-none">{index + 1}</span>
-          <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{item.name}</span>
-          <span className="shrink-0 text-right text-xs font-semibold leading-snug">
-            {item.pares} {item.pares === 1 ? "par" : "pares"}
-          </span>
+        <li key={item.name} className="rounded-lg bg-white/15 px-2 py-1.5 text-sm font-semibold leading-snug">
+          <span className="mr-1 font-display text-lg leading-none">{index + 1}</span>
+          {item.name} — {item.pares}
         </li>
       ))}
     </ol>

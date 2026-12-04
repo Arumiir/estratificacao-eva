@@ -287,7 +287,7 @@ export function CampoNumero({
   if (!toque) {
     return (
       <input
-        inputMode={texto ? "text" : decimal ? "decimal" : "numeric"}
+        inputMode={texto ? "text" : "decimal"}
         value={valor}
         placeholder={placeholder}
         onChange={(event) =>

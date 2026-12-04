@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
-import { CampoNumero, Teclado, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
+import { CampoNumero, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
 
 type Destino = "saldo" | "baixada";
 type Caixa = { destino: Destino | null; date?: string; turno?: Turno; em?: number };
@@ -547,7 +547,7 @@ export function AcompanhamentoHoras({
     document.querySelector("[data-foco]")?.scrollIntoView({ block: "nearest" });
   }, [focoNum]);
   useEffect(() => {
-    if (!modalProg) return;
+    if (!modalProg && !modalNum) return;
     const vv = window.visualViewport;
     if (!vv) return;
     const medir = () => {
@@ -562,7 +562,7 @@ export function AcompanhamentoHoras({
       vv.removeEventListener("scroll", medir);
       setFolgaTeclado(0);
     };
-  }, [modalProg]);
+  }, [modalProg, modalNum]);
 
   function digitarNumero(tecla: string) {
     if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
@@ -949,7 +949,7 @@ export function AcompanhamentoHoras({
           <h2 className="font-display text-4xl leading-none">{produtoEditId ? "Editar produto" : "Novo produto"}</h2>
           <label className="mb-1 mt-4 block text-xs text-muted">Produto</label>
           <div data-bloco="">
-            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={focoNum === "catalogoNome"} onAbrir={() => setFocoNum("catalogoNome")} toque={toque} />
+            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={false} onAbrir={() => undefined} toque={false} />
           </div>
           <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface">
             <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, caixa: !atual.caixa }))} className="flex w-full items-center gap-3 p-4 text-left">
@@ -973,7 +973,7 @@ export function AcompanhamentoHoras({
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Pares</span>
-                <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" ativo={focoNum === "catalogoPares"} onAbrir={() => setFocoNum("catalogoPares")} toque={toque} />
+                <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" ativo={false} onAbrir={() => undefined} toque={false} />
               </label>
               <button
                 type="button"
@@ -1032,7 +1032,7 @@ export function AcompanhamentoHoras({
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Padrão</span>
-                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="15,09" ativo={focoNum === "catalogoPadrao"} onAbrir={() => setFocoNum("catalogoPadrao")} toque={toque} decimal />
+                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
               </label>
               <button
                 type="button"
@@ -1071,13 +1071,6 @@ export function AcompanhamentoHoras({
             ) : null}
           </section>
           {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
-          {toque && (focoNum === "catalogoNome" || focoNum === "catalogoPadrao" || focoNum === "catalogoPares") ? (
-            <div className="fixed inset-x-0 bottom-[4.75rem] z-30 px-4">
-              <div className="mx-auto max-w-md">
-                {focoNum === "catalogoPadrao" ? <Teclado modo="numero" decimal onTecla={digitarNumero} /> : <Teclado modo="numero" onTecla={digitarNumero} />}
-              </div>
-            </div>
-          ) : (
             <button
               type="button"
               onClick={() => {
@@ -1095,7 +1088,6 @@ export function AcompanhamentoHoras({
             >
               Salvar
             </button>
-          )}
         </div>
       )}
 
@@ -1481,11 +1473,11 @@ export function AcompanhamentoHoras({
               </label>
               <label data-bloco="">
                 <span className="mb-1 block text-xs text-muted">Código</span>
-                <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={focoNum === "nome"} onAbrir={() => setFocoNum("nome")} toque={toque} />
+                <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={false} onAbrir={() => undefined} toque={false} />
               </label>
               <label data-bloco="">
                 <span className="mb-1 block text-xs text-muted">Documento</span>
-                <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={focoNum === "documento"} onAbrir={() => setFocoNum("documento")} toque={toque} />
+                <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={false} onAbrir={() => undefined} toque={false} />
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Cor</span>
@@ -1519,13 +1511,7 @@ export function AcompanhamentoHoras({
               <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
               <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
-            {toque && (focoNum === "nome" || focoNum === "documento") ? (
-              <div className="px-3 pb-[4.75rem]">
-                <Teclado modo="numero" onTecla={digitarNumero} />
-              </div>
-            ) : (
-              <div className={folgaTeclado ? "pb-3" : "pb-[4.75rem] lg:pb-4"} />
-            )}
+            <div className={folgaTeclado ? "pb-3" : "pb-[4.75rem] lg:pb-4"} />
           </form>
         </div>
       )}
@@ -1534,6 +1520,7 @@ export function AcompanhamentoHoras({
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setModalNum(null)}>
           <form
             className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
+            style={{ marginBottom: folgaTeclado }}
             onSubmit={(e) => {
               e.preventDefault();
               const numero = numeroEscolhido;
@@ -1649,7 +1636,7 @@ export function AcompanhamentoHoras({
                 <div className="col-span-2">
                   <label className="mb-1 block text-xs text-muted">Moldes</label>
                   <div data-bloco="">
-                    <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="Ex: 1" ativo={focoNum === "moldes"} onAbrir={() => setFocoNum("moldes")} toque={toque} decimal />
+                    <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="Ex: 1" ativo={false} onAbrir={() => undefined} toque={false} />
                   </div>
                   <p className="mt-2 text-sm font-semibold text-accent">
                     Padrão EVA: {(() => {
@@ -1665,30 +1652,25 @@ export function AcompanhamentoHoras({
                 <div className="col-span-2">
                   <label className="mb-1 block text-xs text-muted">Padrão</label>
                   <div data-bloco="">
-                    <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={focoNum === "padrao"} onAbrir={() => setFocoNum("padrao")} toque={toque} decimal />
+                    <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
                   </div>
                 </div>
               ) : null}
               <div className={prog.produtoId ? "col-span-2" : undefined}>
                 <label className="mb-1 block text-xs text-muted">Pares da carga</label>
                 <div data-bloco="">
-                  <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="Ex: 160" ativo={focoNum === "totalPares"} onAbrir={() => setFocoNum("totalPares")} toque={toque} />
+                  <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="Ex: 160" ativo={false} onAbrir={() => undefined} toque={false} />
                 </div>
               </div>
               {prog.produtoId ? null : (
               <div>
                 <label className="mb-1 block text-xs text-muted">Pares por caixa</label>
                 <div data-bloco="">
-                  <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="Ex: 20" ativo={focoNum === "paresCheia"} onAbrir={() => setFocoNum("paresCheia")} toque={toque} />
+                  <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="Ex: 20" ativo={false} onAbrir={() => undefined} toque={false} />
                 </div>
               </div>
               )}
             </div>
-            {toque && (focoNum === "moldes" || focoNum === "padrao" || focoNum === "totalPares" || focoNum === "paresCheia") ? (
-              <div className="mt-4">
-                <Teclado modo="numero" decimal={focoNum === "padrao"} onTecla={digitarNumero} />
-              </div>
-            ) : null}
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setModalNum(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
