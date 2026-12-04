@@ -1882,10 +1882,10 @@ export function EstratificacaoApp() {
           onClick={() => setHubAlvo(null)}
         >
           <div className="w-full max-w-sm rounded-[1.75rem] bg-surface p-4 shadow-[0_16px_40px_rgba(29,42,58,0.18)]" onClick={(event) => event.stopPropagation()}>
-            <p className="mb-3 text-center font-display text-4xl leading-none text-accent">{hubAlvo}</p>
             <HubMaquina
               machine={hubAlvo}
               turno={sessao?.turno ?? state.turno}
+              mostrarNome
               onProducao={() => {
                 const machine = hubAlvo;
                 setHubAlvo(null);
@@ -2398,12 +2398,14 @@ function marcarGradeDia(turno: Turno, machine: MachineId) {
 function HubMaquina({
   machine,
   turno,
+  mostrarNome = false,
   onProducao,
   onPerdas,
   onGrade,
 }: {
   machine: MachineId;
   turno: Turno;
+  mostrarNome?: boolean;
   onProducao: () => void;
   onPerdas: () => void;
   onGrade: () => void;
@@ -2422,8 +2424,24 @@ function HubMaquina({
     if (atualizar) onGrade();
     else onPerdas();
   }
+  if (perguntar) {
+    return (
+      <div>
+        <p className="text-center text-lg font-semibold">Deseja atualizar a grade de matrizes?</p>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => responder(true)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+            Sim
+          </button>
+          <button type="button" onClick={() => responder(false)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
+            Não
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid w-full max-w-sm gap-2">
+      {mostrarNome ? <p className="mb-1 text-center font-display text-4xl leading-none text-accent">{machine}</p> : null}
       <button
         type="button"
         onClick={onProducao}
@@ -2444,26 +2462,6 @@ function HubMaquina({
         </span>
         <span className="font-display text-3xl leading-none">Perdas</span>
       </button>
-      {perguntar ? (
-        <div
-          className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setPerguntar(false);
-          }}
-        >
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
-            <p className="text-center text-lg font-semibold">Deseja atualizar a grade de matrizes?</p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => responder(true)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                Sim
-              </button>
-              <button type="button" onClick={() => responder(false)} className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold">
-                Não
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
