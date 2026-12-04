@@ -2675,9 +2675,11 @@ function MachinesScreen({
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
-        <div className="mx-8 my-3 h-px bg-[#b7c6d6]" />
-        <p className="text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        <div className="mx-auto w-fit">
+          <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
+          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+        </div>
+        <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           {MAQUINAS_PISO.map((machine) => {
             const count = perdasNoCartao(state, machine);
