@@ -67,7 +67,7 @@ import {
 } from "@/lib/perdas";
 import { assinaturaCatalogo, definirProdutoDaMaquina, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync, type ProdutoCatalogo } from "@/lib/catalogo-sync";
 import { enviarPlanilha, pullApontamentos, pullCatalogo, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
-import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
+import { AvisoSair, campoInicial, tecladoAberto, useFecharTeclado, type Campo } from "@/components/teclado";
 import { juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 
 type Papel = "preparador" | "lider";
@@ -2590,34 +2590,7 @@ function ProducaoScreen({
   const perdas = paresDasEntradas(
     state.entries.filter((entry) => entry.date === state.date && entry.turno === turno && entry.machine === machine),
   );
-  const toque = useToque();
   const livre = editando && !pelasHoras;
-  const [foco, setFoco] = useState<string | null>(null);
-  const [campo, setCampo] = useState<Campo>(campoInicial(0));
-  const sessao = useRef<{ id: string; valor: string } | null>(null);
-
-  function abrirProducao(id: string) {
-    if (!livre || foco === id) return;
-    if (foco && foco !== id) {
-      const gravado = teclaConta(campo, "ok");
-      setSujo(true);
-      setValores((atual) => ({ ...atual, [foco]: gravado.texto === "0" ? "" : gravado.texto }));
-    }
-    const valor = valores[id] ?? "";
-    sessao.current = { id, valor };
-    setCampo(campoInicial(Number(valores[id]) || 0));
-    setFoco(id);
-  }
-
-  function fecharProducao() {
-    if (!foco) return;
-    const gravado = teclaConta(campo, "ok");
-    setSujo(true);
-    setValores((atual) => ({ ...atual, [foco]: gravado.texto === "0" ? "" : gravado.texto }));
-    sessao.current = null;
-    setFoco(null);
-  }
-  useFecharTeclado(Boolean(toque && foco && livre), fecharProducao, foco);
 
   return (
     <div className="m-auto w-full max-w-3xl">
@@ -2651,59 +2624,32 @@ function ProducaoScreen({
               <label
                 key={item.id}
                 data-bloco=""
-                className={cx(
-                  "flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]",
-                  foco === item.id && "border-accent",
-                )}
+                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
               >
                 <span className="font-display text-4xl leading-none">Nº {item.numero}</span>
-                {toque && livre ? (
-                  <button
-                    type="button"
-                    data-campo-teclado=""
-                    data-foco={foco === item.id ? "" : undefined}
-                    onClick={() => abrirProducao(item.id)}
-                    className={cx(
-                      "mt-2 w-full rounded-xl border px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
-                      foco === item.id ? "border-accent bg-white text-accent" : "border-[#d5dee8] bg-white",
-                    )}
-                  >
-                    {foco === item.id ? campo.texto : valores[item.id] || "0"}
-                  </button>
-                ) : (
-                  <input
-                    inputMode="numeric"
-                    value={valores[item.id] ?? ""}
-                    aria-label={`Pares de ${item.numero}`}
-                    placeholder="0"
-                    readOnly={!livre}
-                    onChange={(event) => {
-                      if (!livre) return;
-                      const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
-                      setSujo(true);
-                      setValores((atual) => ({ ...atual, [item.id]: limpo }));
-                    }}
-                    className={cx(
-                      "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums outline-none",
-                      livre ? "focus:border-accent" : "text-muted",
-                    )}
-                  />
-                )}
+                <input
+                  inputMode="numeric"
+                  value={valores[item.id] ?? ""}
+                  aria-label={`Pares de ${item.numero}`}
+                  placeholder="0"
+                  readOnly={!livre}
+                  onChange={(event) => {
+                    if (!livre) return;
+                    const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
+                    setSujo(true);
+                    setValores((atual) => ({ ...atual, [item.id]: limpo }));
+                  }}
+                  className={cx(
+                    "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums outline-none",
+                    livre ? "focus:border-accent" : "text-muted",
+                  )}
+                />
               </label>
             ))}
           </div>
         )}
         <div className="sticky bottom-0 mt-4 bg-surface/95 py-3 backdrop-blur">
-        {toque && foco && livre ? (
-          <Teclado
-            modo="conta"
-            conta={campo.modo}
-            onTecla={(tecla) => {
-              setSujo(true);
-              setCampo((atual) => teclaConta(atual, tecla));
-            }}
-          />
-        ) : editando && !pelasHoras ? (
+        {editando && !pelasHoras ? (
           <button
             type="button"
             disabled={numeros.length === 0}

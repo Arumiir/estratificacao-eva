@@ -44,7 +44,7 @@ import {
 } from "@/lib/perdas";
 import { pullEvolucaoMolde, pullHistorico } from "@/lib/apontamentos.functions";
 import { cx, pares, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
-import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
+import { AvisoSair, campoInicial, useToque, type Campo } from "@/components/teclado";
 import { perdasPorEstacao, perdasPorMaquina, perdasPorProblema, separarEntradas, somarProducao } from "@/components/painel-calculo";
 
 type Papel = "preparador" | "lider";
@@ -3013,10 +3013,6 @@ function CorrigirProducao({
   const [novo, setNovo] = useState("");
   const numeros = numerosCorrecao(state, machine, date, turno, extras);
   const [valores, setValores] = useState<Record<string, string>>({});
-  const toque = useToque();
-  const [foco, setFoco] = useState<string | null>(null);
-  const [campo, setCampo] = useState<Campo>(campoInicial(0));
-  const sessao = useRef<{ id: string; valor: string } | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -3048,33 +3044,6 @@ function CorrigirProducao({
     };
   }, [date, turno, machine]);
 
-  function abrirNumero(numero: string) {
-    if (!toque || foco === numero) return;
-    if (foco) {
-      const gravado = teclaConta(campo, "ok");
-      setValores((atual) => ({ ...atual, [foco]: gravado.texto }));
-    }
-    const valor = valores[numero] ?? "";
-    sessao.current = { id: numero, valor };
-    setCampo(campoInicial(Number(valores[numero]) || 0));
-    setFoco(numero);
-  }
-
-  function fecharTeclado() {
-    if (!foco) return;
-    const gravado = teclaConta(campo, "ok");
-    setValores((atual) => ({ ...atual, [foco]: gravado.texto }));
-    sessao.current = null;
-    setFoco(null);
-  }
-  useFecharTeclado(Boolean(toque && foco), fecharTeclado, foco);
-
-  useEffect(() => {
-    if (!foco || !listaRef.current) return;
-    const alvo = listaRef.current.querySelector(`[data-numero="${CSS.escape(foco)}"]`);
-    alvo?.scrollIntoView({ block: "nearest" });
-  }, [foco]);
-
   function acrescentar() {
     const limpo = numeroLimpo(novo);
     if (!limpo) return;
@@ -3086,7 +3055,7 @@ function CorrigirProducao({
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
       onClick={(event) => {
-        if (event.target !== event.currentTarget || tecladoAberto()) return;
+        if (event.target !== event.currentTarget) return;
         onClose();
       }}
     >
@@ -3108,39 +3077,19 @@ function CorrigirProducao({
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {numeros.map((numero) => (
-                <label
-                  key={numero}
-                  data-numero={numero}
-                  data-bloco=""
-                  className={cx("rounded-2xl border bg-[#f7f9fc] p-3 text-center", foco === numero && "border-[#2457b8]")}
-                >
+                <label key={numero} className="rounded-2xl border border-[#d5dee8] bg-[#f7f9fc] p-3 text-center">
                   <span className="font-display text-2xl leading-none">{numero}</span>
-                  {toque ? (
-                    <button
-                      type="button"
-                      data-campo-teclado=""
-                      data-foco={foco === numero ? "" : undefined}
-                      onClick={() => abrirNumero(numero)}
-                      className={cx(
-                        "mt-2 w-full rounded-xl border bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums",
-                        foco === numero ? "border-[#2457b8] text-[#2457b8]" : "border-[#d5dee8]",
-                      )}
-                    >
-                      {foco === numero ? campo.texto : valores[numero] || "0"}
-                    </button>
-                  ) : (
-                    <input
-                      inputMode="numeric"
-                      value={valores[numero] ?? ""}
-                      aria-label={`Pares de ${numero}`}
-                      placeholder="0"
-                      onChange={(event) => {
-                        const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
-                        setValores((atual) => ({ ...atual, [numero]: limpo }));
-                      }}
-                      className="mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums outline-none"
-                    />
-                  )}
+                  <input
+                    inputMode="numeric"
+                    value={valores[numero] ?? ""}
+                    aria-label={`Pares de ${numero}`}
+                    placeholder="0"
+                    onChange={(event) => {
+                      const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
+                      setValores((atual) => ({ ...atual, [numero]: limpo }));
+                    }}
+                    className="mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums outline-none"
+                  />
                 </label>
               ))}
             </div>
@@ -3159,29 +3108,21 @@ function CorrigirProducao({
           </div>
         </div>
         <div className="shrink-0 border-t border-[#e6ebf2] px-3 py-3">
-          {toque && foco ? (
-            <Teclado
-              modo="conta"
-              conta={campo.modo}
-              onTecla={(tecla) => setCampo((atual) => teclaConta(atual, tecla))}
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                const gravar: Record<string, number> = {};
-                for (const numero of numeros) {
-                  const texto = valores[numero];
-                  if (texto === undefined || texto === "") continue;
-                  gravar[numero] = Number(texto) || 0;
-                }
-                onSave(date, turno, machine, gravar);
-              }}
-              className="w-full rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink"
-            >
-              Salvar produção
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              const gravar: Record<string, number> = {};
+              for (const numero of numeros) {
+                const texto = valores[numero];
+                if (texto === undefined || texto === "") continue;
+                gravar[numero] = Number(texto) || 0;
+              }
+              onSave(date, turno, machine, gravar);
+            }}
+            className="w-full rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink"
+          >
+            Salvar produção
+          </button>
         </div>
       </div>
     </div>
@@ -3253,38 +3194,8 @@ function EditarPerdas({
     for (const grupo of gruposDePerda(state, machine)) inicial[grupo.ids[0]] = campoInicial(grupo.ids.length);
     return inicial;
   });
-  const [foco, setFoco] = useState<string | null>(null);
   const [aviso, setAviso] = useState(false);
-  const toque = useToque();
-  const sessao = useRef<{ id: string; campo: Campo } | null>(null);
-  const listaRef = useRef<HTMLDivElement>(null);
   const sujo = grupos.some((grupo) => Number(campos[grupo.ids[0]]?.texto ?? grupo.ids.length) !== grupo.ids.length);
-
-  function abrirCampo(id: string, atual: number) {
-    if (!toque || foco === id) return;
-    setCampos((lista) => {
-      const aberta = sessao.current;
-      const proximo =
-        aberta && aberta.id !== id
-          ? { ...lista, [aberta.id]: teclaConta(lista[aberta.id] ?? campoInicial(atual), "ok") }
-          : lista;
-      sessao.current = { id, campo: proximo[id] ?? campoInicial(atual) };
-      return proximo;
-    });
-    setFoco(id);
-  }
-
-  function fecharTecladoPerdas() {
-    if (foco) setCampos((lista) => ({ ...lista, [foco]: teclaConta(lista[foco] ?? campoInicial(0), "ok") }));
-    sessao.current = null;
-    setFoco(null);
-  }
-  useFecharTeclado(Boolean(toque && foco), fecharTecladoPerdas, foco);
-
-  useEffect(() => {
-    if (!foco || !listaRef.current) return;
-    listaRef.current.querySelector(`[data-perda="${CSS.escape(foco)}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [foco]);
 
   function pedirFechar() {
     if (sujo) {
@@ -3311,7 +3222,7 @@ function EditarPerdas({
     <div
       className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
       onClick={(event) => {
-        if (event.target !== event.currentTarget || tecladoAberto()) return;
+        if (event.target !== event.currentTarget) return;
         pedirFechar();
       }}
     >
@@ -3330,48 +3241,27 @@ function EditarPerdas({
         {grupos.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-muted">Nenhuma perda nesta máquina neste turno.</p>
         ) : (
-          <div ref={listaRef} className="min-h-0 flex-1 overflow-y-auto px-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">
             <div className="grid gap-2 pb-2">
               {grupos.map((grupo) => {
                 const campo = campos[grupo.ids[0]] ?? campoInicial(grupo.ids.length);
-                const ativo = foco === grupo.ids[0];
                 return (
-                  <div
-                    key={grupo.ids[0]}
-                    data-perda={grupo.ids[0]}
-                    data-bloco=""
-                    className={cx("flex items-center gap-2 rounded-2xl border px-3 py-2.5", ativo ? "border-[#2457b8]" : "border-[#d5dee8]")}
-                  >
+                  <div key={grupo.ids[0]} className="flex items-center gap-2 rounded-2xl border border-[#d5dee8] px-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug">{grupo.rotulo}</p>
                       <p className="text-xs leading-snug text-muted">{grupo.detalhe}</p>
                     </div>
-                    {toque ? (
-                      <button
-                        type="button"
-                        data-campo-teclado=""
-                        data-foco={ativo ? "" : undefined}
-                        onClick={() => abrirCampo(grupo.ids[0], grupo.ids.length)}
-                        className={cx(
-                          "grid h-12 w-16 shrink-0 place-items-center rounded-xl border font-display text-2xl leading-none tabular-nums",
-                          ativo ? "border-[#2457b8] bg-[#e8f0fb] text-[#2457b8]" : "border-[#d5dee8] bg-[#f7f9fc]",
-                        )}
-                      >
-                        {campo.texto}
-                      </button>
-                    ) : (
-                      <input
-                        inputMode="numeric"
-                        value={campo.texto}
-                        aria-label={grupo.rotulo}
-                        onChange={(event) => {
-                          const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
-                          const n = Number(digitos) || 0;
-                          setCampos((lista) => ({ ...lista, [grupo.ids[0]]: { texto: String(n), modo: "total", ancora: n, digitos } }));
-                        }}
-                        className="h-12 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] text-center font-display text-2xl leading-none tabular-nums outline-none"
-                      />
-                    )}
+                    <input
+                      inputMode="numeric"
+                      value={campo.texto}
+                      aria-label={grupo.rotulo}
+                      onChange={(event) => {
+                        const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
+                        const n = Number(digitos) || 0;
+                        setCampos((lista) => ({ ...lista, [grupo.ids[0]]: { texto: String(n), modo: "total", ancora: n, digitos } }));
+                      }}
+                      className="h-12 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] text-center font-display text-2xl leading-none tabular-nums outline-none"
+                    />
                   </div>
                 );
               })}
@@ -3379,24 +3269,14 @@ function EditarPerdas({
           </div>
         )}
         <div className="shrink-0 border-t border-[#e6ebf2] px-4 py-3">
-          {toque && foco ? (
-            <Teclado
-              modo="conta"
-              conta={campos[foco]?.modo}
-              onTecla={(tecla) =>
-                setCampos((atual) => ({ ...atual, [foco]: teclaConta(atual[foco] ?? campoInicial(0), tecla) }))
-              }
-            />
-          ) : (
-            <button
-              type="button"
-              disabled={grupos.length === 0}
-              onClick={salvar}
-              className="mt-2 w-full rounded-2xl bg-ok py-3 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
-            >
-              Salvar
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={grupos.length === 0}
+            onClick={salvar}
+            className="mt-2 w-full rounded-2xl bg-ok py-3 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
+          >
+            Salvar
+          </button>
         </div>
       </div>
       {aviso ? <AvisoSair onFicar={() => setAviso(false)} onSair={onClose} /> : null}
