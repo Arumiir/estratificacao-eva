@@ -3530,9 +3530,9 @@ function ProblemsScreen({
             return (
               <div
                 key={problem.id}
-                className="flex h-28 flex-col items-center justify-between rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-2 text-center"
+                className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-2 text-center"
               >
-                <p className="line-clamp-2 w-full text-sm font-semibold leading-snug">{problem.name}</p>
+                <p className="w-full text-sm font-semibold leading-snug break-words">{problem.name}</p>
                 <input
                   inputMode="numeric"
                   value={campo.texto}
