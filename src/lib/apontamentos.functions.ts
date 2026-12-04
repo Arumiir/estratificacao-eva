@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { pullDay, pushDays } from "@/lib/apontamentos-blob";
 import { dbSource, getSql } from "@/lib/db";
+import { juntarCatalogo, lerCatalogo, type CatalogoSync } from "@/lib/catalogo-sync";
 import { juntarHoras, lerHoras, type HorasDia } from "@/lib/horas-sync";
 import { apontamentoBloqueado, coerceEntry, diaOperacional, diasAte, mergeCores, mergeFechamentos, mergeOutros, mergeProducao, NOITE_DOMINGO, numeroLimpo, parseMachine, podeAlterarApontamento, problemName, readCores, readFechamentos, readGrades, readModelos, readOutros, readProducao, referenciaLimpa, SABADO_DA_NOITE, turnoPeloRelogio, type Cor, type Entry, type Fechamento, type ModeloSalvo, type OutroMatriz, type ProducaoPares, type StationConfig } from "@/lib/perdas";
 
@@ -379,7 +380,7 @@ async function gravarLote(
 }
 
 export const pushApontamentos = createServerFn({ method: "POST" })
-  .validator((data: { upserts?: unknown; removed?: unknown; grades?: unknown; date?: unknown; outros?: unknown; cores?: unknown; fechamentos?: unknown; producao?: unknown; horas?: unknown; revives?: unknown; modelos?: unknown }) => ({
+  .validator((data: { upserts?: unknown; removed?: unknown; grades?: unknown; date?: unknown; outros?: unknown; cores?: unknown; fechamentos?: unknown; producao?: unknown; horas?: unknown; revives?: unknown; modelos?: unknown; catalogo?: unknown }) => ({
     upserts: cleanEntries(data?.upserts),
     removed: cleanRemoved(data?.removed),
     grades: readGrades(data?.grades),
@@ -391,6 +392,7 @@ export const pushApontamentos = createServerFn({ method: "POST" })
     horas: lerHoras(data?.horas),
     revives: Array.isArray(data?.revives) ? data.revives.filter((id): id is string => typeof id === "string").slice(0, 2000) : [],
     modelos: readModelos(data?.modelos),
+    catalogo: lerCatalogo(data?.catalogo),
   }))
   .handler(async ({ data }) => {
     if (usesBlob()) {
@@ -493,6 +495,13 @@ export const pushApontamentos = createServerFn({ method: "POST" })
           on conflict (date, key) do update set config = excluded.config
         `;
       }
+    }
+    if (data.catalogo) {
+      const existingCatalogo = await sql<{ config: unknown }>`
+        select config from grades where date = ${"catalogo"} and key = ${"__catalogo__"}
+      `;
+      const catalogo = juntarCatalogo(lerCatalogo(existingCatalogo[0]?.config), data.catalogo);
+      await gravarGrade(sql, "catalogo", "__catalogo__", catalogo);
     }
     return { ok: true as const, cloud: cloudOn() };
   });
@@ -688,6 +697,17 @@ export const pullHoras = createServerFn({ method: "POST" })
       select config from grades where date = ${data.date} and key = ${"__horas__"} limit 1
     `;
     return { horas: lerHoras(row[0]?.config) };
+  });
+
+export const pullCatalogo = createServerFn({ method: "POST" })
+  .validator((data: { ok?: unknown }) => ({ ok: data?.ok === true }))
+  .handler(async (): Promise<{ catalogo: CatalogoSync | null }> => {
+    if (usesBlob() || !remoto()) return { catalogo: null };
+    const sql = await getSql();
+    const row = await sql<{ config: unknown }>`
+      select config from grades where date = ${"catalogo"} and key = ${"__catalogo__"} limit 1
+    `;
+    return { catalogo: lerCatalogo(row[0]?.config) };
   });
 
 export const pullHistorico = createServerFn({ method: "POST" })

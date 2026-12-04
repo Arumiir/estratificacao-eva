@@ -65,7 +65,8 @@ import {
   type State,
   type StationConfig,
 } from "@/lib/perdas";
-import { enviarPlanilha, pullApontamentos, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
+import { juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync } from "@/lib/catalogo-sync";
+import { enviarPlanilha, pullApontamentos, pullCatalogo, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
 import { AvisoSair, Teclado, campoInicial, teclaConta, tecladoAberto, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 
@@ -712,6 +713,7 @@ export function EstratificacaoApp() {
   const [pelasHoras, setPelasHoras] = useState(false);
   const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
+  const [catalogoRemoto, setCatalogoRemoto] = useState<CatalogoSync | null>(null);
   const horasRef = useRef<HorasDia | null>(null);
   const screen = stack[stack.length - 1] ?? { kind: "turnos" as const };
   const key = screenKey(screen);
@@ -727,14 +729,24 @@ export function EstratificacaoApp() {
       puxandoTudo.current = true;
       try {
         const ok = await refreshRef.current();
-        if (!ok || !vivo) return;
-        const remote = await pullHoras({ data: { date: diaDasHoras() } });
-        if (!vivo || !remote.horas) return;
-        const junto = juntarHoras(horasRef.current, remote.horas);
-        if (!junto) return;
-        horasRef.current = junto;
-        salvarHorasLocal(junto);
-        setHorasDia(junto);
+        if (!vivo) return;
+        if (ok) {
+          const remote = await pullHoras({ data: { date: diaDasHoras() } });
+          if (vivo && remote.horas) {
+            const junto = juntarHoras(horasRef.current, remote.horas);
+            if (junto) {
+              horasRef.current = junto;
+              salvarHorasLocal(junto);
+              setHorasDia(junto);
+            }
+          }
+        }
+        const catalogo = await pullCatalogo({ data: { ok: true } });
+        if (vivo && catalogo.catalogo) {
+          const junto = juntarCatalogo(lerCatalogoLocal(), catalogo.catalogo);
+          salvarCatalogoLocal(junto);
+          setCatalogoRemoto(junto);
+        }
       } catch {
         /* fica com o que já está no celular */
       } finally {
@@ -1831,6 +1843,10 @@ export function EstratificacaoApp() {
               remoto={horasDia}
               onGravar={gravarHoras}
               modelos={state.modelos}
+              catalogoRemoto={catalogoRemoto}
+              onCatalogo={(pacote) => {
+                void pushApontamentos({ data: { catalogo: pacote } }).catch(() => undefined);
+              }}
             />
             </Suspense>
           ) : null}

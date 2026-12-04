@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Clock, Check, Layers } from "lucide-react";
 import { NUMEROS_MATRIZ, TURNO_LABEL, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
+import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, Teclado, TecladoLetras, teclaCor, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
 
@@ -410,50 +411,6 @@ function carimbar(antes: Data, depois: Data, date = diaDasHoras()): Data {
   return { ...depois, date, maquinas, apagados };
 }
 
-const CHAVE_PRODUTOS = "eva-catalogo-produtos";
-
-type ValorMatriz = { qtd: number; padrao: string };
-type CaixaProduto = { numero: string; pares: string };
-type ProdutoCatalogo = { id: string; codigo: string; valores: ValorMatriz[]; caixas: CaixaProduto[] };
-
-function lerValores(bruto: unknown): ValorMatriz[] {
-  if (!Array.isArray(bruto)) return [];
-  return bruto.flatMap((linha) => {
-    if (!linha || typeof linha !== "object") return [];
-    const qtd = Math.round(Number((linha as { qtd?: unknown }).qtd));
-    const padrao = String((linha as { padrao?: unknown }).padrao || "").replace(",", ".");
-    return qtd > 0 && padrao ? [{ qtd, padrao }] : [];
-  }).sort((a, b) => a.qtd - b.qtd);
-}
-
-function lerCaixas(bruto: unknown): CaixaProduto[] {
-  if (!Array.isArray(bruto)) return [];
-  return bruto.flatMap((linha) => {
-    if (!linha || typeof linha !== "object") return [];
-    const numero = String((linha as { numero?: unknown }).numero || "");
-    const pares = String((linha as { pares?: unknown }).pares || "").replace(/\D/g, "");
-    return numero && pares ? [{ numero, pares }] : [];
-  });
-}
-
-function lerCatalogo(): ProdutoCatalogo[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const bruto = JSON.parse(localStorage.getItem(CHAVE_PRODUTOS) || "[]");
-    const lista = Array.isArray(bruto) ? bruto : Array.isArray((bruto as { produtos?: unknown }).produtos) ? (bruto as { produtos: unknown[] }).produtos : [];
-    return lista.flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
-      const id = String((item as { id?: unknown }).id || "");
-      const codigo = String((item as { codigo?: unknown }).codigo || "").trim();
-      const valores = lerValores((item as { valores?: unknown }).valores);
-      const caixas = lerCaixas((item as { caixas?: unknown }).caixas);
-      return id && codigo ? [{ id, codigo, valores, caixas }] : [];
-    });
-  } catch {
-    return [];
-  }
-}
-
 function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
   const produto = produtos.find((item) => item.id === produtoId);
   const qtd = Math.max(0, Math.round(parseNum(quantidade)));
@@ -534,6 +491,8 @@ export function AcompanhamentoHoras({
   onGravar,
   modelos,
   permanente = false,
+  catalogoRemoto = null,
+  onCatalogo,
 }: {
   aoVoltar: { current: (() => boolean) | null };
   onProducao: (machine: MachineId, numero: string, pares: number, date: string, turno: Turno) => void;
@@ -542,6 +501,8 @@ export function AcompanhamentoHoras({
   onGravar: (dia: HorasDia) => void;
   modelos: readonly MachineId[];
   permanente?: boolean;
+  catalogoRemoto?: CatalogoSync | null;
+  onCatalogo?: (catalogo: CatalogoSync) => void;
 }) {
   const turnoAtivo: Turno = "1";
   const dia = diaDasHoras();
@@ -558,7 +519,9 @@ export function AcompanhamentoHoras({
   const [docCampo, setDocCampo] = useState("");
   const [corCampo, setCorCampo] = useState("");
   const [produtoCampo, setProdutoCampo] = useState("");
-  const [produtos, setProdutos] = useState<ProdutoCatalogo[]>(() => lerCatalogo());
+  const [produtos, setProdutos] = useState<ProdutoCatalogo[]>(() => lerCatalogoLocal().produtos);
+  const apagadosCatalogo = useRef(lerCatalogoLocal().apagados);
+  const catalogoEnviado = useRef("");
   const [novoProduto, setNovoProduto] = useState("");
   const [qtdLinha, setQtdLinha] = useState("1");
   const [padraoLinha, setPadraoLinha] = useState("");
@@ -594,12 +557,26 @@ export function AcompanhamentoHoras({
   }
 
   useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE_PRODUTOS, JSON.stringify(produtos));
-    } catch {
-      /* a prévia segue sem gravar o catálogo */
-    }
-  }, [produtos]);
+    const pacote: CatalogoSync = { v: 1, salvoEm: Date.now(), produtos, apagados: apagadosCatalogo.current };
+    salvarCatalogoLocal(pacote);
+    if (produtos.length === 0 && pacote.apagados.length === 0) return;
+    const assinatura = assinaturaCatalogo(pacote);
+    if (assinatura === catalogoEnviado.current) return;
+    catalogoEnviado.current = assinatura;
+    onCatalogo?.(pacote);
+  }, [produtos, onCatalogo]);
+
+  useEffect(() => {
+    if (!catalogoRemoto) return;
+    setProdutos((atual) => {
+      const local = { v: 1 as const, salvoEm: 0, produtos: atual, apagados: apagadosCatalogo.current };
+      const junto = juntarCatalogo(local, catalogoRemoto);
+      if (assinaturaCatalogo(junto) === assinaturaCatalogo(local)) return atual;
+      apagadosCatalogo.current = junto.apagados;
+      if (assinaturaCatalogo(junto) === assinaturaCatalogo(catalogoRemoto)) catalogoEnviado.current = assinaturaCatalogo(junto);
+      return junto.produtos;
+    });
+  }, [catalogoRemoto]);
 
   aoVoltar.current = () => {
     if (focoNum) {
@@ -922,7 +899,11 @@ export function AcompanhamentoHoras({
                     <button
                       type="button"
                       aria-label={`Remover ${item.codigo}`}
-                      onClick={() => setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id))}
+                      onClick={() => {
+                        const em = Date.now();
+                        apagadosCatalogo.current = [...apagadosCatalogo.current.filter((alvo) => alvo.id !== item.id), { id: item.id, em }];
+                        setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id));
+                      }}
                       className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-200 text-red-600"
                     >
                       <Trash2 className="size-4" />
@@ -1077,7 +1058,7 @@ export function AcompanhamentoHoras({
                   setAviso("Coloque o produto e ao menos um padrão.");
                   return;
                 }
-                const salvo = { id: produtoEditId || Date.now().toString(), codigo, valores: linhasPadrao, caixas: caixasProduto };
+                const salvo = { id: produtoEditId || Date.now().toString(), codigo, em: Date.now(), valores: linhasPadrao, caixas: caixasProduto };
                 setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
                 setAviso("");
                 setScreen("produtos");
