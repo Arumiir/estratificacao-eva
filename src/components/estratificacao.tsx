@@ -1873,7 +1873,7 @@ export function EstratificacaoApp() {
       <InstallPrompt />
       <UpdateNotice />
       {menuAberto ? (
-        <button type="button" aria-label="Fechar menu" className="fixed inset-0 z-40 bg-black/25" onClick={() => setMenuAberto(false)} />
+        <div className="fixed inset-0 z-40 bg-black/25" onClick={() => setMenuAberto(false)} />
       ) : null}
       {hubAlvo ? (
         <div
