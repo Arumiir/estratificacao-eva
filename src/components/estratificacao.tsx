@@ -3796,7 +3796,7 @@ function MatrixGradeScreen({
                 <div className="mt-3 grid grid-cols-2">
                   <div className="pr-2">
                     {lado(
-                      "ESQ",
+                      "Esquerda",
                       draft.esq.numero,
                       draft.esq.referencia,
                       (numero) => patch(index, { ...draft, esq: { ...draft.esq, numero } }),
