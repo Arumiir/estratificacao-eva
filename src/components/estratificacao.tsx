@@ -2621,8 +2621,7 @@ function ProducaoScreen({
                   foco === item.id && "border-accent",
                 )}
               >
-                <span className="font-display text-4xl leading-none">{item.numero}</span>
-                <span className="mx-1 mt-2 h-px bg-[#b7c6d6]" />
+                <span className="font-display text-4xl leading-none">Nº {item.numero}</span>
                 {toque && livre ? (
                   <button
                     type="button"
