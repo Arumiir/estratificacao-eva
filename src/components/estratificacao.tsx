@@ -3460,6 +3460,16 @@ const GRUPOS_PROBLEMA: { titulo: string; ids: string[] }[] = [
   { titulo: "Máquina", ids: ["falta-energia", "manutencao"] },
 ];
 
+function nomeQuebravel(nome: string) {
+  const partes = nome.split(/(\/|-|–)/);
+  return partes.map((parte, index) => (
+    <span key={`${parte}-${index}`}>
+      {parte}
+      {parte === "/" || parte === "-" || parte === "–" ? <wbr /> : null}
+    </span>
+  ));
+}
+
 function problemasAgrupados() {
   const porId = new Map(PROBLEMS.filter((problem) => problem.id !== "contaminacao").map((problem) => [problem.id, problem]));
   const usados = new Set<string>();
@@ -3516,6 +3526,7 @@ function ProblemsScreen({
   const [campos, setCampos] = useState<Record<string, Campo>>(() => camposDasContagens(counts));
   const [aviso, setAviso] = useState(false);
   const [salvo, setSalvo] = useState(false);
+  const [abertos, setAbertos] = useState<string[]>([]);
   const sujo = PROBLEMS.some((problem) => Number(campos[problem.id]?.texto ?? 0) !== (counts.get(problem.id) ?? 0));
 
   useEffect(() => {
@@ -3554,36 +3565,53 @@ function ProblemsScreen({
       {offDay ? <p className="mt-2 shrink-0 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         <div className="grid gap-4">
-          {problemasAgrupados().map((grupo) => (
-            <section key={grupo.titulo}>
-              <p className="mb-2 text-center text-xs font-semibold tracking-wide text-muted">{grupo.titulo}</p>
-              <div className="grid grid-cols-3 gap-2">
-                {grupo.itens.map((problem) => {
-                  const campo = campos[problem.id] ?? campoInicial(counts.get(problem.id) ?? 0);
-                  return (
-                    <div
-                      key={problem.id}
-                      className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-2 text-center"
-                    >
-                      <p className="w-full text-sm font-semibold leading-snug break-words">{problem.name}</p>
-                      <input
-                        inputMode="numeric"
-                        value={campo.texto}
-                        aria-label={problem.name}
-                        disabled={offDay}
-                        onChange={(event) => {
-                          const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
-                          const n = Number(digitos) || 0;
-                          setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
-                        }}
-                        className="h-10 w-16 rounded-xl border border-[#d5dee8] bg-surface text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          {problemasAgrupados().map((grupo) => {
+            const aberto = abertos.includes(grupo.titulo);
+            return (
+              <section key={grupo.titulo} className="overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2]">
+                <button
+                  type="button"
+                  aria-expanded={aberto}
+                  onClick={() =>
+                    setAbertos((atual) =>
+                      atual.includes(grupo.titulo) ? atual.filter((item) => item !== grupo.titulo) : [...atual, grupo.titulo],
+                    )
+                  }
+                  className="relative w-full px-3 py-3"
+                >
+                  <span className="font-display text-2xl leading-none">{grupo.titulo}</span>
+                  <ChevronDown className={cx("absolute top-1/2 right-3 size-5 -translate-y-1/2 transition", aberto && "rotate-180")} />
+                </button>
+                {aberto ? (
+                  <div className="grid grid-cols-3 gap-2 px-2 pb-2">
+                    {grupo.itens.map((problem) => {
+                      const campo = campos[problem.id] ?? campoInicial(counts.get(problem.id) ?? 0);
+                      return (
+                        <div
+                          key={problem.id}
+                          className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-[#d5dee8] bg-surface px-2 py-2 text-center"
+                        >
+                          <p className="w-full text-xs font-semibold leading-snug break-normal sm:text-sm">{nomeQuebravel(problem.name)}</p>
+                          <input
+                            inputMode="numeric"
+                            value={campo.texto}
+                            aria-label={problem.name}
+                            disabled={offDay}
+                            onChange={(event) => {
+                              const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
+                              const n = Number(digitos) || 0;
+                              setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
+                            }}
+                            className="h-10 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
         </div>
       </div>
       <button
