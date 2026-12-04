@@ -242,10 +242,7 @@ export function FechamentoTurno({
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <div className="mx-auto w-fit">
-          <h2 className="text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
-          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
-        </div>
+        <h2 className="text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {(
             [
