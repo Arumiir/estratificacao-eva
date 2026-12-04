@@ -115,7 +115,7 @@ type Screen =
   | { kind: "ask"; machine: MachineId }
   | { kind: "cor"; machine: MachineId }
   | { kind: "troca-cor"; machine: MachineId; corId: string }
-  | { kind: "matrices"; machine: MachineId; corId?: string; diaria?: boolean }
+  | { kind: "matrices"; machine: MachineId; corId?: string; diaria?: boolean; escolher?: boolean }
   | { kind: "hub"; machine: MachineId }
   | { kind: "producao"; machine: MachineId }
   | { kind: "stations"; machine: MachineId; corId?: string }
@@ -665,7 +665,7 @@ function screenKey(screen: Screen): string {
     case "troca-cor":
       return `troca-cor-${screen.machine}-${screen.corId}`;
     case "matrices":
-      return `matrices-${screen.machine}-${screen.corId ?? ""}-${screen.diaria ? "dia" : ""}`;
+      return `matrices-${screen.machine}-${screen.corId ?? ""}-${screen.diaria ? "dia" : ""}-${screen.escolher ? "produto" : ""}`;
     case "hub":
       return `hub-${screen.machine}`;
     case "producao":
@@ -2154,6 +2154,8 @@ export function EstratificacaoApp() {
             <MatrixGradeScreen
               state={state}
               machine={screen.machine}
+              escolher={screen.escolher}
+              onVoltar={back}
               onSave={(configs) => saveGrade(screen.machine, configs)}
             />
           ) : null}
@@ -2165,6 +2167,7 @@ export function EstratificacaoApp() {
               offDay={offDay}
               onDownload={() => void baixarFicha(screen.machine)}
               onEditar={() => push({ kind: "matrices", machine: screen.machine })}
+              onProduto={() => push({ kind: "matrices", machine: screen.machine, escolher: true })}
               onOpen={(station) => abrirApontamento(screen.machine, station)}
               onOpenOutro={(outro) => abrirApontamento(screen.machine, outro.station, outro)}
               onDeleteOutro={removeOutro}
@@ -2952,6 +2955,7 @@ function StationsScreen({
   offDay,
   onDownload,
   onEditar,
+  onProduto,
   onOpen,
   onOpenOutro,
   onDeleteOutro,
@@ -2962,6 +2966,7 @@ function StationsScreen({
   offDay: boolean;
   onDownload: () => void;
   onEditar: () => void;
+  onProduto: () => void;
   onOpen: (station: number) => void;
   onOpenOutro: (outro: OutroMatriz) => void;
   onDeleteOutro: (id: string) => void;
@@ -3001,6 +3006,14 @@ function StationsScreen({
         className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
       >
         <IconeTroca />
+      </button>
+      <button
+        type="button"
+        onClick={() => agir(onProduto)}
+        aria-label="Produto"
+        className="grid size-12 place-items-center rounded-tile border border-line bg-white text-accent"
+      >
+        <Layers className="size-6" strokeWidth={2.1} />
       </button>
     </>
   );
@@ -3145,6 +3158,10 @@ function StationsScreen({
             <button type="button" onClick={() => agir(onTrocar)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
               <IconeTroca />
               <span className="font-display text-2xl leading-none">Troca de matriz</span>
+            </button>
+            <button type="button" onClick={() => agir(onProduto)} className="flex items-center gap-3 rounded-tile border border-line bg-white px-3 py-3 text-left">
+              <Layers className="size-6 shrink-0" strokeWidth={2.1} />
+              <span className="font-display text-2xl leading-none">Produto</span>
             </button>
           </div>
         </>
@@ -3593,15 +3610,25 @@ function numerosDaMaquina(machine: MachineId) {
   return numerosDoProduto(catalogo.produtos.find((item) => item.id === ligacao.produtoId));
 }
 
+function produtoSalvo(machine: MachineId) {
+  const catalogo = lerCatalogoLocal();
+  const id = (catalogo.ligacoes ?? []).find((item) => item.machine === machine)?.produtoId ?? "";
+  return catalogo.produtos.some((item) => item.id === id) ? id : "";
+}
+
 function MatrixGradeScreen({
   state,
   machine,
   grades,
+  escolher = false,
+  onVoltar,
   onSave,
 }: {
   state: State;
   machine: MachineId;
   grades?: Record<string, StationConfig>;
+  escolher?: boolean;
+  onVoltar?: () => void;
   onSave: (configs: StationConfig[]) => void;
 }) {
   const [drafts, setDrafts] = useState<StationConfig[]>(() =>
@@ -3609,7 +3636,7 @@ function MatrixGradeScreen({
   );
   const [falhas, setFalhas] = useState<string[]>([]);
   const [catalogo, setCatalogo] = useState(() => lerCatalogoLocal());
-  const [produtoId, setProdutoId] = useState("");
+  const [produtoId, setProdutoId] = useState(() => (escolher ? "" : produtoSalvo(machine)));
   const produto = catalogo.produtos.find((item) => item.id === produtoId);
   const permitidos = numerosDoProduto(produto);
 
@@ -3619,6 +3646,7 @@ function MatrixGradeScreen({
     setCatalogo(proximo);
     setProdutoId(id);
     void pushApontamentos({ data: { catalogo: proximo } }).catch(() => undefined);
+    if (escolher) onVoltar?.();
   }
 
   function patch(index: number, next: StationConfig) {
@@ -3680,12 +3708,7 @@ function MatrixGradeScreen({
 
   return (
     <div className="m-auto flex w-full max-w-5xl flex-col">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-display text-3xl leading-none text-accent">{produto.codigo}</p>
-        <button type="button" onClick={() => setProdutoId("")} className="text-sm font-semibold text-muted">
-          Trocar produto
-        </button>
-      </div>
+      <p className="text-center font-display text-3xl leading-none text-accent">{produto.codigo}</p>
       <p className="mt-2 text-center text-base text-muted">
         Em cada estação, ative o seletor se a mesma numeração vale para a esquerda e a direita.
       </p>
