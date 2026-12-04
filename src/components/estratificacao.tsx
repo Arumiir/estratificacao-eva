@@ -3524,7 +3524,7 @@ function ProblemsScreen({
       <p className="mt-2 shrink-0 text-center font-display text-2xl leading-none text-fg">{lugar}</p>
       {offDay ? <p className="mt-2 shrink-0 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {PROBLEMS.filter((problem) => problem.id !== "contaminacao").map((problem) => {
             const campo = campos[problem.id] ?? campoInicial(counts.get(problem.id) ?? 0);
             return (
