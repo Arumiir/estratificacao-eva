@@ -3805,7 +3805,7 @@ function MatrixGradeScreen({
                   </div>
                   <div className="border-l border-[#b7c6d6] pl-2">
                     {lado(
-                      "DIR",
+                      "Direita",
                       draft.dir.numero,
                       draft.dir.referencia,
                       (numero) => patch(index, { ...draft, dir: { ...draft.dir, numero } }),
