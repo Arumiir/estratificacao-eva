@@ -240,7 +240,7 @@ export function FechamentoTurno({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto flex max-h-full min-h-0 w-full max-w-3xl flex-col overflow-y-auto">
       <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <h2 className="text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -322,7 +322,7 @@ export function FechamentoTurno({
             })}
           </div>
         )}
-        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
+        <div className="mt-4 border-t border-line pt-3">
           <button
             type="button"
             disabled={gerando || !comDados.some((machine) => escolhidas.includes(machine))}

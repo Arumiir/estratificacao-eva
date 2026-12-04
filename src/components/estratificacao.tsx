@@ -1741,7 +1741,7 @@ export function EstratificacaoApp() {
   }
 
   const header = headerFor(screen);
-  const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines";
+  const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines" || screen.kind === "fechamento";
   const telaProducao = screen.kind === "producao";
   const telaEstacoes = screen.kind === "stations";
   const telaMatrizes = screen.kind === "matrices";
