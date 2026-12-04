@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Moon, Send, Sun, Sunset } from "lucide-react";
+import { ChevronDown, Moon, Send, Sun, Sunset } from "lucide-react";
 import { perdasPorProblema } from "@/components/painel-calculo";
 import { percentualPerda, textoPercentual } from "@/components/comum";
 import { pares } from "@/components/pares";
@@ -199,9 +199,14 @@ export function FechamentoTurno({
     window.location.assign(url);
   }
 
+  const comDados = maquinas.filter((machine) => {
+    const conta = calcular(machine);
+    return conta.producao > 0 || conta.perdas > 0;
+  });
+
   async function gerar() {
     if (escolhidas.length === 0 || gerando) return;
-    const lista = maquinas.filter((machine) => escolhidas.includes(machine));
+    const lista = comDados.filter((machine) => escolhidas.includes(machine));
     setGerando(true);
     try {
       const salvos: Fechamento[] = [];
@@ -235,102 +240,101 @@ export function FechamentoTurno({
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ["1", Sun],
-            ["2", Sunset],
-            ["3", Moon],
-          ] as const
-        ).map(([item, Icone]) => (
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mx-auto w-fit">
+          <h2 className="text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
+          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {(
+            [
+              ["1", Sun],
+              ["2", Sunset],
+              ["3", Moon],
+            ] as const
+          ).map(([item, Icone]) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setTurno(item)}
+              className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl font-display text-2xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-[#f2f2f2] text-fg"}`}
+            >
+              <Icone className="size-4" strokeWidth={2.2} />
+              {item}º
+            </button>
+          ))}
+        </div>
+        {comDados.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
+            Nenhuma máquina com produção ou perda neste turno.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-2">
+            {comDados.map((machine) => {
+              const ligada = escolhidas.includes(machine);
+              const conta = calcular(machine);
+              const digitado = camposDe(machine);
+              return (
+                <section key={machine} className="overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2]">
+                  <button type="button" aria-expanded={ligada} onClick={() => alternar(machine)} className="relative flex w-full items-center px-3 py-3 text-left">
+                    <span className="font-display text-3xl leading-none">{machine}</span>
+                    <span className="mr-8 ml-auto text-right text-xs font-semibold text-muted">
+                      {conta.producao} · {conta.perdas}
+                      <br />
+                      {conta.percentual || "---"}
+                    </span>
+                    <ChevronDown className={`absolute top-1/2 right-3 size-5 -translate-y-1/2 transition ${ligada ? "rotate-180" : ""}`} />
+                  </button>
+                  {ligada ? (
+                    <div className="grid gap-2 px-3 pb-3">
+                      <input
+                        value={digitado.horas}
+                        placeholder="Horas baixadas"
+                        autoComplete="off"
+                        onChange={(event) => editar(machine, "horas", event.target.value)}
+                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
+                      />
+                      <input
+                        value={digitado.saldo}
+                        placeholder="Saldo"
+                        autoComplete="off"
+                        onChange={(event) => editar(machine, "saldo", event.target.value)}
+                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
+                      />
+                      <input
+                        value={digitado.setup}
+                        placeholder="Setup"
+                        autoComplete="off"
+                        onChange={(event) => editar(machine, "setup", event.target.value)}
+                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
+                      />
+                      <textarea
+                        value={digitado.obs}
+                        placeholder="Observações"
+                        rows={3}
+                        autoComplete="off"
+                        onChange={(event) => editar(machine, "obs", event.target.value)}
+                        className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
+                      />
+                      {conta.problemas ? <p className="text-sm text-muted">Prob.: {conta.problemas}</p> : null}
+                    </div>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+        )}
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
           <button
-            key={item}
             type="button"
-            onClick={() => setTurno(item)}
-            className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl font-display text-2xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-line bg-surface text-fg"}`}
+            disabled={gerando || !comDados.some((machine) => escolhidas.includes(machine))}
+            onClick={() => void gerar()}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ok font-display text-3xl leading-none text-ok-ink disabled:opacity-40"
           >
-            <Icone className="size-4" strokeWidth={2.2} />
-            {item}º
+            {gerando ? "Enviando…" : <><Send className="size-5" /> Enviar</>}
           </button>
-        ))}
-      </div>
-      <div className="mt-4 grid gap-2">
-        {maquinas.map((machine) => {
-          const ligada = escolhidas.includes(machine);
-          const conta = calcular(machine);
-          const digitado = camposDe(machine);
-          return (
-            <div key={machine} className="rounded-tile border border-line bg-surface p-3">
-              <button
-                type="button"
-                aria-pressed={ligada}
-                onClick={() => alternar(machine)}
-                className="flex w-full items-center gap-3 text-left"
-              >
-                <span
-                  className={
-                    ligada
-                      ? "grid size-7 place-items-center rounded-lg bg-accent text-sm font-semibold text-accent-ink"
-                      : "grid size-7 place-items-center rounded-lg bg-surface-2 text-sm font-semibold text-muted"
-                  }
-                >
-                  {ligada ? "✓" : ""}
-                </span>
-                <span className="font-display text-3xl leading-none">{machine}</span>
-                <span className="ml-auto text-right text-xs font-semibold text-muted">
-                  {conta.producao} · {conta.perdas}
-                  <br />
-                  {conta.percentual || "---"}
-                </span>
-              </button>
-              {ligada ? (
-                <div className="mt-3 grid gap-2">
-                  <input
-                    value={digitado.horas}
-                    placeholder="Horas baixadas"
-                    autoComplete="off"
-                    onChange={(event) => editar(machine, "horas", event.target.value)}
-                    className="w-full rounded-tile border border-line bg-surface-2 px-3 py-3 text-base"
-                  />
-                  <input
-                    value={digitado.saldo}
-                    placeholder="Saldo"
-                    autoComplete="off"
-                    onChange={(event) => editar(machine, "saldo", event.target.value)}
-                    className="w-full rounded-tile border border-line bg-surface-2 px-3 py-3 text-base"
-                  />
-                  <input
-                    value={digitado.setup}
-                    placeholder="Setup"
-                    autoComplete="off"
-                    onChange={(event) => editar(machine, "setup", event.target.value)}
-                    className="w-full rounded-tile border border-line bg-surface-2 px-3 py-3 text-base"
-                  />
-                  <textarea
-                    value={digitado.obs}
-                    placeholder="Observações"
-                    rows={3}
-                    autoComplete="off"
-                    onChange={(event) => editar(machine, "obs", event.target.value)}
-                    className="w-full resize-y rounded-tile border border-line bg-surface-2 px-3 py-3 text-base"
-                  />
-                  {conta.problemas ? <p className="text-sm text-muted">Prob.: {conta.problemas}</p> : null}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur">
-        <button
-          type="button"
-          disabled={gerando || escolhidas.length === 0}
-          onClick={() => void gerar()}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-accent-ink disabled:opacity-40"
-        >
-          {gerando ? "Enviando…" : <><Send className="size-4" /> Enviar texto</>}
-        </button>
+        </div>
       </div>
     </div>
   );
