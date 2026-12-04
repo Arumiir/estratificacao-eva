@@ -1601,12 +1601,20 @@ export function AcompanhamentoHoras({
                   className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
                 >
                   <option value="">—</option>
-                  {NUMEROS_MATRIZ.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                  {numeroEscolhido && !NUMEROS_MATRIZ.includes(numeroEscolhido as (typeof NUMEROS_MATRIZ)[number]) ? (
-                    <option value={numeroEscolhido}>{numeroEscolhido}</option>
-                  ) : null}
+                  {(() => {
+                    const doProduto = prog.produtoId
+                      ? (produtos.find((item) => item.id === prog.produtoId)?.caixas ?? []).map((item) => item.numero)
+                      : [];
+                    const base = doProduto.length ? doProduto : [...NUMEROS_MATRIZ];
+                    const lista = numeroEscolhido && !base.includes(numeroEscolhido) ? [...base, numeroEscolhido] : base;
+                    return [...lista].sort((a, b) => {
+                      const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
+                      const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
+                      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+                    }).map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ));
+                  })()}
                 </select>
               </label>
               <label>
