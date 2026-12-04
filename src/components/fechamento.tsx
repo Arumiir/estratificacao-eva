@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Moon, Send, Sun, Sunset } from "lucide-react";
 import { perdasPorProblema } from "@/components/painel-calculo";
-import { paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
+import { percentualPerda, textoPercentual } from "@/components/comum";
+import { pares } from "@/components/pares";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   diaDoApontamento,
@@ -10,6 +11,8 @@ import {
   maquinaBase,
   maquinasDoFiltro,
   mergeFechamentos,
+  numeroLimpo,
+  referenciaLimpa,
   TURNO_LABEL,
   turnoPeloRelogio,
   type Fechamento,
@@ -42,13 +45,29 @@ function lerCampos(state: State, turno: Turno): Record<string, Campos> {
     if (!machine) continue;
     const atual = inicial[machine] ?? vazio();
     inicial[machine] = {
-      horas: atual.horas || (info.hb > 0 ? formatHours(info.hb) : ""),
-      saldo: atual.saldo || (info.sd > 0 ? formatHours(info.sd) : ""),
+      horas: info.hb > 0 ? formatHours(info.hb) : atual.horas,
+      saldo: info.sd > 0 ? formatHours(info.sd) : atual.saldo,
       setup: atual.setup,
-      obs: atual.obs || info.obs,
+      obs: info.obs || atual.obs,
     };
   }
   return inicial;
+}
+
+function paresDaMaquina(entradas: { matrizNumero: string; matrizRel: string; station: number; side: string; outroId: string; problem: string }[]) {
+  const grupos = new Map<string, Map<string, number>>();
+  for (const entry of entradas) {
+    const numero = numeroLimpo(entry.matrizNumero);
+    const chave = numero ? `${numero}||${referenciaLimpa(entry.matrizRel)}` : `${entry.station}|${entry.side}|${entry.outroId}`;
+    const problemas = grupos.get(chave) ?? new Map<string, number>();
+    problemas.set(entry.problem, (problemas.get(entry.problem) ?? 0) + 1);
+    grupos.set(chave, problemas);
+  }
+  let total = 0;
+  for (const problemas of grupos.values()) {
+    for (const solas of problemas.values()) total += pares(solas);
+  }
+  return total;
 }
 
 function ponto(texto: string) {
@@ -74,10 +93,14 @@ export function FechamentoTurno({
   state,
   onCommit,
   onNotice,
+  horasVersao,
+  pelasHoras,
 }: {
   state: State;
   onCommit: (recipe: (current: State) => State) => void;
   onNotice: (text: string) => void;
+  horasVersao: string;
+  pelasHoras: boolean;
 }) {
   const [turno, setTurno] = useState<Turno>(() => turnoPeloRelogio());
   const data = diaOperacional(turno);
@@ -89,8 +112,31 @@ export function FechamentoTurno({
     "2": lerCampos(state, "2"),
     "3": lerCampos(state, "3"),
   }));
+  const editado = useRef<Record<string, Partial<Record<keyof Campos, boolean>>>>({});
   const campos = porTurno[turno];
   const [gerando, setGerando] = useState(false);
+
+  useEffect(() => {
+    setPorTurno((atual) => {
+      const proximo = { ...atual };
+      for (const item of ["1", "2", "3"] as const) {
+        const vivo = lerCampos(state, item);
+        const junto = { ...atual[item] };
+        for (const [machine, camposVivos] of Object.entries(vivo)) {
+          const marcado = editado.current[`${item}|${machine}`] ?? {};
+          const anterior = junto[machine] ?? vazio();
+          junto[machine] = {
+            horas: marcado.horas ? anterior.horas : camposVivos.horas,
+            saldo: marcado.saldo ? anterior.saldo : camposVivos.saldo,
+            setup: anterior.setup || camposVivos.setup,
+            obs: marcado.obs ? anterior.obs : camposVivos.obs,
+          };
+        }
+        proximo[item] = junto;
+      }
+      return proximo;
+    });
+  }, [horasVersao, state.fechamentos, state.modelos]);
 
   function camposDe(machine: MachineId) {
     return campos[machine] ?? vazio();
@@ -100,10 +146,12 @@ export function FechamentoTurno({
     const entradas = view.entries.filter(
       (entry) => entry.date === view.date && entry.turno === turno && entry.machine === machine,
     );
-    const perdas = paresDasEntradas(entradas);
-    const producao = (view.producao ?? [])
+    const perdas = paresDaMaquina(entradas);
+    const producaoManual = (view.producao ?? [])
       .filter((item) => diaDoApontamento(item) === view.date && item.turno === turno && item.machine === machine)
       .reduce((soma, item) => soma + item.pares, 0);
+    const producaoHoras = lerHorasTurno(view.date, turno)[machine]?.producao ?? 0;
+    const producao = pelasHoras ? producaoHoras : producaoManual;
     const percentual = percentualPerda(perdas, producao);
     const problemas = perdasPorProblema(entradas).slice(0, 3).map((item) => nomeCurto(item.name));
     return {
@@ -119,6 +167,7 @@ export function FechamentoTurno({
   }
 
   function editar(machine: MachineId, chave: keyof Campos, valor: string) {
+    editado.current[`${turno}|${machine}`] = { ...(editado.current[`${turno}|${machine}`] ?? {}), [chave]: true };
     setPorTurno((atual) => ({
       ...atual,
       [turno]: { ...atual[turno], [machine]: { ...(atual[turno][machine] ?? vazio()), [chave]: valor } },

@@ -237,31 +237,39 @@ export function resumoQuadro(dia: HorasDia | null): Record<string, { hb: number;
   return mapa;
 }
 
-export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: number; sd: number; obs: string }> {
+export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: number; sd: number; obs: string; producao: number }> {
   const guardado = lerHorasLocal();
   if (!guardado) return {};
-  const mapa: Record<string, { hb: number; sd: number; obs: string }> = {};
+  const mapa: Record<string, { hb: number; sd: number; obs: string; producao: number }> = {};
   for (const maquina of guardado.maquinas) {
     let hb = 0;
     let sd = 0;
+    let producao = 0;
     for (const programa of maquina.programas) {
+      const numeros = programa.numeros.map((numero) => ({
+        ...numero,
+        marcadas: numero.caixas.map((caixa) => Boolean(caixa?.destino)),
+      }));
       const conta = calcProgram(
-        {
-          ...programa,
-          numeros: programa.numeros.map((numero) => ({
-            ...numero,
-            marcadas: numero.caixas.map((caixa) => Boolean(caixa?.destino)),
-          })),
-        },
+        { ...programa, numeros },
         (caixa) => Boolean(caixa?.destino && caixa.date === date && caixa.turno === turno),
       );
       hb += conta.produzidas;
       sd += conta.saldo;
+      for (const numero of numeros) {
+        const caixas = caixasDe(numero);
+        const contaNumero = calcNumber(numero);
+        for (let i = 0; i < contaNumero.totalCaixas; i += 1) {
+          const caixa = caixas[i];
+          if (caixa?.destino !== "baixada" || caixa.date !== date || caixa.turno !== turno) continue;
+          producao += i < contaNumero.qtdCheias ? contaNumero.paresCheia : contaNumero.ultima;
+        }
+      }
     }
     const nome = idHoras(maquina.id);
     if (!nome) continue;
-    if (hb > 0 || sd > 0 || (guardado.date === date && maquina.obs.trim())) {
-      mapa[nome] = { hb, sd, obs: guardado.date === date ? maquina.obs : "" };
+    if (hb > 0 || sd > 0 || producao > 0 || (guardado.date === date && maquina.obs.trim())) {
+      mapa[nome] = { hb, sd, obs: guardado.date === date ? maquina.obs : "", producao: Math.round(producao) };
     }
   }
   return mapa;

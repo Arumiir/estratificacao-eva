@@ -210,6 +210,22 @@ function enxugar(state: State): State {
   return { ...state, entries, producao, outros, cores, fechamentos };
 }
 
+function versaoHoras(dia: HorasDia | null) {
+  if (!dia) return "0";
+  let marcas = dia.em;
+  for (const maquina of dia.maquinas) {
+    marcas += maquina.obsEm || 0;
+    for (const programa of maquina.programas ?? []) {
+      marcas += programa.em || 0;
+      for (const numero of programa.numeros ?? []) {
+        marcas += numero.em || 0;
+        for (const caixa of numero.caixas ?? []) marcas += caixa?.em || 0;
+      }
+    }
+  }
+  return `${dia.date}:${marcas}`;
+}
+
 function usePerdas() {
   const [state, setState] = useState<State | null>(null);
   const [cloud, setCloud] = useState<boolean | null>(null);
@@ -766,6 +782,34 @@ export function EstratificacaoApp() {
       window.clearInterval(id);
     };
   }, [state?.date]);
+
+  useEffect(() => {
+    if (!state || screen.kind !== "fechamento") return;
+    let vivo = true;
+    async function buscar() {
+      if (puxandoTudo.current) return;
+      puxandoTudo.current = true;
+      try {
+        const ok = await refreshRef.current();
+        if (!vivo || !ok) return;
+        const remote = await pullHoras({ data: { date: diaDasHoras() } });
+        if (!vivo || !remote.horas) return;
+        const junto = juntarHoras(horasRef.current, remote.horas);
+        if (!junto) return;
+        horasRef.current = junto;
+        salvarHorasLocal(junto);
+        setHorasDia(junto);
+      } catch {
+        /* fica com o que já está no celular */
+      } finally {
+        puxandoTudo.current = false;
+      }
+    }
+    void buscar();
+    return () => {
+      vivo = false;
+    };
+  }, [screen.kind, state?.date]);
 
   useEffect(() => {
     if (screen.kind !== "horas") return;
@@ -1851,7 +1895,13 @@ export function EstratificacaoApp() {
 
           {screen.kind === "fechamento" ? (
             <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo o fechamento…</p>}>
-              <FechamentoTurno state={state} onCommit={commit} onNotice={(text) => flash(text)} />
+              <FechamentoTurno
+                state={state}
+                onCommit={commit}
+                onNotice={(text) => flash(text)}
+                pelasHoras={pelasHoras}
+                horasVersao={versaoHoras(horasDia)}
+              />
             </Suspense>
           ) : null}
 
