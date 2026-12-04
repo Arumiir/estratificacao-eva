@@ -1738,6 +1738,7 @@ export function EstratificacaoApp() {
 
   const header = headerFor(screen);
   const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines";
+  const telaProducao = screen.kind === "producao";
   const telaProblemas = screen.kind === "problems";
 
   return (
@@ -1929,17 +1930,22 @@ export function EstratificacaoApp() {
         </div>
       ) : null}
 
-      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaProblemas ? "overflow-hidden" : "overflow-y-auto")}>
+      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaProblemas || telaProducao ? "overflow-hidden" : "overflow-y-auto")}>
         <div
           key={key}
           className={cx(
             "mx-auto w-full min-w-0",
-            telaFixa ? "flex h-full items-center justify-center px-6" : telaProblemas ? "flex h-full min-h-0 flex-col px-4 py-3" : "px-4 py-4",
+            telaFixa
+              ? "flex h-full items-center justify-center px-6"
+              : telaProducao
+                ? "flex h-full min-h-0 flex-col overflow-y-auto px-4 py-3"
+                : telaProblemas
+                  ? "flex h-full min-h-0 flex-col px-4 py-3"
+                  : "px-4 py-4",
             !telaFixa &&
               !telaProblemas &&
-              (screen.kind === "producao" || screen.kind === "matrices" || screen.kind === "outros" || screen.kind === "horas"
-                ? "pb-4"
-                : "pb-28"),
+              !telaProducao &&
+              (screen.kind === "matrices" || screen.kind === "outros" || screen.kind === "horas" ? "pb-4" : "pb-28"),
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
           )}
@@ -2579,7 +2585,7 @@ function ProducaoScreen({
   useFecharTeclado(Boolean(toque && foco && livre), fecharProducao, foco);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col">
+    <div className="m-auto w-full max-w-3xl">
       <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <div className="mx-auto w-fit">
           <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
