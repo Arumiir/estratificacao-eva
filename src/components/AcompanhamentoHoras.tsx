@@ -541,6 +541,10 @@ export function AcompanhamentoHoras({
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
   const [aviso, setAviso] = useState("");
   useFecharTeclado(Boolean(toque && focoNum), () => setFocoNum(null), focoNum);
+  useEffect(() => {
+    if (focoNum !== "nome" && focoNum !== "documento" && focoNum !== "cor") return;
+    document.querySelector("[data-foco]")?.scrollIntoView({ block: "nearest" });
+  }, [focoNum]);
 
   function digitarNumero(tecla: string) {
     if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
@@ -1397,18 +1401,14 @@ export function AcompanhamentoHoras({
 
       {modalProg && (
         <div
-          className={`fixed inset-0 z-50 grid bg-black/40 p-3 ${toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? "items-start pt-4" : "place-items-end sm:place-items-center"}`}
-          onClick={(e) => {
-            if (e.target !== e.currentTarget) return;
-            if (toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor")) {
-              setFocoNum(null);
-              return;
-            }
-            setModalProg(null);
+          className="fixed inset-0 z-50 bg-black/40"
+          onClick={() => {
+            if (toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor")) setFocoNum(null);
           }}
         >
           <form
-            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[100dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-xl"
+            onClick={(event) => event.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
@@ -1440,6 +1440,7 @@ export function AcompanhamentoHoras({
               setModalProg(null);
             }}
           >
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
             <h3 className="mb-3 text-lg font-bold">{modalProg.editId ? "Editar programa" : "Novo programa"}</h3>
             <div className="grid grid-cols-2 gap-2">
               <label>
@@ -1487,20 +1488,19 @@ export function AcompanhamentoHoras({
               </label>
             </div>
             {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
-            {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? null : (
-            <div className="mt-4 flex gap-2">
+            </div>
+            <div className="flex gap-2 px-5 py-3">
               <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl border border-line font-semibold">Cancelar</button>
               <button type="submit" className="h-12 flex-1 rounded-2xl bg-accent font-semibold text-accent-ink">Salvar</button>
             </div>
-            )}
-          </form>
-          {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? (
-            <div className="fixed inset-x-0 bottom-[4.75rem] z-[60] px-4">
-              <div className="mx-auto max-w-md">
+            {toque && (focoNum === "nome" || focoNum === "documento" || focoNum === "cor") ? (
+              <div className="px-3 pb-[4.75rem]">
                 {focoNum === "cor" ? <TecladoLetras onTecla={digitarNumero} /> : <Teclado modo="numero" onTecla={digitarNumero} />}
               </div>
-            </div>
-          ) : null}
+            ) : (
+              <div className="pb-[4.75rem] lg:pb-4" />
+            )}
+          </form>
         </div>
       )}
 
