@@ -3717,24 +3717,25 @@ function MatrixGradeScreen({
       <div className="m-auto w-full max-w-3xl">
         <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
-          {catalogo.produtos.length === 0 ? (
-            <p className="mt-5 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
-              Nenhum produto. Cadastre em Configurações.
-            </p>
-          ) : (
-            <div className="mt-5 grid gap-2">
-              {catalogo.produtos.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => escolherProduto(item.id)}
-                  className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
-                >
-                  {item.codigo}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="mx-auto mt-5 w-full max-w-md rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+            <p className="text-center font-display text-3xl leading-none text-accent">Selecione o produto:</p>
+            {catalogo.produtos.length === 0 ? (
+              <p className="mt-4 text-center text-base text-muted">Nenhum produto. Cadastre em Configurações.</p>
+            ) : (
+              <div className="mt-4 grid gap-2">
+                {catalogo.produtos.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => escolherProduto(item.id)}
+                    className="rounded-2xl border border-[#d5dee8] bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                  >
+                    {item.codigo}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
