@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { cx, Girando, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -732,6 +732,7 @@ export function EstratificacaoApp() {
   const horasDentro = useRef<(() => boolean) | null>(null);
   const [pelasHoras, setPelasHoras] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [maisAberto, setMaisAberto] = useState(false);
   const [hubAlvo, setHubAlvo] = useState<MachineId | null>(null);
   const [painelConfig, setPainelConfig] = useState<null | "lados" | "produtos">(null);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
@@ -875,6 +876,18 @@ export function EstratificacaoApp() {
     window.addEventListener("popstate", onPop);
     window.history.pushState(stampDepth(depthRef.current), "");
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      const alvo = event.target;
+      if (alvo instanceof HTMLElement && alvo.closest("input, textarea, select")) return;
+      event.preventDefault();
+      voltarTelaRef.current();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -1732,7 +1745,7 @@ export function EstratificacaoApp() {
       <header className="shrink-0 border-b border-line bg-surface">
         <div className="h-1 bg-accent" />
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 lg:max-w-none lg:px-5">
-          <div className="min-w-0 flex-1">
+          <button type="button" onClick={irParaCasa} className="min-w-0 flex-1 text-left">
             {screen.kind === "sheet" ? (
               <h1 className="flex items-center gap-1.5 font-display text-2xl leading-none tracking-wide text-accent lg:text-4xl">
                 {papel === "lider" ? "Dashboard geral" : "Lançamentos"}
@@ -1749,55 +1762,56 @@ export function EstratificacaoApp() {
                 </p>
               </>
             )}
+          </button>
+          <div
+            data-nav=""
+            className="relative hidden shrink-0 lg:block"
+            onMouseEnter={() => setMaisAberto(true)}
+            onMouseLeave={() => setMaisAberto(false)}
+          >
+            <button
+              type="button"
+              className={cx(
+                "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
+                screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "lados"
+                  ? "bg-accent text-accent-ink"
+                  : "border border-line bg-surface",
+              )}
+            >
+              Mais
+            </button>
+            {maisAberto ? (
+              <div className="absolute right-0 top-full z-50 w-56 pt-2">
+                <div className="rounded-2xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+                  {(
+                    [
+                      { kind: "fechamento" as const, nome: "Fechamento" },
+                      { kind: "horas" as const, nome: "Horas" },
+                      { kind: "config" as const, nome: "Configurações" },
+                    ]
+                  ).map((item) => {
+                    const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
+                    return (
+                      <button
+                        key={item.kind}
+                        type="button"
+                        onClick={() => {
+                          setMaisAberto(false);
+                          push({ kind: item.kind });
+                        }}
+                        className={cx(
+                          "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
+                          ativo ? "bg-accent text-accent-ink" : "text-fg",
+                        )}
+                      >
+                        {item.nome}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
-          <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
-              <button
-                type="button"
-                onClick={irParaCasa}
-                className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
-              >
-                <House className="size-4" />
-                Início
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "fechamento" })}
-                className={cx(
-                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                  screen.kind === "fechamento" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
-                )}
-              >
-                Fechamento
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "horas" })}
-                className={cx(
-                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                  screen.kind === "horas" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
-                )}
-              >
-                Horas
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "config" })}
-                className={cx(
-                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                  screen.kind === "config" || screen.kind === "lados" ? "bg-accent text-accent-ink" : "border border-line bg-surface",
-                )}
-              >
-                Configurações
-              </button>
-              <button
-                type="button"
-                onClick={back}
-                className="inline-flex items-center gap-2 rounded-tile bg-accent px-3 py-2 text-sm font-semibold text-accent-ink"
-              >
-                <ChevronLeft className="size-4" />
-                Voltar
-              </button>
-            </div>
           <div className="relative z-50 lg:hidden">
             <button
               type="button"
@@ -2223,26 +2237,19 @@ export function EstratificacaoApp() {
           <ChevronDown className="size-5 rotate-180" />
         </button>
       ) : null}
-      <nav data-nav="" className="shrink-0 border-t border-line bg-surface px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={irParaCasa}
-              className="inline-flex items-center justify-center gap-2 rounded-tile border border-line py-3 text-sm font-semibold"
-            >
-              <House className="size-5" />
-              Início
-            </button>
-            <button
-              type="button"
-              onClick={back}
-              className="inline-flex items-center justify-center gap-2 rounded-tile bg-accent py-3 text-sm font-semibold text-accent-ink"
-            >
-              <ChevronLeft className="size-5" />
-              Voltar
-            </button>
-          </div>
-        </nav>
+      {screen.kind === "papel" ? null : (
+        <div data-nav="" className="shrink-0 px-4 pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Voltar"
+            className="ml-auto flex items-center gap-1 py-2 text-sm text-muted"
+          >
+            <ChevronLeft className="size-4" />
+            Voltar
+          </button>
+        </div>
+      )}
     </div>
   );
 }
