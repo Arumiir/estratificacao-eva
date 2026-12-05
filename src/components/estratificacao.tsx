@@ -1943,12 +1943,12 @@ export function EstratificacaoApp() {
           className={cx(
             "mx-auto w-full min-w-0",
             telaFixa
-              ? "flex h-full items-center justify-center px-6"
+              ? "flex h-full items-center justify-center px-3 sm:px-6"
               : telaCentral
-                ? "flex h-full min-h-0 flex-col overflow-y-auto px-4 py-3"
+                ? "flex h-full min-h-0 flex-col overflow-y-auto px-3 py-3 sm:px-4"
                 : telaProblemas
-                  ? "flex h-full min-h-0 flex-col px-4 py-3"
-                  : "px-4 py-4",
+                  ? "flex h-full min-h-0 flex-col px-3 py-3 sm:px-4"
+                  : "px-3 py-4 sm:px-4",
             !telaFixa &&
               !telaProblemas &&
               !telaCentral &&
