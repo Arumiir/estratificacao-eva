@@ -3811,7 +3811,7 @@ function MatrixGradeScreen({
                 <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
               </div>
               <div className="mt-3 flex items-center justify-center gap-3">
-                <span className="text-sm font-semibold text-muted">Ambos</span>
+                <span className="text-sm font-semibold text-muted">Única</span>
                 <button
                   type="button"
                   role="switch"
@@ -3826,7 +3826,7 @@ function MatrixGradeScreen({
               {draft.ambos ? (
                 <div className="mx-auto mt-3 max-w-xs">
                   {lado(
-                    "Ambos",
+                    "Única",
                     draft.numero,
                     draft.referencia,
                     (numero) => patch(index, { ...draft, numero }),
