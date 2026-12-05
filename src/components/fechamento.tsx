@@ -361,10 +361,9 @@ export function FechamentoTurno({
               const digitado = editandoPopup ? rascunho : camposDe(popup);
               const linha = (titulo: string, valor: string, campo?: keyof Campos) => (
                 <div>
-                  <div className="w-fit">
-                    <p className="text-base font-semibold text-fg">{titulo}</p>
-                    <div className="mt-1 h-px w-full bg-[#b7c6d6]" />
-                  </div>
+                  <p className="whitespace-pre-wrap text-base font-semibold text-fg">
+                    {titulo}: <span className="font-semibold">{!editandoPopup || !campo ? valor.trim() || "—" : null}</span>
+                  </p>
                   {editandoPopup && campo ? (
                     campo === "obs" ? (
                       <textarea
@@ -383,9 +382,7 @@ export function FechamentoTurno({
                         className="mt-2 w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
                       />
                     )
-                  ) : (
-                    <p className="mt-2 whitespace-pre-wrap text-base font-semibold">{valor.trim() || "—"}</p>
-                  )}
+                  ) : null}
                 </div>
               );
               return (
