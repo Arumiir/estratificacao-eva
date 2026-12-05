@@ -356,64 +356,65 @@ export function FechamentoTurno({
             className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{popup}</p>
-            <div className="mt-4 grid shrink-0 grid-cols-3 gap-2 text-center">
-              <span>
-                <span className="block text-xs font-semibold text-muted">Produção</span>
-                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).producao}</span>
-              </span>
-              <span>
-                <span className="block text-xs font-semibold text-muted">Perdas</span>
-                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).perdas}</span>
-              </span>
-              <span>
-                <span className="block text-xs font-semibold text-muted">%</span>
-                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).percentual || "—"}</span>
-              </span>
-            </div>
-            <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-              {editandoPopup ? (
-                <div className="grid gap-2">
-                  <input
-                    value={rascunho.horas}
-                    placeholder="Horas baixadas"
-                    autoComplete="off"
-                    onChange={(event) => setRascunho((atual) => ({ ...atual, horas: event.target.value }))}
-                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                  />
-                  <input
-                    value={rascunho.saldo}
-                    placeholder="Saldo"
-                    autoComplete="off"
-                    onChange={(event) => setRascunho((atual) => ({ ...atual, saldo: event.target.value }))}
-                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                  />
-                  <input
-                    value={rascunho.setup}
-                    placeholder="Setup"
-                    autoComplete="off"
-                    onChange={(event) => setRascunho((atual) => ({ ...atual, setup: event.target.value }))}
-                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                  />
-                  <textarea
-                    value={rascunho.obs}
-                    placeholder="Observações"
-                    rows={3}
-                    autoComplete="off"
-                    onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
-                    className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                  />
+            {(() => {
+              const conta = calcular(popup);
+              const digitado = editandoPopup ? rascunho : camposDe(popup);
+              const linha = (titulo: string, valor: string, campo?: keyof Campos) => (
+                <div>
+                  <div className="w-fit">
+                    <p className="text-base font-semibold text-fg">{titulo}</p>
+                    <div className="mt-1 h-px w-full bg-[#b7c6d6]" />
+                  </div>
+                  {editandoPopup && campo ? (
+                    campo === "obs" ? (
+                      <textarea
+                        value={rascunho.obs}
+                        placeholder="Observações"
+                        rows={3}
+                        autoComplete="off"
+                        onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
+                        className="mt-2 w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                      />
+                    ) : (
+                      <input
+                        value={rascunho[campo]}
+                        autoComplete="off"
+                        onChange={(event) => setRascunho((atual) => ({ ...atual, [campo]: event.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                      />
+                    )
+                  ) : (
+                    <p className="mt-2 whitespace-pre-wrap text-base font-semibold">{valor.trim() || "—"}</p>
+                  )}
                 </div>
-              ) : (
-                <div className="grid gap-3 text-sm">
-                  <p><span className="text-muted">Horas</span> {camposDe(popup).horas.trim() || "—"}</p>
-                  <p><span className="text-muted">Saldo</span> {camposDe(popup).saldo.trim() || "—"}</p>
-                  <p><span className="text-muted">Setup</span> {camposDe(popup).setup.trim() || "—"}</p>
-                  <p className="whitespace-pre-wrap"><span className="text-muted">Observações</span> {camposDe(popup).obs.trim() || "—"}</p>
-                  <p><span className="text-muted">Prob.</span> {calcular(popup).problemas || "—"}</p>
-                </div>
-              )}
-            </div>
+              );
+              return (
+                <>
+                  <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{popup}</p>
+                  <div className="mt-4 grid shrink-0 grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center">
+                    <div className="px-2 py-3">
+                      <p className="text-sm font-semibold text-muted">Produção</p>
+                      <p className="mt-1 font-display text-3xl leading-none tabular-nums">{conta.producao}</p>
+                    </div>
+                    <div className="border-x border-[#d5dee8] px-2 py-3">
+                      <p className="text-sm font-semibold text-muted">Perdas</p>
+                      <p className="mt-1 font-display text-3xl leading-none tabular-nums">{conta.perdas}</p>
+                    </div>
+                    <div className="px-2 py-3">
+                      <p className="text-sm font-semibold text-muted">%</p>
+                      <p className="mt-1 font-display text-3xl leading-none tabular-nums">{conta.percentual || "—"}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid min-h-0 flex-1 gap-4 overflow-y-auto">
+                    {linha("Horas", digitado.horas, "horas")}
+                    {linha("Saldo", digitado.saldo, "saldo")}
+                    {linha("Setup", digitado.setup, "setup")}
+                    {linha("Obs.", digitado.obs, "obs")}
+                    {linha("Prob.", conta.problemas)}
+                  </div>
+                </>
+              );
+            })()}
             <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
               {editandoPopup ? (
                 <>
