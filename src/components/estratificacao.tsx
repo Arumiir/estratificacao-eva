@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { cx, Girando, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -1763,54 +1763,63 @@ export function EstratificacaoApp() {
               </>
             )}
           </button>
-          <div
-            data-nav=""
-            className="relative hidden shrink-0 lg:block"
-            onMouseEnter={() => setMaisAberto(true)}
-            onMouseLeave={() => setMaisAberto(false)}
-          >
+          <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
             <button
               type="button"
-              className={cx(
-                "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "lados"
-                  ? "bg-accent text-accent-ink"
-                  : "border border-line bg-surface",
-              )}
+              onClick={irParaCasa}
+              className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
             >
-              Mais
+              <House className="size-4" />
+              Início
             </button>
-            {maisAberto ? (
-              <div className="absolute right-0 top-full z-50 w-56 pt-2">
-                <div className="rounded-2xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
-                  {(
-                    [
-                      { kind: "fechamento" as const, nome: "Fechamento" },
-                      { kind: "horas" as const, nome: "Horas" },
-                      { kind: "config" as const, nome: "Configurações" },
-                    ]
-                  ).map((item) => {
-                    const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
-                    return (
-                      <button
-                        key={item.kind}
-                        type="button"
-                        onClick={() => {
-                          setMaisAberto(false);
-                          push({ kind: item.kind });
-                        }}
-                        className={cx(
-                          "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
-                          ativo ? "bg-accent text-accent-ink" : "text-fg",
-                        )}
-                      >
-                        {item.nome}
-                      </button>
-                    );
-                  })}
+            <div
+              className="relative"
+              onMouseEnter={() => setMaisAberto(true)}
+              onMouseLeave={() => setMaisAberto(false)}
+            >
+              <button
+                type="button"
+                className={cx(
+                  "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
+                  screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "lados"
+                    ? "bg-accent text-accent-ink"
+                    : "border border-line bg-surface",
+                )}
+              >
+                Mais
+              </button>
+              {maisAberto ? (
+                <div className="absolute right-0 top-full z-50 w-56 pt-2">
+                  <div className="rounded-2xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+                    {(
+                      [
+                        { kind: "fechamento" as const, nome: "Fechamento" },
+                        { kind: "horas" as const, nome: "Horas" },
+                        { kind: "config" as const, nome: "Configurações" },
+                      ]
+                    ).map((item) => {
+                      const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
+                      return (
+                        <button
+                          key={item.kind}
+                          type="button"
+                          onClick={() => {
+                            setMaisAberto(false);
+                            push({ kind: item.kind });
+                          }}
+                          className={cx(
+                            "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
+                            ativo ? "bg-accent text-accent-ink" : "text-fg",
+                          )}
+                        >
+                          {item.nome}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
           <div className="relative z-50 lg:hidden">
             <button
@@ -2238,15 +2247,14 @@ export function EstratificacaoApp() {
         </button>
       ) : null}
       {screen.kind === "papel" ? null : (
-        <div data-nav="" className="shrink-0 px-4 pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div data-nav="" className="flex shrink-0 justify-end border-t border-line bg-surface px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
           <button
             type="button"
             onClick={back}
             aria-label="Voltar"
-            className="ml-auto flex items-center gap-1 py-2 text-sm text-muted"
+            className="inline-flex size-9 items-center justify-center rounded-tile border border-line bg-surface"
           >
-            <ChevronLeft className="size-4" />
-            Voltar
+            <ChevronLeft className="size-5" />
           </button>
         </div>
       )}
