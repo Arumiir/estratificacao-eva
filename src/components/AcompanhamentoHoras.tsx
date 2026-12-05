@@ -1378,11 +1378,16 @@ export function AcompanhamentoHoras({
       )}
 
       {apagar && prog && maq ? (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setApagar(null)}>
-          <div className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl">
-            <p className="text-base font-semibold">{apagar.tipo === "programa" ? "Apagar este programa?" : "Remover este número?"}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl bg-no text-sm font-semibold text-no-ink">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setApagar(null)}>
+          <div
+            className="w-full max-w-md rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-center font-display text-4xl leading-none text-accent">
+              {apagar.tipo === "programa" ? "Apagar programa" : "Remover número"}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl bg-[#e8eef4] font-semibold text-fg">
                 Cancelar
               </button>
               <button
@@ -1403,9 +1408,9 @@ export function AcompanhamentoHoras({
                   }));
                   setApagar(null);
                 }}
-                className="h-12 rounded-2xl bg-red-600 text-sm font-semibold text-white"
+                className="h-12 rounded-2xl bg-no font-semibold text-no-ink"
               >
-                {apagar.tipo === "programa" ? "Apagar" : "Remover"}
+                Remover
               </button>
             </div>
           </div>
