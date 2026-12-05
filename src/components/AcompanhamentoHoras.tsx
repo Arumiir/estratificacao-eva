@@ -846,7 +846,7 @@ export function AcompanhamentoHoras({
   }
 
   return (
-    <div className={screen === "home" || screen === "maq" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
+    <div className={screen === "home" || screen === "maq" || screen === "prog" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
@@ -1203,70 +1203,73 @@ export function AcompanhamentoHoras({
       )}
 
       {screen === "prog" && prog && maq && (
-        <div>
-          <div>
-            <h2 className="font-display text-4xl leading-none">{tituloPrograma(prog)}</h2>
-            <p className="mt-1 text-sm text-muted">Documento: {prog.documento || "—"}{prog.cor ? ` · ${prog.cor}` : ""}{produtos.find((item) => item.id === prog.produtoId)?.codigo ? ` · ${produtos.find((item) => item.id === prog.produtoId)?.codigo}` : ""}{prog.saldoAntes ? " · Saldo anterior" : ""}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <div className="flex shrink-0 items-start gap-2">
+            <div className="w-[5.75rem] shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="mx-auto w-fit max-w-full">
+                <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">
+                  {nomeLimpo(prog.nome) || "Programa"} · {prog.documento || "—"}
+                </h2>
+                <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+              </div>
+              <p className="mt-2 text-center font-display text-2xl leading-none">{prog.cor || "—"}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
-                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-ink"
-              >
-                <Plus className="size-5" strokeWidth={2.4} />
-                Número
-              </button>
-              <button
-                type="button"
+                aria-label="Editar programa"
                 onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setSaldoCampo(Boolean(prog.saldoAntes)); setModalProg({ editId: prog.id }); }}
-                className="inline-flex h-12 items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold"
+                className="grid size-11 place-items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
               >
-                <Pencil className="size-4" />
-                Editar
+                <Pencil className="size-5" />
               </button>
               <button
                 type="button"
+                aria-label="Apagar programa"
                 onClick={() => setApagar({ tipo: "programa" })}
-                className="inline-flex h-12 items-center gap-2 rounded-2xl border border-red-200 bg-surface px-4 text-sm font-semibold text-red-600"
+                className="grid size-11 place-items-center rounded-2xl border border-red-200 bg-[#f2f2f2] text-red-600"
               >
-                <Trash2 className="size-4" />
-                Apagar
+                <Trash2 className="size-5" />
               </button>
             </div>
           </div>
           {(() => {
             const c = calcProgram(prog);
             return (
-              <div className="mt-4 mb-4 flex flex-wrap gap-2">
-                {prog.saldoAntes ? (
-                  <div className="min-w-[7.5rem] flex-[1.4] rounded-2xl bg-amber-50 p-3">
-                    <p className="text-sm font-semibold text-amber-800">Saldo</p>
-                    <p className="font-display text-2xl leading-none tabular-nums text-amber-800">{formatHours(c.saldo)}</p>
-                  </div>
-                ) : null}
-                {!prog.saldoAntes || c.produzidas > 0 ? (
-                  <div className="min-w-[7.5rem] flex-1 rounded-2xl bg-emerald-50 p-3">
-                    <p className="text-sm font-semibold text-emerald-800">HB</p>
-                    <p className="font-display text-2xl leading-none tabular-nums text-emerald-800">{formatHours(c.produzidas)}</p>
-                  </div>
-                ) : null}
-                {!prog.saldoAntes && c.saldo > 0 ? (
-                  <div className="min-w-[7.5rem] flex-1 rounded-2xl bg-amber-50 p-3">
-                    <p className="text-sm font-semibold text-amber-800">SD</p>
-                    <p className="font-display text-2xl leading-none tabular-nums text-amber-800">{formatHours(c.saldo)}</p>
-                  </div>
-                ) : null}
-                {c.atrasado ? (
-                <div className="min-w-[7.5rem] flex-1 rounded-2xl bg-surface-2 p-3">
-                  <p className="text-sm font-semibold text-muted">Nº atrasado</p>
-                  <p className="break-words font-display text-2xl leading-none tabular-nums">{c.atrasado.numero}</p>
-                  <p className="mt-1 whitespace-nowrap text-sm tabular-nums text-muted">{formatHours(c.atrasado.restante)}</p>
+              <div className={`mt-4 grid shrink-0 gap-2 ${c.saldo > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
+                <div className="rounded-2xl bg-emerald-50 px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                  <p className="text-[11px] font-semibold leading-tight text-emerald-800 sm:text-sm">Horas baixadas</p>
+                  <p className="mt-1 font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(c.produzidas)}</p>
                 </div>
+                <div className="rounded-2xl bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                  <p className="text-[11px] font-semibold leading-tight text-muted sm:text-sm">Segura</p>
+                  <p className="mt-1 text-sm font-semibold leading-tight tabular-nums">
+                    {c.atrasado ? `Nº${c.atrasado.numero} (${formatHours(c.atrasado.restante)})` : "—"}
+                  </p>
+                </div>
+                {c.saldo > 0 ? (
+                  <div className="rounded-2xl bg-amber-50 px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                    <p className="text-[11px] font-semibold leading-tight text-amber-800 sm:text-sm">Saldo</p>
+                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-amber-800 sm:text-3xl">{formatHours(c.saldo)}</p>
+                  </div>
                 ) : null}
               </div>
             );
           })()}
-          <div className="space-y-3">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+            <div className="flex shrink-0 justify-end">
+              <button
+                type="button"
+                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
+                className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
+              >
+                <Plus className="size-5" strokeWidth={2.4} />
+                Número
+              </button>
+            </div>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+          <div className="grid gap-2">
             {ordenarNumeros(prog.numeros || []).map((n) => {
               const cn = calcNumber(n);
               const open = openNums.has(n.id);
@@ -1358,6 +1361,8 @@ export function AcompanhamentoHoras({
                 </div>
               );
             })}
+          </div>
+          </div>
           </div>
         </div>
       )}
