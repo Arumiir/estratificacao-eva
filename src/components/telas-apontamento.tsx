@@ -813,6 +813,7 @@ export function ProblemsScreen({
   const [aviso, setAviso] = useState(false);
   const [abertos, setAbertos] = useState<string[]>([]);
   const [digitando, setDigitando] = useState(false);
+  const substituir = useRef(new Set<string>());
   const sujo = PROBLEMS.some((problem) => Number(campos[problem.id]?.texto ?? 0) !== (counts.get(problem.id) ?? 0));
 
   useEffect(() => {
@@ -882,11 +883,14 @@ export function ProblemsScreen({
                           <p className="w-full text-xs font-semibold leading-snug break-normal sm:text-sm">{nomeQuebravel(problem.name)}</p>
                           <input
                             inputMode="numeric"
-                            value={campo.texto}
+                            value={campo.texto === "0" ? "" : campo.texto}
+                            placeholder="0"
                             aria-label={problem.name}
                             disabled={offDay}
                             onFocus={(event) => {
                               setDigitando(true);
+                              substituir.current.add(problem.id);
+                              event.currentTarget.select();
                               const caixa = event.currentTarget.closest("[data-perda]");
                               const lista = event.currentTarget.closest("[data-lista]");
                               if (!(caixa instanceof HTMLElement) || !(lista instanceof HTMLElement)) return;
@@ -896,17 +900,25 @@ export function ProblemsScreen({
                               }, 120);
                             }}
                             onBlur={() => {
+                              substituir.current.delete(problem.id);
                               window.setTimeout(() => {
                                 const ativo = document.activeElement;
                                 if (!(ativo instanceof HTMLElement) || !ativo.closest("[data-lista]")) setDigitando(false);
                               }, 80);
                             }}
                             onChange={(event) => {
-                              const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
+                              const bruto = event.target.value.replace(/\D/g, "").slice(0, 4);
+                              const troca = substituir.current.delete(problem.id);
+                              const antes = campo.texto;
+                              let digitos = bruto;
+                              if (troca && antes !== "0") {
+                                if (bruto.startsWith(antes)) digitos = bruto.slice(antes.length);
+                                else if (bruto.endsWith(antes)) digitos = bruto.slice(0, bruto.length - antes.length);
+                              }
                               const n = Number(digitos) || 0;
-                              setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
+                              setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos: String(n) } }));
                             }}
-                            className="h-10 w-16 shrink-0 rounded-xl border border-rule bg-miolo text-center font-display text-2xl leading-none tabular-nums"
+                            className="h-10 w-16 shrink-0 rounded-xl border border-rule bg-miolo text-center font-display text-2xl leading-none tabular-nums placeholder:text-fg/25"
                           />
                         </div>
                       );
