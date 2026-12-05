@@ -115,6 +115,7 @@ export function FechamentoTurno({
   const campos = porTurno[turno];
   const [gerando, setGerando] = useState(false);
   const [popup, setPopup] = useState<MachineId | null>(null);
+  const [editandoPopup, setEditandoPopup] = useState(false);
   const [rascunho, setRascunho] = useState<Campos>(vazio);
   useFecharTeclado(popup !== null, () => setPopup(null));
 
@@ -166,22 +167,19 @@ export function FechamentoTurno({
 
   function abrir(machine: MachineId) {
     setRascunho(camposDe(machine));
+    setEditandoPopup(false);
     setPopup(machine);
   }
 
-  function confirmar() {
+  function alternar(machine: MachineId) {
+    setEscolhidas((atual) => (atual.includes(machine) ? atual.filter((item) => item !== machine) : [...atual, machine]));
+  }
+
+  function salvarEdicao() {
     if (!popup) return;
     const machine = popup;
     (["horas", "saldo", "setup", "obs"] as const).forEach((chave) => editar(machine, chave, rascunho[chave]));
-    setEscolhidas((atual) => (atual.includes(machine) ? atual : [...atual, machine]));
-    setPopup(null);
-  }
-
-  function tirar() {
-    if (!popup) return;
-    const machine = popup;
-    setEscolhidas((atual) => atual.filter((item) => item !== machine));
-    setPopup(null);
+    setEditandoPopup(false);
   }
 
   function editar(machine: MachineId, chave: keyof Campos, valor: string) {
@@ -294,20 +292,25 @@ export function FechamentoTurno({
               const digitado = camposDe(machine);
               const fato = (rotulo: string, valor: string) => (
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-muted">{rotulo}</span>
-                  <span className="mt-0.5 block text-sm font-semibold leading-tight">{valor || "—"}</span>
+                  <span className="block text-[11px] font-semibold text-muted">{rotulo}</span>
+                  <span className="mt-0.5 block truncate text-sm font-semibold leading-tight">{valor || "—"}</span>
                 </span>
               );
               return (
-                <button
+                <div
                   key={machine}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => abrir(machine)}
-                  className={`rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-[#d5dee8] bg-[#f2f2f2]"}`}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    abrir(machine);
+                  }}
+                  className={`relative h-36 rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-[#d5dee8] bg-[#f2f2f2]"}`}
                 >
-                  <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center justify-between gap-2 pr-10">
                     <span className="font-display text-3xl leading-none">{machine}</span>
-                    {ligada ? <span className="text-sm font-semibold text-accent">Selecionada</span> : null}
                   </span>
                   <span className="mt-3 grid grid-cols-3 gap-2">
                     {fato("Produção", String(conta.producao))}
@@ -316,7 +319,19 @@ export function FechamentoTurno({
                     {fato("Horas", digitado.horas.trim())}
                     {fato("Saldo", digitado.saldo.trim())}
                   </span>
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={ligada}
+                    aria-label={ligada ? `Tirar ${machine}` : `Selecionar ${machine}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      alternar(machine);
+                    }}
+                    className={`absolute top-3 right-3 grid size-7 place-items-center rounded-lg text-sm font-semibold ${ligada ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-surface text-transparent"}`}
+                  >
+                    ✓
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -355,52 +370,78 @@ export function FechamentoTurno({
               </span>
             </div>
             <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-              <div className="grid gap-2">
-                <input
-                  value={rascunho.horas}
-                  placeholder="Horas baixadas"
-                  autoComplete="off"
-                  onChange={(event) => setRascunho((atual) => ({ ...atual, horas: event.target.value }))}
-                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                />
-                <input
-                  value={rascunho.saldo}
-                  placeholder="Saldo"
-                  autoComplete="off"
-                  onChange={(event) => setRascunho((atual) => ({ ...atual, saldo: event.target.value }))}
-                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                />
-                <input
-                  value={rascunho.setup}
-                  placeholder="Setup"
-                  autoComplete="off"
-                  onChange={(event) => setRascunho((atual) => ({ ...atual, setup: event.target.value }))}
-                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                />
-                <textarea
-                  value={rascunho.obs}
-                  placeholder="Observações"
-                  rows={3}
-                  autoComplete="off"
-                  onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
-                  className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
-                />
-                {calcular(popup).problemas ? <p className="text-sm text-muted">Prob.: {calcular(popup).problemas}</p> : null}
-              </div>
+              {editandoPopup ? (
+                <div className="grid gap-2">
+                  <input
+                    value={rascunho.horas}
+                    placeholder="Horas baixadas"
+                    autoComplete="off"
+                    onChange={(event) => setRascunho((atual) => ({ ...atual, horas: event.target.value }))}
+                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                  />
+                  <input
+                    value={rascunho.saldo}
+                    placeholder="Saldo"
+                    autoComplete="off"
+                    onChange={(event) => setRascunho((atual) => ({ ...atual, saldo: event.target.value }))}
+                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                  />
+                  <input
+                    value={rascunho.setup}
+                    placeholder="Setup"
+                    autoComplete="off"
+                    onChange={(event) => setRascunho((atual) => ({ ...atual, setup: event.target.value }))}
+                    className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                  />
+                  <textarea
+                    value={rascunho.obs}
+                    placeholder="Observações"
+                    rows={3}
+                    autoComplete="off"
+                    onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
+                    className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                  />
+                </div>
+              ) : (
+                <div className="grid gap-3 text-sm">
+                  <p><span className="text-muted">Horas</span> {camposDe(popup).horas.trim() || "—"}</p>
+                  <p><span className="text-muted">Saldo</span> {camposDe(popup).saldo.trim() || "—"}</p>
+                  <p><span className="text-muted">Setup</span> {camposDe(popup).setup.trim() || "—"}</p>
+                  <p className="whitespace-pre-wrap"><span className="text-muted">Observações</span> {camposDe(popup).obs.trim() || "—"}</p>
+                  <p><span className="text-muted">Prob.</span> {calcular(popup).problemas || "—"}</p>
+                </div>
+              )}
             </div>
             <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
-              <button type="button" onClick={() => setPopup(null)} className="rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink">
-                Cancelar
-              </button>
-              <button type="button" onClick={confirmar} className="rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink">
-                Confirmar
-              </button>
+              {editandoPopup ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRascunho(camposDe(popup));
+                      setEditandoPopup(false);
+                    }}
+                    className="rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink"
+                  >
+                    Cancelar
+                  </button>
+                  <button type="button" onClick={salvarEdicao} className="rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink">
+                    Salvar
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRascunho(camposDe(popup));
+                    setEditandoPopup(true);
+                  }}
+                  className="col-span-2 rounded-2xl bg-accent py-3 text-sm font-semibold text-accent-ink"
+                >
+                  Editar
+                </button>
+              )}
             </div>
-            {escolhidas.includes(popup) ? (
-              <button type="button" onClick={tirar} className="mt-2 text-sm font-semibold text-muted">
-                Tirar da seleção
-              </button>
-            ) : null}
           </div>
         </div>
       ) : null}
