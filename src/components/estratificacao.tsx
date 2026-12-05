@@ -2054,7 +2054,7 @@ export function EstratificacaoApp() {
                           <div className="mt-3 grid grid-cols-3 gap-2">
                             {opcoes.map((id) => {
                               const ligado = state.modelos.includes(id);
-                              const nome = id === machine ? "Normal" : id.endsWith("A") ? "A" : "B";
+                              const nome = id === machine ? "Base" : id.endsWith("A") ? "A" : "B";
                               return (
                                 <button
                                   key={id}
@@ -2063,7 +2063,7 @@ export function EstratificacaoApp() {
                                   aria-label={`${ligado ? "Desligar" : "Ligar"} ${id}`}
                                   onClick={() => alternarLado(id)}
                                   className={cx(
-                                    "h-11 rounded-xl text-sm font-semibold",
+                                    "h-11 whitespace-nowrap rounded-xl text-sm font-semibold",
                                     ligado ? "bg-accent text-accent-ink" : "bg-surface text-muted",
                                   )}
                                 >
@@ -2118,7 +2118,7 @@ export function EstratificacaoApp() {
                       <div className="flex gap-1">
                         {opcoes.map((id) => {
                           const ligado = state.modelos.includes(id);
-                          const nome = id === machine ? "Normal" : id.endsWith("A") ? "A" : "B";
+                          const nome = id === machine ? "Base" : id.endsWith("A") ? "A" : "B";
                           return (
                             <button
                               key={id}
