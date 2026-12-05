@@ -1312,15 +1312,15 @@ export function AcompanhamentoHoras({
                           type="button"
                           aria-label="Editar número"
                           onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                          className="grid size-11 place-items-center rounded-xl border border-[#d5dee8] bg-surface text-accent"
+                          className="grid size-7 place-items-center rounded-lg border border-[#d5dee8] bg-surface text-accent"
                         >
-                          <Pencil className="size-5" />
+                          <Pencil className="size-3.5" />
                         </button>
                         <button
                           type="button"
                           aria-label="Remover número"
                           onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-8 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
+                          className="grid size-7 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -1343,9 +1343,9 @@ export function AcompanhamentoHoras({
                               ),
                             }));
                           }}
-                          className={`relative ml-auto h-11 w-[4.5rem] shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                          className={`relative ml-auto h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
                         >
-                          <span className={`absolute top-1 size-9 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-8" : "left-1"}`} />
+                          <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
                         </button>
                       </div>
                       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.6rem,1fr))] gap-2">
