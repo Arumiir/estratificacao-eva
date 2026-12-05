@@ -3019,7 +3019,7 @@ function CorrigirProducao({
                       const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
                       setValores((atual) => ({ ...atual, [numero]: limpo }));
                     }}
-                    className="mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums outline-none"
+                    className="mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums"
                   />
                 </label>
               ))}
@@ -3191,7 +3191,7 @@ function EditarPerdas({
                         const n = Number(digitos) || 0;
                         setCampos((lista) => ({ ...lista, [grupo.ids[0]]: { texto: String(n), modo: "total", ancora: n, digitos } }));
                       }}
-                      className="h-12 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] text-center font-display text-2xl leading-none tabular-nums outline-none"
+                      className="h-12 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] text-center font-display text-2xl leading-none tabular-nums"
                     />
                   </div>
                 );

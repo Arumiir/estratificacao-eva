@@ -2639,8 +2639,8 @@ function ProducaoScreen({
                     setValores((atual) => ({ ...atual, [item.id]: limpo }));
                   }}
                   className={cx(
-                    "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums outline-none",
-                    livre ? "focus:border-accent" : "text-muted",
+                    "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
+                    livre ? "" : "text-muted",
                   )}
                 />
               </label>
@@ -3563,7 +3563,7 @@ function ProblemsScreen({
                               const n = Number(digitos) || 0;
                               setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
                             }}
-                            className="h-10 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-center font-display text-2xl leading-none tabular-nums outline-none focus:border-accent"
+                            className="h-10 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-center font-display text-2xl leading-none tabular-nums"
                           />
                         </div>
                       );
