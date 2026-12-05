@@ -1282,79 +1282,81 @@ export function AcompanhamentoHoras({
                       if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
                       return next;
                     })}
-                    className="flex w-full items-center gap-3 p-4 text-left"
+                    className="grid w-full grid-cols-3 items-center gap-2 px-4 py-4 text-left"
                   >
-                    <span className="flex-1">
-                      <span className="font-semibold">Nº {n.numero}</span>
-                      <span className="block text-xs text-muted">
-                        Padrão {n.padrao}{moldesDe(n) > 1 ? ` · ${moldesDe(n)} moldes` : ""} · {cn.qtdCheias} cheias{cn.ultima > 0 ? ` + ${Math.round(cn.ultima)}p` : ""} · {n.totalPares}p
-                      </span>
+                    <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(cn.restante)}</span>
+                    <span className="text-center font-display text-3xl leading-none">Nº {n.numero}</span>
+                    <span className="flex items-center justify-end gap-2">
+                      <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(cn.restante)}</span>
+                      <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
-                    <span className="flex shrink-0 flex-col items-center gap-1">
-                      <span className={`text-[10px] font-semibold ${n.modoSaldo ? "text-amber-700" : "text-muted"}`}>{n.modoSaldo ? "Saldo" : "Hora"}</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={Boolean(n.modoSaldo)}
-                        aria-label={n.modoSaldo ? "Próximas caixas vão para o saldo" : "Próximas caixas vão para horas baixadas"}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setPergunta(null);
-                          updateMaq(maq.id, (m) => ({
-                            ...m,
-                            programas: m.programas.map((p) =>
-                              p.id === prog.id
-                                ? {
-                                    ...p,
-                                    numeros: p.numeros.map((item) => (item.id === n.id ? { ...item, modoSaldo: !item.modoSaldo } : item)),
-                                  }
-                                : p
-                            ),
-                          }));
-                        }}
-                        className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-line"}`}
-                      >
-                        <span className={`absolute top-1 size-5 rounded-full bg-white ${n.modoSaldo ? "left-6" : "left-1"}`} />
-                      </button>
-                    </span>
-                    <span className="font-bold tabular-nums text-accent">{formatHours(cn.restante)}</span>
-                    <ChevronDown className={`size-4 text-muted transition ${open ? "rotate-180" : ""}`} />
                   </button>
-                  <div className="mx-4 flex h-1 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full bg-emerald-500" style={{ width: `${cn.totalHoras > 0 ? Math.min(100, (cn.horasBaixadas / cn.totalHoras) * 100) : 0}%` }} />
-                    <div className="h-full bg-amber-500" style={{ width: `${cn.totalHoras > 0 ? Math.min(100, (cn.horasSaldo / cn.totalHoras) * 100) : 0}%` }} />
-                  </div>
                   {open && (
-                    <div className="p-4">
-                      <div className="grid grid-cols-[repeat(auto-fill,minmax(3.4rem,1fr))] gap-2">
-                        {Array.from({ length: cn.totalCaixas }, (_, i) => {
-                          if (caixaDeOutroTurno(n, i, turnoAtivo, dia, permanente)) return null;
-                          const p = i < cn.qtdCheias ? cn.paresCheia : cn.ultima;
-                          const destino = destinoCaixa(n, i);
-                          return (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => clicarCaixa(n, i)}
-                              className={`flex flex-col items-center justify-center rounded-xl border-2 py-2 text-sm font-bold ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface-2"}`}
-                            >
-                              {i + 1}
-                              <span className="text-[10px] font-semibold opacity-70">{Math.round(p)}p</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-3 flex gap-2">
-                        <button type="button" onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-line px-4 text-sm font-semibold">
-                          <Pencil className="size-3.5" /> Editar
+                    <div className="px-4 pb-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(n.modoSaldo)}
+                          aria-label={n.modoSaldo ? "Próximas caixas vão para o saldo" : "Próximas caixas vão para horas baixadas"}
+                          onClick={() => {
+                            setPergunta(null);
+                            updateMaq(maq.id, (m) => ({
+                              ...m,
+                              programas: m.programas.map((p) =>
+                                p.id === prog.id
+                                  ? {
+                                      ...p,
+                                      numeros: p.numeros.map((item) => (item.id === n.id ? { ...item, modoSaldo: !item.modoSaldo } : item)),
+                                    }
+                                  : p
+                              ),
+                            }));
+                          }}
+                          className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                        >
+                          <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
                         </button>
                         <button
                           type="button"
-                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="inline-flex h-11 items-center gap-2 rounded-2xl border border-red-200 px-4 text-sm font-semibold text-red-600"
+                          aria-label="Editar número"
+                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                          className="grid size-11 place-items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
                         >
-                          <Trash2 className="size-3.5" /> Remover
+                          <Pencil className="size-5" />
                         </button>
+                        <button
+                          type="button"
+                          aria-label="Remover número"
+                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
+                          className="grid size-11 place-items-center rounded-2xl border border-red-200 bg-[#f2f2f2] text-red-600"
+                        >
+                          <Trash2 className="size-5" />
+                        </button>
+                      </div>
+                      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+                        {(() => {
+                          let saldo = 0;
+                          let horas = 0;
+                          return Array.from({ length: cn.totalCaixas }, (_, i) => {
+                            if (caixaDeOutroTurno(n, i, turnoAtivo, dia, permanente)) return null;
+                            const pares = i < cn.qtdCheias ? cn.paresCheia : cn.ultima;
+                            const destino = destinoCaixa(n, i);
+                            const ordem = destino === "saldo" ? ++saldo : ++horas;
+                            return (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => clicarCaixa(n, i)}
+                                className={`rounded-xl border-2 px-2 py-2 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface-2 text-fg"}`}
+                              >
+                                <span className="block font-display text-2xl leading-none">{ordem}</span>
+                                <span className="mx-auto mt-1 block h-px w-8 bg-[#b7c6d6]" />
+                                <span className="mt-1 block text-sm font-semibold tabular-nums">{Math.round(pares)}</span>
+                              </button>
+                            );
+                          });
+                        })()}
                       </div>
                     </div>
                   )}
