@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Moon, Send, Sun, Sunset } from "lucide-react";
+import { Moon, Send, Sun, Sunset } from "lucide-react";
 import { perdasPorProblema } from "@/components/painel-calculo";
 import { percentualPerda, textoPercentual } from "@/components/comum";
 import { pares } from "@/components/pares";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
+import { useFecharTeclado } from "@/components/teclado";
 import {
   diaDoApontamento,
   diaOperacional,
@@ -113,6 +114,9 @@ export function FechamentoTurno({
   const editado = useRef<Record<string, Partial<Record<keyof Campos, boolean>>>>({});
   const campos = porTurno[turno];
   const [gerando, setGerando] = useState(false);
+  const [popup, setPopup] = useState<MachineId | null>(null);
+  const [rascunho, setRascunho] = useState<Campos>(vazio);
+  useFecharTeclado(popup !== null, () => setPopup(null));
 
   useEffect(() => {
     setPorTurno((atual) => {
@@ -160,8 +164,24 @@ export function FechamentoTurno({
     };
   }
 
-  function alternar(machine: MachineId) {
-    setEscolhidas((atual) => (atual.includes(machine) ? atual.filter((item) => item !== machine) : [...atual, machine]));
+  function abrir(machine: MachineId) {
+    setRascunho(camposDe(machine));
+    setPopup(machine);
+  }
+
+  function confirmar() {
+    if (!popup) return;
+    const machine = popup;
+    (["horas", "saldo", "setup", "obs"] as const).forEach((chave) => editar(machine, chave, rascunho[chave]));
+    setEscolhidas((atual) => (atual.includes(machine) ? atual : [...atual, machine]));
+    setPopup(null);
+  }
+
+  function tirar() {
+    if (!popup) return;
+    const machine = popup;
+    setEscolhidas((atual) => atual.filter((item) => item !== machine));
+    setPopup(null);
   }
 
   function editar(machine: MachineId, chave: keyof Campos, valor: string) {
@@ -272,52 +292,31 @@ export function FechamentoTurno({
               const ligada = escolhidas.includes(machine);
               const conta = calcular(machine);
               const digitado = camposDe(machine);
+              const fato = (rotulo: string, valor: string) => (
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-muted">{rotulo}</span>
+                  <span className="mt-0.5 block text-sm font-semibold leading-tight">{valor || "—"}</span>
+                </span>
+              );
               return (
-                <section key={machine} className="overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2]">
-                  <button type="button" aria-expanded={ligada} onClick={() => alternar(machine)} className="relative flex w-full items-center px-3 py-3 text-left">
+                <button
+                  key={machine}
+                  type="button"
+                  onClick={() => abrir(machine)}
+                  className={`rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-[#d5dee8] bg-[#f2f2f2]"}`}
+                >
+                  <span className="flex items-center justify-between gap-2">
                     <span className="font-display text-3xl leading-none">{machine}</span>
-                    <span className="mr-8 ml-auto text-right text-xs font-semibold text-muted">
-                      {conta.producao} · {conta.perdas}
-                      <br />
-                      {conta.percentual || "---"}
-                    </span>
-                    <ChevronDown className={`absolute top-1/2 right-3 size-5 -translate-y-1/2 transition ${ligada ? "rotate-180" : ""}`} />
-                  </button>
-                  {ligada ? (
-                    <div className="grid gap-2 px-3 pb-3">
-                      <input
-                        value={digitado.horas}
-                        placeholder="Horas baixadas"
-                        autoComplete="off"
-                        onChange={(event) => editar(machine, "horas", event.target.value)}
-                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
-                      />
-                      <input
-                        value={digitado.saldo}
-                        placeholder="Saldo"
-                        autoComplete="off"
-                        onChange={(event) => editar(machine, "saldo", event.target.value)}
-                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
-                      />
-                      <input
-                        value={digitado.setup}
-                        placeholder="Setup"
-                        autoComplete="off"
-                        onChange={(event) => editar(machine, "setup", event.target.value)}
-                        className="w-full rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
-                      />
-                      <textarea
-                        value={digitado.obs}
-                        placeholder="Observações"
-                        rows={3}
-                        autoComplete="off"
-                        onChange={(event) => editar(machine, "obs", event.target.value)}
-                        className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-surface px-3 py-3 text-base"
-                      />
-                      {conta.problemas ? <p className="text-sm text-muted">Prob.: {conta.problemas}</p> : null}
-                    </div>
-                  ) : null}
-                </section>
+                    {ligada ? <span className="text-sm font-semibold text-accent">Selecionada</span> : null}
+                  </span>
+                  <span className="mt-3 grid grid-cols-3 gap-2">
+                    {fato("Produção", String(conta.producao))}
+                    {fato("Perdas", String(conta.perdas))}
+                    {fato("%", conta.percentual)}
+                    {fato("Horas", digitado.horas.trim())}
+                    {fato("Saldo", digitado.saldo.trim())}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -333,6 +332,78 @@ export function FechamentoTurno({
           </button>
         </div>
       </div>
+      {popup ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setPopup(null)}>
+          <div
+            data-teclado=""
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{popup}</p>
+            <div className="mt-4 grid shrink-0 grid-cols-3 gap-2 text-center">
+              <span>
+                <span className="block text-xs font-semibold text-muted">Produção</span>
+                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).producao}</span>
+              </span>
+              <span>
+                <span className="block text-xs font-semibold text-muted">Perdas</span>
+                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).perdas}</span>
+              </span>
+              <span>
+                <span className="block text-xs font-semibold text-muted">%</span>
+                <span className="mt-0.5 block text-sm font-semibold">{calcular(popup).percentual || "—"}</span>
+              </span>
+            </div>
+            <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+              <div className="grid gap-2">
+                <input
+                  value={rascunho.horas}
+                  placeholder="Horas baixadas"
+                  autoComplete="off"
+                  onChange={(event) => setRascunho((atual) => ({ ...atual, horas: event.target.value }))}
+                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                />
+                <input
+                  value={rascunho.saldo}
+                  placeholder="Saldo"
+                  autoComplete="off"
+                  onChange={(event) => setRascunho((atual) => ({ ...atual, saldo: event.target.value }))}
+                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                />
+                <input
+                  value={rascunho.setup}
+                  placeholder="Setup"
+                  autoComplete="off"
+                  onChange={(event) => setRascunho((atual) => ({ ...atual, setup: event.target.value }))}
+                  className="w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                />
+                <textarea
+                  value={rascunho.obs}
+                  placeholder="Observações"
+                  rows={3}
+                  autoComplete="off"
+                  onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
+                  className="w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                />
+                {calcular(popup).problemas ? <p className="text-sm text-muted">Prob.: {calcular(popup).problemas}</p> : null}
+              </div>
+            </div>
+            <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
+              <button type="button" onClick={() => setPopup(null)} className="rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink">
+                Cancelar
+              </button>
+              <button type="button" onClick={confirmar} className="rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink">
+                Confirmar
+              </button>
+            </div>
+            {escolhidas.includes(popup) ? (
+              <button type="button" onClick={tirar} className="mt-2 text-sm font-semibold text-muted">
+                Tirar da seleção
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
