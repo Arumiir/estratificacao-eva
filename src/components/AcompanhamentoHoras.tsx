@@ -1107,11 +1107,11 @@ export function AcompanhamentoHoras({
             const t = totaisMaquina(maq);
             return (
               <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
-                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center">
+                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
                   <p className="text-sm font-semibold text-emerald-800">Horas baixadas</p>
                   <p className="mt-1 font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(t.hb)}</p>
                 </div>
-                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center">
+                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
                   <p className="text-sm font-semibold text-amber-800">Saldo</p>
                   <p className="mt-1 font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(t.sd)}</p>
                 </div>
