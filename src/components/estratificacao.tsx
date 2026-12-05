@@ -1747,7 +1747,7 @@ export function EstratificacaoApp() {
   const telaMatrizes = screen.kind === "matrices";
   const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
-  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || telaCentral || telaProblemas;
+  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || telaCentral || telaProblemas;
 
   return (
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
@@ -1950,7 +1950,7 @@ export function EstratificacaoApp() {
                 : "px-3 py-4 sm:px-4",
             !telaFixa &&
               !telaBloco &&
-              (screen.kind === "outros" || screen.kind === "horas" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
+              (screen.kind === "outros" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
           )}

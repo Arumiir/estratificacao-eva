@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Clock, Check } from "lucide-react";
-import { NUMEROS_MATRIZ, diaDasHoras, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
+import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
@@ -832,39 +832,49 @@ export function AcompanhamentoHoras({
   }
 
   return (
-    <div className="text-fg">
+    <div className={screen === "home" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
-        <div className="grid grid-cols-2 gap-2">
-            {maquinasDoFiltro(modelos).map((id) => {
-              const m = data.maquinas.find((item) => item.id === id) ?? { id, nome: id, saldo: 0, obs: "", obsEm: 0, programas: [] };
-              const totais = totaisMaquina(m);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => entrarMaquina(id)}
-                  className="flex flex-col rounded-2xl border border-line bg-surface p-3 text-left"
-                >
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="font-display text-2xl leading-none">{id}</span>
-                    <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
-                      <IconeInjetora className="size-6" />
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <div className="mx-auto w-fit shrink-0">
+            <h2 className="text-center font-display text-4xl leading-none text-accent">Horas</h2>
+            <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+          </div>
+          <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(data.date || dia)}</p>
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+            <div className="grid gap-2">
+              {maquinasDoFiltro(modelos).map((id) => {
+                const m = data.maquinas.find((item) => item.id === id) ?? { id, nome: id, saldo: 0, obs: "", obsEm: 0, programas: [] };
+                const totais = totaisMaquina(m);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => entrarMaquina(id)}
+                    className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-left shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                  >
+                    <div className="mx-auto w-fit">
+                      <span className="block text-center font-display text-3xl leading-none">{id}</span>
+                      <span className="mt-2 block h-px w-full bg-[#b7c6d6]" />
+                    </div>
+                    <span className="mt-3 grid grid-cols-[1fr_auto_1fr] items-stretch">
+                      <span className="pr-3 text-center">
+                        <span className="block text-sm font-semibold text-muted">Horas Baixadas</span>
+                        <span className="mt-1 block font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(totais.hb)}</span>
+                        <span className="mt-2 block text-sm font-semibold tabular-nums">
+                          {totais.atrasado ? `Nº${totais.atrasado.numero} (${formatHours(totais.atrasado.restante)})` : "—"}
+                        </span>
+                      </span>
+                      <span className="w-px bg-[#b7c6d6]" />
+                      <span className="pl-3 text-center">
+                        <span className="block text-sm font-semibold text-muted">Saldo</span>
+                        <span className="mt-1 block font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(totais.sd)}</span>
+                      </span>
                     </span>
-                  </div>
-                  <span className="text-sm text-muted">Horas baixadas</span>
-                  <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(totais.hb)}</span>
-                  {totais.atrasado ? (
-                    <span className="mt-1 text-sm font-semibold leading-snug text-muted">
-                      nº {totais.atrasado.numero}
-                      <span className="whitespace-nowrap"> · {formatHours(totais.atrasado.restante)}</span>
-                    </span>
-                  ) : null}
-                  <span className={`mt-2 rounded-xl px-2 py-1.5 text-sm font-semibold leading-tight ${totais.sd > 0 ? "bg-amber-100 text-amber-800" : "bg-surface-2 text-muted"}`}>
-                    {totais.sd > 0 ? `Saldo ${formatHours(totais.sd)}` : "Sem saldo"}
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
