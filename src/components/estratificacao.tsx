@@ -3790,7 +3790,10 @@ function MatrixGradeScreen({
           const draft = drafts[index] ?? emptyConfig();
           const lado = (titulo: string, numero: string, referencia: string, onNumero: (valor: string) => void, onReferencia: (valor: string) => void) => (
             <div>
-              <p className="mb-1 text-center text-base font-semibold text-muted">{titulo}</p>
+              <div className="mx-auto mb-2 w-fit">
+                <p className="text-center text-base font-semibold text-muted">{titulo}</p>
+                <div className="mt-1 h-px w-full bg-[#b7c6d6]" />
+              </div>
               <NumberPair
                 vertical
                 numeros={permitidos}
@@ -3802,28 +3805,39 @@ function MatrixGradeScreen({
             </div>
           );
           return (
-            <section key={station} className="relative rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+            <section key={station} className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
               <div className="mx-auto w-fit">
                 <p className="text-center font-display text-3xl leading-none">Estação {pad2(station)}</p>
                 <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={draft.ambos}
-                aria-label={`Matriz única na estação ${station}`}
-                onClick={() => patch(index, { ...draft, ambos: !draft.ambos })}
-                className={cx(
-                  "absolute top-3 right-3 h-8 w-14 rounded-full border",
-                  draft.ambos ? "border-accent bg-accent" : "border-line bg-surface",
-                )}
-              >
-                <span className={cx("absolute top-1 size-6 rounded-full bg-white", draft.ambos ? "right-1" : "left-1")} />
-              </button>
+              <div className="mx-auto mt-3 grid w-full max-w-xs grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={!draft.ambos}
+                  onClick={() => patch(index, { ...draft, ambos: false })}
+                  className={cx(
+                    "h-10 rounded-2xl font-display text-2xl leading-none",
+                    draft.ambos ? "border border-[#d5dee8] bg-surface text-fg" : "bg-accent text-accent-ink",
+                  )}
+                >
+                  Lados
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={draft.ambos}
+                  onClick={() => patch(index, { ...draft, ambos: true })}
+                  className={cx(
+                    "h-10 rounded-2xl font-display text-2xl leading-none",
+                    draft.ambos ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-surface text-fg",
+                  )}
+                >
+                  Ambos
+                </button>
+              </div>
               {draft.ambos ? (
                 <div className="mx-auto mt-3 max-w-xs">
                   {lado(
-                    "AMBOS",
+                    "Ambos",
                     draft.numero,
                     draft.referencia,
                     (numero) => patch(index, { ...draft, numero }),
