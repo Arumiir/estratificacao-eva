@@ -569,6 +569,7 @@ export function AcompanhamentoHoras({
   const toque = useToque();
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
+  const [apagarProduto, setApagarProduto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [folgaTeclado, setFolgaTeclado] = useState(0);
   useFecharTeclado(Boolean(toque && focoNum), () => setFocoNum(null), focoNum);
@@ -644,6 +645,10 @@ export function AcompanhamentoHoras({
     }
     if (pergunta) {
       setPergunta(null);
+      return true;
+    }
+    if (apagarProduto) {
+      setApagarProduto(null);
       return true;
     }
     if (apagar) {
@@ -955,9 +960,7 @@ export function AcompanhamentoHoras({
                         aria-label={`Remover ${item.codigo}`}
                         onClick={(event) => {
                           event.stopPropagation();
-                          const em = Date.now();
-                          apagadosCatalogo.current = [...apagadosCatalogo.current.filter((alvo) => alvo.id !== item.id), { id: item.id, em }];
-                          setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id));
+                          setApagarProduto(item.id);
                         }}
                         className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#e7c8c6] text-red-600"
                       >
@@ -1367,6 +1370,35 @@ export function AcompanhamentoHoras({
           </div>
         </div>
       )}
+
+      {apagarProduto ? (
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4" onClick={() => setApagarProduto(null)}>
+          <div
+            className="w-full max-w-md rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-center font-display text-4xl leading-none text-accent">Remover produto</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setApagarProduto(null)} className="h-12 rounded-2xl bg-[#e8eef4] font-semibold text-fg">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = apagarProduto;
+                  const em = Date.now();
+                  apagadosCatalogo.current = [...apagadosCatalogo.current.filter((alvo) => alvo.id !== id), { id, em }];
+                  setProdutos((atual) => atual.filter((alvo) => alvo.id !== id));
+                  setApagarProduto(null);
+                }}
+                className="h-12 rounded-2xl bg-no font-semibold text-no-ink"
+              >
+                Remover
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {apagar && prog && maq ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setApagar(null)}>
