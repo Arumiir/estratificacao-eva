@@ -983,7 +983,7 @@ export function AcompanhamentoHoras({
             <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] items-end gap-2">
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
-                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent">
+                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent">
                   <option value="">—</option>
                   {NUMEROS_MATRIZ.map((item) => (
                     <option key={item} value={item}>{item}</option>
@@ -1043,7 +1043,7 @@ export function AcompanhamentoHoras({
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
-                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent">
+                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
                     <option key={qtd} value={qtd}>{qtd}</option>
                   ))}
@@ -1508,7 +1508,7 @@ export function AcompanhamentoHoras({
                     autoCorrect="off"
                     enterKeyHint="done"
                     onChange={(event) => setCorCampo(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 32))}
-                    className="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                    className="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent"
                   />
                 </label>
                 <label>
@@ -1516,7 +1516,7 @@ export function AcompanhamentoHoras({
                   <select
                     value={produtoCampo}
                     onChange={(event) => setProdutoCampo(event.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                    className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent"
                   >
                     <option value="">—</option>
                     {produtos.map((item) => (
@@ -1607,7 +1607,7 @@ export function AcompanhamentoHoras({
                 <select
                   value={numeroEscolhido}
                   onChange={(event) => setNumeroEscolhido(event.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent"
                 >
                   <option value="">—</option>
                   {(() => {
@@ -1631,7 +1631,7 @@ export function AcompanhamentoHoras({
                 <select
                   value={moldesCampo}
                   onChange={(event) => setMoldesCampo(event.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent"
                 >
                   <option value="">—</option>
                   {(() => {
