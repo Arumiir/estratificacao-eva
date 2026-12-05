@@ -832,7 +832,7 @@ export function AcompanhamentoHoras({
   }
 
   return (
-    <div className={screen === "home" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
+    <div className={screen === "home" || screen === "maq" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
@@ -1099,18 +1099,13 @@ export function AcompanhamentoHoras({
       )}
 
       {screen === "maq" && maq && (
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-display text-4xl leading-none">
-              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
-                <IconeInjetora className="size-6" />
-              </span>
-              {maq.id}
-            </h2>
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">{maq.id}</h2>
+          <div className="mt-3 flex shrink-0 justify-end">
             <button
               type="button"
               onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setModalProg({ editId: null }); }}
-              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-accent px-4 text-sm font-semibold text-accent-ink"
+              className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
             >
               <Plus className="size-5" strokeWidth={2.4} />
               Programa
@@ -1119,19 +1114,20 @@ export function AcompanhamentoHoras({
           {(() => {
             const t = totaisMaquina(maq);
             return (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <div className="min-w-[7.5rem] flex-1 rounded-2xl bg-emerald-50 p-3">
-                  <p className="text-sm font-semibold text-emerald-800">HB</p>
-                  <p className="font-display text-2xl leading-none tabular-nums text-emerald-800">{formatHours(t.hb)}</p>
+              <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
+                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center">
+                  <p className="text-sm font-semibold text-emerald-800">Horas baixadas</p>
+                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(t.hb)}</p>
                 </div>
-                <div className="min-w-[7.5rem] flex-1 rounded-2xl bg-amber-50 p-3">
-                  <p className="text-sm font-semibold text-amber-800">SD</p>
-                  <p className="font-display text-2xl leading-none tabular-nums text-amber-800">{formatHours(t.sd)}</p>
+                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center">
+                  <p className="text-sm font-semibold text-amber-800">Saldo</p>
+                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(t.sd)}</p>
                 </div>
               </div>
             );
           })()}
-          <div className="mt-4 grid gap-2">
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+          <div className="grid gap-2">
             {[...(maq.programas || [])]
               .sort((a, b) => {
                 const fim = Number(calcProgram(b).concluido) - Number(calcProgram(a).concluido);
@@ -1184,6 +1180,7 @@ export function AcompanhamentoHoras({
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
       )}
