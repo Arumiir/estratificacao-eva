@@ -560,7 +560,7 @@ export function AcompanhamentoHoras({
   const [numCaixa, setNumCaixa] = useState("");
   const [paresCaixa, setParesCaixa] = useState("");
   const [produtoEditId, setProdutoEditId] = useState<string | null>(null);
-  const [secoesProduto, setSecoesProduto] = useState({ caixa: false, padrao: false });
+  const [abaProduto, setAbaProduto] = useState<"caixa" | "padrao">("caixa");
   const [baseCampo, setBaseCampo] = useState("");
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
@@ -852,7 +852,7 @@ export function AcompanhamentoHoras({
   }
 
   return (
-    <div className={screen === "home" || screen === "maq" || screen === "prog" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
+    <div className={screen === "home" || screen === "maq" || screen === "prog" || screen === "produtos" || screen === "produto" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
@@ -898,41 +898,41 @@ export function AcompanhamentoHoras({
       )}
 
       {screen === "produtos" && (
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-4xl leading-none">Produtos</h2>
-            <button
-              type="button"
-              aria-label="Adicionar produto"
-              onClick={() => {
-                setProdutoEditId(null);
-                setNovoProduto("");
-                setLinhasPadrao([]);
-                setCaixasProduto([]);
-                setNumCaixa("");
-                setParesCaixa("");
-                setQtdLinha("1");
-                setPadraoLinha("");
-                setFocoNum(null);
-                setAviso("");
-                setScreen("produto");
-              }}
-              className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-ink"
-            >
-              <Plus className="size-5" strokeWidth={2.4} />
-            </button>
-          </div>
-          {produtos.length === 0 ? (
-            <p className="mt-4 text-sm text-muted">Nenhum produto.</p>
-          ) : (
-            <div className="mt-4 grid gap-2">
-              {produtos.map((item) => (
-                <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3">
-                  <p className="min-w-0 truncate font-display text-2xl leading-none">{item.codigo}</p>
-                  <div className="flex shrink-0 gap-2">
+        <div className="flex h-full min-h-0 flex-col">
+          <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">Produtos</p>
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+            <div className="flex shrink-0 justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setProdutoEditId(null);
+                  setNovoProduto("");
+                  setLinhasPadrao([]);
+                  setCaixasProduto([]);
+                  setNumCaixa("");
+                  setParesCaixa("");
+                  setQtdLinha("1");
+                  setPadraoLinha("");
+                  setFocoNum(null);
+                  setAviso("");
+                  setAbaProduto("caixa");
+                  setScreen("produto");
+                }}
+                className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
+              >
+                <Plus className="size-5" strokeWidth={2.4} />
+                Produto
+              </button>
+            </div>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+              {produtos.length === 0 ? (
+                <p className="text-sm text-muted">Nenhum produto.</p>
+              ) : (
+                <div className="grid gap-2">
+                  {produtos.map((item) => (
                     <button
+                      key={item.id}
                       type="button"
-                      aria-label={`Editar ${item.codigo}`}
                       onClick={() => {
                         setProdutoEditId(item.id);
                         setNovoProduto(item.codigo);
@@ -944,49 +944,49 @@ export function AcompanhamentoHoras({
                         setPadraoLinha("");
                         setFocoNum(null);
                         setAviso("");
+                        setAbaProduto("caixa");
                         setScreen("produto");
                       }}
-                      className="grid size-11 place-items-center rounded-2xl border border-line text-accent"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 text-left"
                     >
-                      <Pencil className="size-4" />
+                      <span className="min-w-0 truncate font-display text-2xl leading-none">{item.codigo}</span>
+                      <span
+                        role="button"
+                        aria-label={`Remover ${item.codigo}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          const em = Date.now();
+                          apagadosCatalogo.current = [...apagadosCatalogo.current.filter((alvo) => alvo.id !== item.id), { id: item.id, em }];
+                          setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id));
+                        }}
+                        className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#e7c8c6] text-red-600"
+                      >
+                        <Trash2 className="size-4.5" />
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`Remover ${item.codigo}`}
-                      onClick={() => {
-                        const em = Date.now();
-                        apagadosCatalogo.current = [...apagadosCatalogo.current.filter((alvo) => alvo.id !== item.id), { id: item.id, em }];
-                        setProdutos((atual) => atual.filter((alvo) => alvo.id !== item.id));
-                      }}
-                      className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-200 text-red-600"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          )}
+          </div>
         </div>
       )}
 
       {screen === "produto" && (
-        <div>
-          <h2 className="font-display text-4xl leading-none">{produtoEditId ? "Editar produto" : "Novo produto"}</h2>
-          <label className="mb-1 mt-4 block text-xs text-muted">Produto</label>
-          <div data-bloco="">
+        <div className="flex h-full min-h-0 flex-col">
+          <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{produtoEditId ? "Editar produto" : "Novo produto"}</p>
+          <label className="mb-1 mt-4 block shrink-0 text-sm font-semibold text-muted">Produto</label>
+          <div className="shrink-0" data-bloco="">
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={false} onAbrir={() => undefined} toque={false} />
           </div>
-          <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface">
-            <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, caixa: !atual.caixa }))} className="flex w-full items-center gap-3 p-4 text-left">
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-2xl leading-none">Acondicionamento</span>
-                <span className="mt-1 block text-sm text-muted">{caixasProduto.length ? `${caixasProduto.length} ${caixasProduto.length === 1 ? "número" : "números"}` : "Nenhum número"}</span>
-              </span>
-              <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.caixa ? "rotate-180" : ""}`} />
-            </button>
-            {secoesProduto.caixa ? (
-            <div className="px-4 pb-4">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+            <div className="grid shrink-0 grid-cols-2 gap-2">
+              <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
+              <button type="button" onClick={() => setAbaProduto("padrao")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
+            </div>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+            {abaProduto === "caixa" ? (
+            <div>
             <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] items-end gap-2">
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
@@ -1034,18 +1034,8 @@ export function AcompanhamentoHoras({
               </div>
             ) : null}
             </div>
-            ) : null}
-          </section>
-          <section className="mt-3 overflow-hidden rounded-3xl border border-line bg-surface">
-            <button type="button" onClick={() => setSecoesProduto((atual) => ({ ...atual, padrao: !atual.padrao }))} className="flex w-full items-center gap-3 p-4 text-left">
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-2xl leading-none">Padrões</span>
-                <span className="mt-1 block text-sm text-muted">{linhasPadrao.length ? `${linhasPadrao.length} ${linhasPadrao.length === 1 ? "padrão" : "padrões"}` : "Nenhum padrão"}</span>
-              </span>
-              <ChevronDown className={`size-5 shrink-0 text-muted transition ${secoesProduto.padrao ? "rotate-180" : ""}`} />
-            </button>
-            {secoesProduto.padrao ? (
-            <div className="px-4 pb-4">
+            ) : (
+            <div>
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
@@ -1093,9 +1083,10 @@ export function AcompanhamentoHoras({
               </div>
             ) : null}
             </div>
-            ) : null}
-          </section>
-          {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
+            )}
+            </div>
+          </div>
+          {aviso ? <p className="mt-3 shrink-0 text-sm font-semibold text-red-600">{aviso}</p> : null}
             <button
               type="button"
               onClick={() => {
@@ -1109,7 +1100,7 @@ export function AcompanhamentoHoras({
                 setAviso("");
                 setScreen("produtos");
               }}
-              className="mt-4 h-12 w-full rounded-2xl bg-ok text-sm font-semibold text-ok-ink"
+              className="mt-4 h-12 w-full shrink-0 rounded-2xl bg-ok font-semibold text-ok-ink"
             >
               Salvar
             </button>

@@ -3,7 +3,7 @@ import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/compon
 import { ListaSelect } from "@/components/lista-select";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -734,7 +734,7 @@ export function EstratificacaoApp() {
   const [pelasHoras, setPelasHoras] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const [hubAlvo, setHubAlvo] = useState<MachineId | null>(null);
-  const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
+  const [painelConfig, setPainelConfig] = useState<null | "lados" | "produtos">(null);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
   const [catalogoRemoto, setCatalogoRemoto] = useState<CatalogoSync | null>(null);
   const horasRef = useRef<HorasDia | null>(null);
@@ -843,28 +843,6 @@ export function EstratificacaoApp() {
       localStorage.setItem("producao_pelas_horas", proximo ? "1" : "0");
       return proximo;
     });
-  }
-
-  function limparSemanaAntiga() {
-    const corte = sabadoDestaSemana();
-    const atual = read();
-    const antes = atual
-      ? atual.entries.length + (atual.producao ?? []).length + atual.outros.length + atual.cores.length + (atual.fechamentos ?? []).length
-      : 0;
-    if (atual) commit((current) => enxugar(current));
-    const horas = lerHorasLocal();
-    const horasVelha = Boolean(horas && horas.date < corte);
-    if (horasVelha) {
-      horasRef.current = null;
-      setHorasDia(null);
-      localStorage.removeItem("horas_maquinas_v3");
-    }
-    const depois = read();
-    const ficou = depois
-      ? depois.entries.length + (depois.producao ?? []).length + depois.outros.length + depois.cores.length + (depois.fechamentos ?? []).length
-      : 0;
-    setConfirmarLimpeza(false);
-    flash(ficou < antes || horasVelha ? "Semana antiga apagada" : "Nada antigo neste celular");
   }
 
   useEffect(() => {
@@ -1036,6 +1014,11 @@ export function EstratificacaoApp() {
   function back() {
     if (menuAberto) {
       setMenuAberto(false);
+      return;
+    }
+    if (painelConfig === "produtos" && horasDentro.current?.()) return;
+    if (painelConfig) {
+      setPainelConfig(null);
       return;
     }
     if (hubAlvo) {
@@ -1748,7 +1731,7 @@ export function EstratificacaoApp() {
   const telaMatrizes = screen.kind === "matrices";
   const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
-  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || telaCentral || telaProblemas;
+  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || telaCentral || telaProblemas;
 
   return (
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
@@ -2008,67 +1991,118 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "config" ? (
-            <div className="mx-auto grid w-full max-w-md gap-2">
-              <button
-                type="button"
-                onClick={() => push({ kind: "lados" })}
-                className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-                  <Columns2 className="size-5" strokeWidth={2.1} />
-                </span>
-                <span className="font-display text-2xl leading-none">Lados</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => push({ kind: "produtos" })}
-                className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-                  <Layers className="size-5" strokeWidth={2.1} />
-                </span>
-                <span className="font-display text-2xl leading-none">Produtos</span>
-              </button>
-              <div className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-                  <Boxes className="size-5" strokeWidth={2.1} />
-                </span>
-                <p className="min-w-0 flex-1 font-display text-2xl leading-none">Horas por caixa</p>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={pelasHoras}
-                  aria-label="Ativar horas por caixa"
-                  onClick={alternarProducaoHoras}
-                  className={cx("relative h-8 w-14 shrink-0 rounded-full", pelasHoras ? "bg-accent" : "bg-line")}
-                >
-                  <span className={cx("absolute top-1 size-6 rounded-full bg-white", pelasHoras ? "left-7" : "left-1")} />
-                </button>
-              </div>
-              {confirmarLimpeza ? (
-                <div className="rounded-tile border border-line bg-surface px-4 py-4">
-                  <p className="text-sm leading-relaxed text-fg">Apaga o que é anterior ao sábado desta semana. O apontamento de agora fica.</p>
-                  <div className="mt-4 flex gap-2">
-                    <button type="button" onClick={() => setConfirmarLimpeza(false)} className="flex-1 rounded-xl bg-no py-3 text-sm font-semibold text-no-ink">
-                      Cancelar
-                    </button>
-                    <button type="button" onClick={limparSemanaAntiga} className="flex-1 rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink">
-                      Limpar
+            <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+              <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Configurações</h2>
+              <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+                <div className="grid gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPainelConfig("lados")}
+                    className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                      <Columns2 className="size-5" strokeWidth={2.1} />
+                    </span>
+                    <span className="font-display text-2xl leading-none">Lados</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPainelConfig("produtos")}
+                    className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                      <Layers className="size-5" strokeWidth={2.1} />
+                    </span>
+                    <span className="font-display text-2xl leading-none">Produtos</span>
+                  </button>
+                  <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                      <Boxes className="size-5" strokeWidth={2.1} />
+                    </span>
+                    <p className="min-w-0 flex-1 font-display text-2xl leading-none">Horas por caixa</p>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={pelasHoras}
+                      aria-label="Ativar horas por caixa"
+                      onClick={alternarProducaoHoras}
+                      className={cx("relative h-8 w-14 shrink-0 rounded-full", pelasHoras ? "bg-accent" : "bg-line")}
+                    >
+                      <span className={cx("absolute top-1 size-6 rounded-full bg-white", pelasHoras ? "left-7" : "left-1")} />
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmarLimpeza(true)}
-                  className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-left"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-red-50 text-red-600">
-                    <Trash2 className="size-5" strokeWidth={2.1} />
-                  </span>
-                  <span className="font-display text-2xl leading-none">Limpar semana antiga</span>
-                </button>
-              )}
+              </div>
+            </div>
+          ) : null}
+
+          {painelConfig === "lados" ? (
+            <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" onClick={() => setPainelConfig(null)}>
+              <div
+                className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">Lados</p>
+                <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+                  <div className="grid gap-2">
+                    {MAQUINAS_PISO.map((machine) => {
+                      const [ladoA, ladoB] = variantesDe(machine);
+                      const opcoes = [machine, ladoA, ladoB] as const;
+                      return (
+                        <div key={machine} className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3">
+                          <p className="text-center font-display text-2xl leading-none">{machine}</p>
+                          <div className="mt-3 grid grid-cols-3 gap-2">
+                            {opcoes.map((id) => {
+                              const ligado = state.modelos.includes(id);
+                              const nome = id === machine ? "Normal" : id.endsWith("A") ? "A" : "B";
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  aria-pressed={ligado}
+                                  aria-label={`${ligado ? "Desligar" : "Ligar"} ${id}`}
+                                  onClick={() => alternarLado(id)}
+                                  className={cx(
+                                    "h-11 rounded-xl text-sm font-semibold",
+                                    ligado ? "bg-accent text-accent-ink" : "bg-surface text-muted",
+                                  )}
+                                >
+                                  {nome}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {painelConfig === "produtos" ? (
+            <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" onClick={() => setPainelConfig(null)}>
+              <div
+                className="flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo os produtos…</p>}>
+                  <AcompanhamentoHoras
+                    aoVoltar={horasDentro}
+                    onProducao={() => undefined}
+                    enviarProducao={false}
+                    remoto={null}
+                    onGravar={() => undefined}
+                    modelos={state.modelos}
+                    somenteProdutos
+                    catalogoRemoto={catalogoRemoto}
+                    onCatalogo={(pacote) => {
+                      void pushApontamentos({ data: { catalogo: pacote } }).catch(() => undefined);
+                    }}
+                  />
+                </Suspense>
+              </div>
             </div>
           ) : null}
 
