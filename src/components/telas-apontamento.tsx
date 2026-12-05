@@ -99,6 +99,7 @@ export function ProducaoScreen({
   const assinatura = numeros.map((item) => item.id).join("|");
   const [valores, setValores] = useState<Record<string, string>>({});
   const [sujo, setSujo] = useState(false);
+  const [digitando, setDigitando] = useState(false);
   const [editando, setEditando] = useState(
     () =>
       !(state.producao ?? []).some(
@@ -125,12 +126,15 @@ export function ProducaoScreen({
 
   return (
     <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className={cx("flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_8px_24px_rgba(29,42,58,0.06)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
         <div className="mx-auto w-fit shrink-0">
-          <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
-          <div className="mt-3 h-px w-full bg-hair" />
+          <h2 className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-3xl" : "text-5xl")}>{machine}</h2>
+          <div className="mt-2 h-px w-full bg-hair" />
         </div>
-        <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        {digitando ? null : (
+          <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        )}
+        {digitando ? null : (
         <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">Produção</p>
@@ -145,7 +149,8 @@ export function ProducaoScreen({
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{textoPercentual(percentualPerda(perdas, producao))}</p>
           </div>
         </div>
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        )}
+        <div data-lista="" className="mt-3 min-h-0 flex-1 overflow-y-auto">
         {numeros.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-rule bg-miolo px-4 py-8 text-center text-base text-muted">
             Sem matrizaria.
@@ -165,6 +170,23 @@ export function ProducaoScreen({
                   aria-label={`Pares de ${item.numero}`}
                   placeholder="0"
                   readOnly={!livre}
+                  onFocus={(event) => {
+                    if (!livre) return;
+                    setDigitando(true);
+                    const caixa = event.currentTarget.closest("[data-bloco]");
+                    const lista = event.currentTarget.closest("[data-lista]");
+                    if (!(caixa instanceof HTMLElement) || !(lista instanceof HTMLElement)) return;
+                    window.setTimeout(() => {
+                      const acima = caixa.getBoundingClientRect().top - lista.getBoundingClientRect().top;
+                      lista.scrollTo({ top: lista.scrollTop + acima - 8 });
+                    }, 150);
+                  }}
+                  onBlur={() => {
+                    window.setTimeout(() => {
+                      const ativo = document.activeElement;
+                      if (!(ativo instanceof HTMLElement) || !ativo.closest("[data-lista]")) setDigitando(false);
+                    }, 80);
+                  }}
                   onChange={(event) => {
                     if (!livre) return;
                     const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
@@ -181,7 +203,7 @@ export function ProducaoScreen({
           </div>
         )}
         </div>
-        <div className="mt-4 shrink-0">
+        <div className={cx("shrink-0", digitando ? "hidden" : "mt-4")}>
         {editando && !pelasHoras ? (
           <button
             type="button"

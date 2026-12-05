@@ -881,14 +881,27 @@ export function EstratificacaoApp() {
 
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
-    const medir = () => setTeclado(window.innerHeight - vv.height - vv.offsetTop > 80);
+    let timer = 0;
+    const medir = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const coberto = vv ? window.innerHeight - vv.height - vv.offsetTop : 0;
+        const ativo = document.activeElement;
+        const campo = ativo instanceof HTMLElement && Boolean(ativo.closest("input, textarea"));
+        setTeclado(coberto > 80 || campo);
+      }, 40);
+    };
     medir();
-    vv.addEventListener("resize", medir);
-    vv.addEventListener("scroll", medir);
+    vv?.addEventListener("resize", medir);
+    vv?.addEventListener("scroll", medir);
+    document.addEventListener("focusin", medir);
+    document.addEventListener("focusout", medir);
     return () => {
-      vv.removeEventListener("resize", medir);
-      vv.removeEventListener("scroll", medir);
+      window.clearTimeout(timer);
+      vv?.removeEventListener("resize", medir);
+      vv?.removeEventListener("scroll", medir);
+      document.removeEventListener("focusin", medir);
+      document.removeEventListener("focusout", medir);
     };
   }, []);
 
