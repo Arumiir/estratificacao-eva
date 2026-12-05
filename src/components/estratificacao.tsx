@@ -1741,12 +1741,13 @@ export function EstratificacaoApp() {
   }
 
   const header = headerFor(screen);
-  const telaFixa = screen.kind === "hub" || screen.kind === "papel" || screen.kind === "machines" || screen.kind === "fechamento";
+  const telaFixa = screen.kind === "hub" || screen.kind === "papel";
   const telaProducao = screen.kind === "producao";
   const telaEstacoes = screen.kind === "stations";
   const telaMatrizes = screen.kind === "matrices";
   const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
+  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || telaCentral || telaProblemas;
 
   return (
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
@@ -1937,21 +1938,18 @@ export function EstratificacaoApp() {
         </div>
       ) : null}
 
-      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaProblemas || telaCentral ? "overflow-hidden" : "overflow-y-auto")}>
+      <div ref={scroller} className={cx("min-h-0 flex-1 overflow-x-hidden", telaFixa || telaBloco ? "overflow-hidden" : "overflow-y-auto")}>
         <div
           key={key}
           className={cx(
             "mx-auto w-full min-w-0",
             telaFixa
               ? "flex h-full items-center justify-center px-3 sm:px-6"
-              : telaCentral
-                ? "flex h-full min-h-0 flex-col overflow-y-auto px-3 py-3 sm:px-4"
-                : telaProblemas
-                  ? "flex h-full min-h-0 flex-col px-3 py-3 sm:px-4"
-                  : "px-3 py-4 sm:px-4",
+              : telaBloco
+                ? "flex h-full min-h-0 flex-col px-3 py-3 sm:px-4"
+                : "px-3 py-4 sm:px-4",
             !telaFixa &&
-              !telaProblemas &&
-              !telaCentral &&
+              !telaBloco &&
               (screen.kind === "outros" || screen.kind === "horas" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
@@ -2593,14 +2591,14 @@ function ProducaoScreen({
   const livre = editando && !pelasHoras;
 
   return (
-    <div className="m-auto w-full max-w-3xl">
-      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <div className="mx-auto w-fit">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mx-auto w-fit shrink-0">
           <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
           <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
         </div>
-        <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-        <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+        <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">Produção</p>
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
@@ -2614,6 +2612,7 @@ function ProducaoScreen({
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{textoPercentual(percentualPerda(perdas, producao))}</p>
           </div>
         </div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {numeros.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
             Sem matrizaria.
@@ -2648,7 +2647,8 @@ function ProducaoScreen({
             ))}
           </div>
         )}
-        <div className="sticky bottom-0 mt-4 bg-surface/95 py-3 backdrop-blur">
+        </div>
+        <div className="mt-4 shrink-0">
         {editando && !pelasHoras ? (
           <button
             type="button"
@@ -2700,14 +2700,15 @@ function MachinesScreen({
   onOpen: (machine: MachineId) => void;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <div className="mx-auto w-fit">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mx-auto w-fit shrink-0">
           <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
           <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
         </div>
-        <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-        <div className="mt-5 grid grid-cols-2 gap-2">
+        <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
+        <div className="grid grid-cols-2 gap-2">
           {MAQUINAS_PISO.map((machine) => {
             const count = perdasNoCartao(state, machine);
             return (
@@ -2732,6 +2733,7 @@ function MachinesScreen({
               </button>
             );
           })}
+        </div>
         </div>
       </div>
     </div>
@@ -2968,14 +2970,15 @@ function StationsScreen({
   );
   return (
     <>
-      <div className="m-auto flex w-full max-w-5xl items-start gap-3">
-        <div className="min-w-0 flex-1 rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-          <div className="mx-auto w-fit">
+      <div className="m-auto flex h-full min-h-0 w-full max-w-5xl items-stretch gap-3">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <div className="mx-auto w-fit shrink-0">
             <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
             <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
           </div>
-          <p className="mt-3 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-          <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
+          <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
+          <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {STATIONS.map((station) => {
           const config = state.stations[stationKey(machine, station)];
           const daEstacao = shiftEntries(state, machine).filter(
@@ -3082,6 +3085,7 @@ function StationsScreen({
           </div>
         </div>
       ) : null}
+          </div>
         </div>
         <div className="hidden shrink-0 flex-col gap-2 lg:flex">{botoes}</div>
       </div>
@@ -3735,10 +3739,10 @@ function MatrixGradeScreen({
 
   if (!produto) {
     return (
-      <div className="m-auto w-full max-w-3xl">
-        <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-          <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
-          <div className="mx-auto mt-5 w-full max-w-md rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+      <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
+        <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <p className="shrink-0 text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
+          <div className="mx-auto mt-5 min-h-0 w-full max-w-md flex-1 overflow-y-auto rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
             <p className="text-center font-display text-3xl leading-none text-accent">Selecione o produto:</p>
             {catalogo.produtos.length === 0 ? (
               <p className="mt-4 text-center text-base text-muted">Nenhum produto. Cadastre em Configurações.</p>
@@ -3763,13 +3767,14 @@ function MatrixGradeScreen({
   }
 
   return (
-    <div className="m-auto w-full max-w-5xl rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <div className="mx-auto w-fit">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="mx-auto w-fit shrink-0">
         <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
         <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
       </div>
-      <p className="mt-3 text-center font-display text-2xl leading-none text-fg">{produto.codigo}</p>
-      <div className="mt-5 grid gap-2 md:grid-cols-2">
+      <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none text-fg">{produto.codigo}</p>
+      <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
+      <div className="grid gap-2 md:grid-cols-2">
         {STATIONS.map((station, index) => {
           const draft = drafts[index] ?? emptyConfig();
           const lado = (titulo: string, numero: string, referencia: string, onNumero: (valor: string) => void, onReferencia: (valor: string) => void) => (
@@ -3840,10 +3845,11 @@ function MatrixGradeScreen({
           );
         })}
       </div>
+      </div>
       <button
         type="button"
         onClick={salvar}
-        className="mt-4 w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink"
+        className="mt-4 w-full shrink-0 rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink"
       >
         Salvar grade
       </button>

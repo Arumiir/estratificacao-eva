@@ -258,10 +258,10 @@ export function FechamentoTurno({
   }
 
   return (
-    <div className="mx-auto flex max-h-full min-h-0 w-full max-w-3xl flex-col overflow-y-auto">
-      <div className="rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <h2 className="text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
-        <div className="mt-4 grid grid-cols-3 gap-2">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
+        <div className="mt-4 grid shrink-0 grid-cols-3 gap-2">
           {(
             [
               ["1", Sun],
@@ -280,6 +280,7 @@ export function FechamentoTurno({
             </button>
           ))}
         </div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {comDados.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
             Nenhuma máquina com produção ou perda neste turno.
@@ -336,7 +337,8 @@ export function FechamentoTurno({
             })}
           </div>
         )}
-        <div className="mt-4 border-t border-line pt-3">
+        </div>
+        <div className="mt-4 shrink-0 border-t border-line pt-3">
           <button
             type="button"
             disabled={gerando || !comDados.some((machine) => escolhidas.includes(machine))}
