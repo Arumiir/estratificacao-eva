@@ -113,6 +113,18 @@ function caixaDeOutroTurno(num: Numero, index: number, turno: Turno, date: strin
   return caixa?.destino === "baixada" && Boolean(caixa.turno && caixa.date) && (caixa.turno !== turno || caixa.date !== date);
 }
 
+function caixasDeSaldo(totalPares: string, paresCheia: string): Caixa[] {
+  const total = parseNum(totalPares);
+  const cheia = parseNum(paresCheia);
+  const qtd = cheia > 0 ? Math.floor(total / cheia) + (total % cheia > 0 ? 1 : 0) : 0;
+  return Array.from({ length: qtd }, () => ({ destino: "saldo" as const, em: Date.now() }));
+}
+
+function numeroSaldo(numero: Numero) {
+  const caixas = caixasDeSaldo(numero.totalPares, numero.paresCheia);
+  return { caixas, marcadas: caixas.map(() => true), modoSaldo: true as const };
+}
+
 function caixasDe(num: Numero): (Caixa | null)[] {
   const total = calcNumber(num).totalCaixas;
   if (!num.caixas) {
@@ -522,6 +534,7 @@ export function AcompanhamentoHoras({
   const [currentProgId, setCurrentProgId] = useState<string | null>(null);
   const [openNums, setOpenNums] = useState<Set<string>>(new Set());
   const [modalProg, setModalProg] = useState<{ editId: string | null } | null>(null);
+  const [saldoCampo, setSaldoCampo] = useState(false);
   const [modalNum, setModalNum] = useState<{ editId: string | null } | null>(null);
   const [numeroEscolhido, setNumeroEscolhido] = useState("");
   const [moldesCampo, setMoldesCampo] = useState("1");
@@ -1122,7 +1135,7 @@ export function AcompanhamentoHoras({
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setModalProg({ editId: null }); }}
+                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setSaldoCampo(false); setModalProg({ editId: null }); }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
               >
                 <Plus className="size-5" strokeWidth={2.4} />
@@ -1205,7 +1218,7 @@ export function AcompanhamentoHoras({
               </button>
               <button
                 type="button"
-                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setModalProg({ editId: prog.id }); }}
+                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setSaldoCampo(Boolean(prog.saldoAntes)); setModalProg({ editId: prog.id }); }}
                 className="inline-flex h-12 items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold"
               >
                 <Pencil className="size-4" />
@@ -1417,26 +1430,23 @@ export function AcompanhamentoHoras({
       )}
 
       {modalProg && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40"
-          onClick={() => {
-            if (toque && (focoNum === "nome" || focoNum === "documento")) setFocoNum(null);
-          }}
-        >
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setModalProg(null)}>
           <form
-            className="absolute inset-x-0 mx-auto flex max-h-[100dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-xl"
-            style={{ bottom: folgaTeclado }}
+            data-teclado=""
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+            style={{ marginBottom: folgaTeclado }}
             onClick={(event) => event.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
-              const fd = new FormData(e.currentTarget);
               const nome = nomeLimpo(nomeCampo.trim());
               const documento = docCampo.trim();
               const cor = corCampo.trim();
-              const ordem = Number(fd.get("ordem")) || 0;
-              const saldoAntes = fd.get("saldoAntes") === "1";
+              const saldoAntes = saldoCampo;
+              const ordem = modalProg.editId && prog
+                ? prog.ordem
+                : Math.min(12, (maq?.programas ?? []).reduce((max, item) => Math.max(max, ordemPrograma(item) < 99 ? ordemPrograma(item) : 0), 0) + 1);
               if (!nome || !maq) {
-                setAviso("Coloque o código do programa.");
+                setAviso("Coloque o programa.");
                 return;
               }
               if (!modalProg.editId && !produtoCampo) {
@@ -1446,7 +1456,11 @@ export function AcompanhamentoHoras({
               if (modalProg.editId) {
                 updateMaq(maq.id, (m) => ({
                   ...m,
-                  programas: m.programas.map((p) => (p.id === modalProg.editId ? { ...p, nome, documento, cor, ordem, saldoAntes, produtoId: produtoCampo } : p)),
+                  programas: m.programas.map((p) => {
+                    if (p.id !== modalProg.editId) return p;
+                    const numeros = saldoAntes && !p.saldoAntes ? p.numeros.map((numero) => ({ ...numero, ...numeroSaldo(numero) })) : p.numeros;
+                    return { ...p, nome, documento, cor, ordem, saldoAntes, produtoId: produtoCampo, numeros };
+                  }),
                 }));
               } else {
                 updateMaq(maq.id, (m) => ({
@@ -1458,68 +1472,65 @@ export function AcompanhamentoHoras({
               setModalProg(null);
             }}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
-            <h3 className="mb-3 text-lg font-bold">{modalProg.editId ? "Editar programa" : "Novo programa"}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <label>
-                <span className="mb-1 block text-xs text-muted">Ordem</span>
-                <select
-                  name="ordem"
-                  defaultValue={modalProg.editId && prog ? ordemPrograma(prog) : Math.min(12, (maq?.programas ?? []).reduce((max, item) => Math.max(max, ordemPrograma(item) < 99 ? ordemPrograma(item) : 0), 0) + 1)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((item) => (
-                    <option key={item} value={item}>{item}º</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-end">
-                <span className="flex h-11 w-full items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 text-sm font-semibold">
-                  <input name="saldoAntes" type="checkbox" value="1" defaultChecked={Boolean(modalProg.editId && prog?.saldoAntes)} className="size-4 accent-amber-600" />
-                  Saldo
-                </span>
-              </label>
-              <label data-bloco="">
-                <span className="mb-1 block text-xs text-muted">Código</span>
-                <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={false} onAbrir={() => undefined} toque={false} />
-              </label>
-              <label data-bloco="">
-                <span className="mb-1 block text-xs text-muted">Documento</span>
-                <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={false} onAbrir={() => undefined} toque={false} />
-              </label>
-              <label>
-                <span className="mb-1 block text-xs text-muted">Cor</span>
-                <input
-                  value={corCampo}
-                  placeholder="Preto"
-                  autoCapitalize="words"
-                  autoCorrect="off"
-                  enterKeyHint="done"
-                  onChange={(event) => setCorCampo(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 32))}
-                  className="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
-                />
-              </label>
-              <label>
-                <span className="mb-1 block text-xs text-muted">Produto</span>
-                <select
-                  value={produtoCampo}
-                  onChange={(event) => setProdutoCampo(event.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
-                >
-                  <option value="">—</option>
-                  {produtos.map((item) => (
-                    <option key={item.id} value={item.id}>{item.codigo}</option>
-                  ))}
-                </select>
-              </label>
+            <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">
+              {modalProg.editId ? "Editar programa" : "Adicionar programa"}
+            </p>
+            <div className="mt-4 flex shrink-0 items-center justify-center gap-3">
+              <span className="text-sm font-semibold text-muted">Saldo</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={saldoCampo}
+                onClick={() => setSaldoCampo((atual) => !atual)}
+                className={`relative h-7 w-12 shrink-0 rounded-full ${saldoCampo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+              >
+                <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${saldoCampo ? "left-6" : "left-1"}`} />
+              </button>
             </div>
-            {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
+            <div className="mt-4 grid min-h-0 flex-1 gap-3 overflow-y-auto">
+              <div className="grid grid-cols-2 gap-2">
+                <label data-bloco="">
+                  <span className="mb-1 block text-sm font-semibold text-muted">Programa</span>
+                  <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={false} onAbrir={() => undefined} toque={false} />
+                </label>
+                <label data-bloco="">
+                  <span className="mb-1 block text-sm font-semibold text-muted">Documento</span>
+                  <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={false} onAbrir={() => undefined} toque={false} />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label>
+                  <span className="mb-1 block text-sm font-semibold text-muted">Cor</span>
+                  <input
+                    value={corCampo}
+                    placeholder="Preto"
+                    autoCapitalize="words"
+                    autoCorrect="off"
+                    enterKeyHint="done"
+                    onChange={(event) => setCorCampo(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 32))}
+                    className="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                  />
+                </label>
+                <label>
+                  <span className="mb-1 block text-sm font-semibold text-muted">Produto</span>
+                  <select
+                    value={produtoCampo}
+                    onChange={(event) => setProdutoCampo(event.target.value)}
+                    className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3 outline-none focus:border-accent focus:ring-2 focus:ring-accent"
+                  >
+                    <option value="">—</option>
+                    {produtos.map((item) => (
+                      <option key={item.id} value={item.id}>{item.codigo}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {aviso ? <p className="text-sm font-semibold text-red-600">{aviso}</p> : null}
             </div>
-            <div className="flex gap-2 px-5 py-3">
-              <button type="button" onClick={() => setModalProg(null)} className="h-12 flex-1 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
-              <button type="submit" className="h-12 flex-1 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
+            <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
+              <button type="button" onClick={() => setModalProg(null)} className="h-12 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
+              <button type="submit" className="h-12 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
             </div>
-            <div className={folgaTeclado ? "pb-3" : "pb-[4.75rem] lg:pb-4"} />
           </form>
         </div>
       )}
@@ -1575,7 +1586,10 @@ export function AcompanhamentoHoras({
                     p.id === prog.id
                       ? {
                           ...p,
-                          numeros: ordenarNumeros(aplicar([...p.numeros, { id, numero, padrao: produto ? padraoSalvo : base > 0 ? "" : padraoManual, totalPares, paresCheia, ferra: produto || base > 0 ? ferra : "", marcadas: [], caixas: [], modoSaldo: false }])),
+                          numeros: ordenarNumeros(aplicar([...p.numeros, (() => {
+                            const criado = { id, numero, padrao: produto ? padraoSalvo : base > 0 ? "" : padraoManual, totalPares, paresCheia, ferra: produto || base > 0 ? ferra : "", marcadas: [] as boolean[], caixas: [] as Caixa[], modoSaldo: false };
+                            return p.saldoAntes ? { ...criado, ...numeroSaldo(criado) } : criado;
+                          })()])),
                         }
                       : p
                   ),
