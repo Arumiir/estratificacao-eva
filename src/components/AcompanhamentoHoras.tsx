@@ -1313,6 +1313,7 @@ export function AcompanhamentoHoras({
                     <span className={`shrink-0 text-xs font-semibold tabular-nums ${concluido ? "text-muted" : "text-fg"}`}>{Math.round(verde + ambar)}%</span>
                   </div>
                   {open && (
+                    <>
                     <div className="bg-[#e8eef4] px-3 pb-3 pt-3">
                       <div className="flex justify-end">
                         <button
@@ -1363,25 +1364,26 @@ export function AcompanhamentoHoras({
                           });
                         })()}
                       </div>
-                      <div className="mt-3 flex justify-end gap-2">
-                        <button
-                          type="button"
-                          aria-label="Editar número"
-                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                          className="grid size-7 place-items-center rounded-lg border border-[#d5dee8] bg-surface text-accent"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Remover número"
-                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-7 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
                     </div>
+                    <div className="flex justify-end gap-2 px-3 py-3">
+                      <button
+                        type="button"
+                        aria-label="Editar número"
+                        onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                        className="grid size-14 place-items-center rounded-xl border border-[#d5dee8] bg-transparent text-accent"
+                      >
+                        <Pencil className="size-7" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remover número"
+                        onClick={() => setApagar({ tipo: "numero", id: n.id })}
+                        className="grid size-14 place-items-center rounded-xl border border-[#e7c8c6] bg-transparent text-red-600"
+                      >
+                        <Trash2 className="size-7" />
+                      </button>
+                    </div>
+                    </>
                   )}
                 </div>
               );
