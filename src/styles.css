@@ -81,6 +81,11 @@
     transform: scale(0.97);
   }
 
+  html.sem-aperto button:active,
+  html.sem-aperto [role="button"]:active {
+    transform: none;
+  }
+
   button,
   input {
     touch-action: manipulation;

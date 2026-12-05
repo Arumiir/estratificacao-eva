@@ -68,9 +68,11 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
     const onPointerDown = (event: PointerEvent) => {
       if (!fora(event)) {
         fecharNoSoltar = false;
+        document.documentElement.classList.remove("sem-aperto");
         return;
       }
       fecharNoSoltar = true;
+      document.documentElement.classList.add("sem-aperto");
       event.preventDefault();
       event.stopPropagation();
     };
@@ -86,6 +88,7 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
       document.addEventListener("click", engolir, true);
       window.setTimeout(() => document.removeEventListener("click", engolir, true), 500);
       window.setTimeout(atual, 0);
+      window.setTimeout(() => document.documentElement.classList.remove("sem-aperto"), 220);
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointerup", onPointerUp, true);
@@ -97,6 +100,7 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointerup", onPointerUp, true);
       document.removeEventListener("pointercancel", onPointerUp, true);
+      window.setTimeout(() => document.documentElement.classList.remove("sem-aperto"), 220);
     };
   }, [aberto, ancora]);
 }
