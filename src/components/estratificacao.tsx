@@ -3316,7 +3316,7 @@ function TrocaPopup({
                   <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
                 </div>
                 <p className="mt-2 text-center font-display text-2xl leading-none text-fg">
-                  Estação {pad2(station)} · {ambos ? "Única" : SIDE_LABEL[side]}
+                  Estação {pad2(station)} · {ambos ? "Sem lados" : SIDE_LABEL[side]}
                 </p>
                 <div className="mt-3">
                   <NumberPair numeros={numerosDaMaquina(machine)} numero={numero} referencia={referencia} onNumero={setNumero} onReferencia={setReferencia} />
@@ -3826,7 +3826,7 @@ function MatrixGradeScreen({
               {draft.ambos ? (
                 <div className="mx-auto mt-3 max-w-xs">
                   {lado(
-                    "Única",
+                    "Sem lados",
                     draft.numero,
                     draft.referencia,
                     (numero) => patch(index, { ...draft, numero }),
