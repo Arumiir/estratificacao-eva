@@ -15,11 +15,9 @@ export function useToque() {
   return toque;
 }
 
-let fechadorAtual: (() => void) | null = null;
+import { definirFechador, tecladoAberto } from "@/components/teclado-estado";
 
-export function tecladoAberto() {
-  return fechadorAtual;
-}
+export { tecladoAberto };
 
 function scrollPai(elemento: HTMLElement) {
   let pai = elemento.parentElement;
@@ -59,7 +57,7 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
   useEffect(() => {
     if (!aberto) return;
     const atual = () => fecharRef.current();
-    fechadorAtual = atual;
+    definirFechador(atual);
     let fecharNoSoltar = false;
     const fora = (event: Event) => {
       const alvo = event.target;
@@ -96,7 +94,7 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
     const timer = window.setTimeout(subirCampoAtivo, 60);
     return () => {
       window.clearTimeout(timer);
-      if (fechadorAtual === atual) fechadorAtual = null;
+      if (tecladoAberto() === atual) definirFechador(null);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointerup", onPointerUp, true);
       document.removeEventListener("pointercancel", onPointerUp, true);
