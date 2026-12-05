@@ -1320,9 +1320,9 @@ export function AcompanhamentoHoras({
                           type="button"
                           aria-label="Remover número"
                           onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-11 place-items-center rounded-xl border border-[#e7c8c6] bg-surface text-red-600"
+                          className="grid size-8 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
                         >
-                          <Trash2 className="size-5" />
+                          <Trash2 className="size-3.5" />
                         </button>
                         <button
                           type="button"
