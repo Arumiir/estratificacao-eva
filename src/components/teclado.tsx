@@ -63,6 +63,18 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
     const onPointer = (event: PointerEvent) => {
       const alvo = event.target;
       if (alvo instanceof Element && alvo.closest("[data-teclado], [data-campo-teclado], [data-nav]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const engolir = (seguinte: Event) => {
+        seguinte.preventDefault();
+        seguinte.stopPropagation();
+      };
+      document.addEventListener("pointerup", engolir, true);
+      document.addEventListener("click", engolir, true);
+      window.setTimeout(() => {
+        document.removeEventListener("pointerup", engolir, true);
+        document.removeEventListener("click", engolir, true);
+      }, 500);
       atual();
     };
     document.addEventListener("pointerdown", onPointer, true);
