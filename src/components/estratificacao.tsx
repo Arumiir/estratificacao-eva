@@ -3811,7 +3811,7 @@ function MatrixGradeScreen({
                 <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
               </div>
               <div className="mt-3 flex items-center justify-center gap-3">
-                <span className="text-sm font-semibold text-muted">Única</span>
+                <span className="text-sm font-semibold text-muted">Sem lados</span>
                 <button
                   type="button"
                   role="switch"
