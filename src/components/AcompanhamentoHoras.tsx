@@ -1370,17 +1370,17 @@ export function AcompanhamentoHoras({
                         type="button"
                         aria-label="Editar número"
                         onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                        className="grid size-14 place-items-center rounded-xl border border-[#d5dee8] bg-transparent text-accent"
+                        className="grid size-7 place-items-center rounded-lg border border-[#d5dee8] bg-transparent text-accent"
                       >
-                        <Pencil className="size-7" />
+                        <Pencil className="size-3.5" />
                       </button>
                       <button
                         type="button"
                         aria-label="Remover número"
                         onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                        className="grid size-14 place-items-center rounded-xl border border-[#e7c8c6] bg-transparent text-red-600"
+                        className="grid size-7 place-items-center rounded-lg border border-[#e7c8c6] bg-transparent text-red-600"
                       >
-                        <Trash2 className="size-7" />
+                        <Trash2 className="size-3.5" />
                       </button>
                     </div>
                     </>
