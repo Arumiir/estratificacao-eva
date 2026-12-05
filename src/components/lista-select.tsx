@@ -42,10 +42,11 @@ export function ListaSelect({
       <button
         ref={botao}
         type="button"
+        data-teclado=""
         className={`campo-foco flex items-center justify-between gap-2 text-left ${className}`}
         aria-haspopup="listbox"
         aria-expanded={aberto}
-        onClick={abrir}
+        onClick={() => (aberto ? setAberto(false) : abrir())}
       >
         <span className={`min-w-0 truncate ${value ? "" : "text-muted"}`}>{atual}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" />
