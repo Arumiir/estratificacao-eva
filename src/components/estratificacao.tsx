@@ -2925,6 +2925,8 @@ function StationsScreen({
   const [acoes, setAcoes] = useState(false);
   const [troca, setTroca] = useState(false);
   const [ladoEstacao, setLadoEstacao] = useState(ladoInicial);
+  const botaoAcoes = useRef<HTMLButtonElement>(null);
+  const [menuTopo, setMenuTopo] = useState(0);
   const outros = state.outros.filter(
     (item) => outroVivo(item) && item.machine === machine && item.date === state.date && item.turno === state.turno,
   );
@@ -2979,9 +2981,13 @@ function StationsScreen({
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
           <div className="relative mt-5 min-h-0 flex-1">
           <button
+            ref={botaoAcoes}
             type="button"
             aria-label="Abrir ações"
-            onClick={() => setAcoes(true)}
+            onClick={() => {
+              setMenuTopo(botaoAcoes.current?.getBoundingClientRect().top ?? 0);
+              setAcoes(true);
+            }}
             className={cx(
               "absolute -top-3 right-[-1.75rem] z-30 grid h-16 w-8 -translate-y-full place-items-center rounded-l-2xl border border-r-0 border-line bg-surface text-accent shadow-[0_4px_12px_rgba(29,42,58,0.12)] sm:right-[-2rem] lg:hidden",
               acoes && "hidden",
@@ -3105,7 +3111,10 @@ function StationsScreen({
       {acoes ? (
         <>
           <div className="fixed inset-0 z-[60] bg-black/25 lg:hidden" onClick={() => setAcoes(false)} />
-          <div className="fixed top-1/2 right-0 z-[70] flex w-max max-w-[calc(100vw-2rem)] -translate-y-1/2 flex-col gap-2 rounded-l-3xl border border-r-0 border-line bg-surface p-3 shadow-xl lg:hidden">
+          <div
+            className="fixed right-0 z-[70] flex w-max max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-l-3xl border border-r-0 border-line bg-surface p-3 shadow-xl lg:hidden"
+            style={{ top: menuTopo }}
+          >
             <button type="button" onClick={() => agir(onDownload)} className="flex items-center gap-3 rounded-tile bg-accent px-3 py-3 text-left text-accent-ink">
               <ImageDown className="size-6 shrink-0" strokeWidth={2} />
               <span className="font-display text-2xl leading-none">Baixar ficha</span>
@@ -3781,7 +3790,7 @@ function MatrixGradeScreen({
           const draft = drafts[index] ?? emptyConfig();
           const lado = (titulo: string, numero: string, referencia: string, onNumero: (valor: string) => void, onReferencia: (valor: string) => void) => (
             <div>
-              <p className="mb-1 text-center text-xs font-semibold tracking-wide text-muted">{titulo}</p>
+              <p className="mb-1 text-center text-base font-semibold text-muted">{titulo}</p>
               <NumberPair
                 vertical
                 numeros={permitidos}
