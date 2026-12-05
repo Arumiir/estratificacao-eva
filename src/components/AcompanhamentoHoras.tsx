@@ -288,6 +288,15 @@ export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: 
   return mapa;
 }
 
+function unirProgramas(lista: Programa[]) {
+  const mapa = new Map<string, Programa>();
+  for (const programa of lista) {
+    const antigo = mapa.get(programa.id);
+    if (!antigo || (programa.em ?? 0) >= (antigo.em ?? 0)) mapa.set(programa.id, programa);
+  }
+  return [...mapa.values()];
+}
+
 function initMaquinas(data: Data): Data {
   const mapa = new Map<string, Maquina>();
   for (const maquina of data.maquinas ?? []) {
@@ -300,7 +309,7 @@ function initMaquinas(data: Data): Data {
       nome: id,
       obs: (maquina.obsEm ?? 0) >= (anterior?.obsEm ?? 0) ? maquina.obs ?? "" : anterior?.obs ?? "",
       obsEm: Math.max(maquina.obsEm ?? 0, anterior?.obsEm ?? 0),
-      programas: [...(anterior?.programas ?? []), ...(maquina.programas ?? [])],
+      programas: unirProgramas([...(anterior?.programas ?? []), ...(maquina.programas ?? [])]),
     });
   }
   return { ...data, maquinas: [...mapa.values()] };
@@ -470,10 +479,7 @@ function ordemPrograma(programa: Programa) {
 }
 
 function tituloPrograma(programa: Programa) {
-  const base = nomeLimpo(programa.nome) || programa.nome || "Programa";
-  if (programa.saldoAntes) return base;
-  const ordem = ordemPrograma(programa);
-  return ordem < 99 ? `${base} (${ordem}º prog.)` : base;
+  return nomeLimpo(programa.nome) || programa.nome || "Programa";
 }
 
 function ordenarNumeros(numeros: Numero[]) {
@@ -1287,7 +1293,7 @@ export function AcompanhamentoHoras({
                       if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
                       return next;
                     })}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-6 text-left"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
                   >
                     <span className={`font-display text-2xl leading-none ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
                     <span className="flex items-center gap-2">
@@ -1295,8 +1301,8 @@ export function AcompanhamentoHoras({
                       <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
                   </button>
-                  <div className="px-4 pb-4">
-                    <div className="flex h-2 overflow-hidden rounded-full bg-[#e7eef5]">
+                  <div className="flex items-center gap-2 px-3 pb-3">
+                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
                       {concluido ? <div className="h-full w-full bg-[#b7c6d6]" /> : (
                         <>
                           <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
@@ -1304,26 +1310,11 @@ export function AcompanhamentoHoras({
                         </>
                       )}
                     </div>
+                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${concluido ? "text-muted" : "text-fg"}`}>{Math.round(verde + ambar)}%</span>
                   </div>
                   {open && (
-                    <div className="bg-[#e8eef4] px-4 pb-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="Editar número"
-                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                          className="grid size-7 place-items-center rounded-lg border border-[#d5dee8] bg-surface text-accent"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Remover número"
-                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-7 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+                    <div className="bg-[#e8eef4] px-3 pb-3 pt-3">
+                      <div className="flex justify-end">
                         <button
                           type="button"
                           role="switch"
@@ -1343,7 +1334,7 @@ export function AcompanhamentoHoras({
                               ),
                             }));
                           }}
-                          className={`relative ml-auto h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                          className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
                         >
                           <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
                         </button>
@@ -1362,7 +1353,7 @@ export function AcompanhamentoHoras({
                                 key={i}
                                 type="button"
                                 onClick={() => clicarCaixa(n, i)}
-                                className={`rounded-xl border-2 px-1.5 py-3 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface text-fg"}`}
+                                className={`rounded-xl border-2 px-1.5 py-1.5 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface text-fg"}`}
                               >
                                 <span className="block font-display text-xl leading-none">{ordem}</span>
                                 <span className="mx-auto mt-1 block h-px w-6 bg-[#b7c6d6]" />
@@ -1371,6 +1362,24 @@ export function AcompanhamentoHoras({
                             );
                           });
                         })()}
+                      </div>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          aria-label="Editar número"
+                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                          className="grid size-7 place-items-center rounded-lg border border-[#d5dee8] bg-surface text-accent"
+                        >
+                          <Pencil className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Remover número"
+                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
+                          className="grid size-7 place-items-center rounded-lg border border-[#e7c8c6] bg-surface text-red-600"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1459,6 +1468,8 @@ export function AcompanhamentoHoras({
             onClick={(event) => event.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
+              if (e.currentTarget.dataset.salvando === "1") return;
+              e.currentTarget.dataset.salvando = "1";
               const nome = nomeLimpo(nomeCampo.trim());
               const documento = docCampo.trim();
               const cor = corCampo.trim();
@@ -1467,10 +1478,12 @@ export function AcompanhamentoHoras({
                 ? prog.ordem
                 : Math.min(12, (maq?.programas ?? []).reduce((max, item) => Math.max(max, ordemPrograma(item) < 99 ? ordemPrograma(item) : 0), 0) + 1);
               if (!nome || !maq) {
+                e.currentTarget.dataset.salvando = "";
                 setAviso("Coloque o programa.");
                 return;
               }
               if (!modalProg.editId && !produtoCampo) {
+                e.currentTarget.dataset.salvando = "";
                 setAviso(produtos.length ? "Escolha o produto." : "Cadastre um produto antes.");
                 return;
               }
@@ -1484,9 +1497,12 @@ export function AcompanhamentoHoras({
                   }),
                 }));
               } else {
+                const id = Date.now().toString();
                 updateMaq(maq.id, (m) => ({
                   ...m,
-                  programas: [...m.programas, { id: Date.now().toString(), nome, documento, cor, ordem, saldoAntes, produtoId: produtoCampo, numeros: [] }],
+                  programas: m.programas.some((item) => item.id === id)
+                    ? m.programas
+                    : [...m.programas, { id, nome, documento, cor, ordem: 0, saldoAntes, produtoId: produtoCampo, numeros: [] }],
                 }));
               }
               setAviso("");
