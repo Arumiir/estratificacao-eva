@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, Clock, Check } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -1158,7 +1158,7 @@ export function AcompanhamentoHoras({
               .map((p) => {
               const c = calcProgram(p);
               const barra = progressoPrograma(p);
-              const sequencia = barra.verde <= 0 && barra.ambar <= 0;
+              const pct = Math.round(Math.min(100, barra.verde + barra.ambar));
               return (
                 <button
                   key={p.id}
@@ -1167,38 +1167,29 @@ export function AcompanhamentoHoras({
                     setCurrentProgId(p.id);
                     setScreen("prog");
                   }}
-                  className="rounded-2xl border border-line bg-surface p-4 text-left shadow-sm hover:border-accent"
+                  className={`overflow-hidden rounded-2xl border text-left shadow-sm ${c.concluido ? "border-[#d5dee8] bg-[#f4f4f4] opacity-90" : "border-line bg-surface"}`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center justify-between gap-3 px-3 py-3">
                     <div className="min-w-0">
-                      <div className="font-semibold">{tituloPrograma(p)}</div>
-                      <div className="text-sm text-muted">Doc: {p.documento || "—"}{p.cor ? ` · ${p.cor}` : ""}</div>
+                      <div className={`truncate font-display text-2xl leading-none ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
+                      <div className="mt-1 text-sm text-muted">({p.cor || "—"})</div>
                     </div>
                     <div className="shrink-0 text-right">
-                      {p.saldoAntes ? (
+                      <div className={`text-sm font-semibold tabular-nums ${c.concluido ? "text-muted" : "text-emerald-800"}`}>HB - {formatHours(c.produzidas)}</div>
+                      <div className={`mt-1 text-sm font-semibold tabular-nums ${c.concluido ? "text-muted" : "text-amber-800"}`}>SD - {formatHours(c.saldo)}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 px-3 pb-3">
+                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
+                      {c.concluido ? <div className="h-full w-full bg-[#b7c6d6]" /> : (
                         <>
-                          <div className="font-display text-2xl leading-none tabular-nums text-amber-800">{formatHours(c.saldo)}</div>
-                          <div className="text-xs font-semibold text-amber-800">Saldo anterior</div>
-                          {c.produzidas > 0 ? <div className="text-xs font-semibold tabular-nums text-emerald-800">HB {formatHours(c.produzidas)}</div> : null}
-                        </>
-                      ) : (
-                        <>
-                          <div className="text-sm font-bold tabular-nums text-emerald-800">HB {formatHours(c.produzidas)}</div>
-                          <div className="text-sm font-bold tabular-nums text-amber-800">SD {formatHours(c.saldo)}</div>
+                          <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
+                          <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
                         </>
                       )}
                     </div>
+                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${c.concluido ? "text-muted" : ""}`}>{pct}%</span>
                   </div>
-                  <span className={`mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${c.concluido ? "bg-emerald-100 text-emerald-800" : sequencia ? "bg-surface-2 text-muted" : "bg-amber-100 text-amber-800"}`}>
-                    {c.concluido ? <Check className="size-3.5" /> : sequencia ? null : <Clock className="size-3.5" />}
-                    {c.concluido ? "Concluído" : sequencia ? "Sequência" : "Em andamento"}
-                  </span>
-                  {sequencia ? null : (
-                  <div className="mt-3 flex h-1 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
-                    <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
-                  </div>
-                  )}
                 </button>
               );
             })}
