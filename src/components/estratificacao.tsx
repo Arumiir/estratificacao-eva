@@ -2039,12 +2039,12 @@ export function EstratificacaoApp() {
           {painelConfig === "lados" ? (
             <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" onClick={() => setPainelConfig(null)}>
               <div
-                className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+                className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
                 onClick={(event) => event.stopPropagation()}
               >
                 <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">Lados</p>
                 <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-                  <div className="grid gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {MAQUINAS_PISO.map((machine) => {
                       const [ladoA, ladoB] = variantesDe(machine);
                       const opcoes = [machine, ladoA, ladoB] as const;
