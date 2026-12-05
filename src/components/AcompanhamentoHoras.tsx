@@ -1270,11 +1270,16 @@ export function AcompanhamentoHoras({
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
           <div className="grid gap-2">
-            {ordenarNumeros(prog.numeros || []).map((n) => {
+            {[...ordenarNumeros(prog.numeros || [])]
+              .sort((a, b) => Number(calcNumber(a).totalCaixas > 0 && calcNumber(a).restante <= 0.001) - Number(calcNumber(b).totalCaixas > 0 && calcNumber(b).restante <= 0.001))
+              .map((n) => {
               const cn = calcNumber(n);
               const open = openNums.has(n.id);
+              const concluido = cn.totalCaixas > 0 && cn.restante <= 0.001;
+              const verde = cn.totalHoras > 0 ? Math.min(100, (cn.horasBaixadas / cn.totalHoras) * 100) : 0;
+              const ambar = cn.totalHoras > 0 ? Math.min(100 - verde, (cn.horasSaldo / cn.totalHoras) * 100) : 0;
               return (
-                <div key={n.id} className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+                <div key={n.id} className={`overflow-hidden rounded-2xl border shadow-sm ${concluido ? "border-[#d5dee8] bg-[#f4f4f4] opacity-90" : "border-line bg-surface"}`}>
                   <button
                     type="button"
                     onClick={() => setOpenNums((s) => {
@@ -1282,32 +1287,42 @@ export function AcompanhamentoHoras({
                       if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
                       return next;
                     })}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-6 text-left"
                   >
-                    <span className="font-display text-2xl leading-none">Nº {n.numero}</span>
+                    <span className={`font-display text-2xl leading-none ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
                     <span className="flex items-center gap-2">
-                      <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(cn.restante)}</span>
+                      <span className={`font-display text-2xl leading-none tabular-nums ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
                       <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
                   </button>
+                  <div className="px-4 pb-4">
+                    <div className="flex h-2 overflow-hidden rounded-full bg-[#e7eef5]">
+                      {concluido ? <div className="h-full w-full bg-[#b7c6d6]" /> : (
+                        <>
+                          <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
+                          <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
+                        </>
+                      )}
+                    </div>
+                  </div>
                   {open && (
-                    <div className="px-3 pb-3">
+                    <div className="bg-[#e8eef4] px-4 pb-4">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           aria-label="Editar número"
                           onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                          className="grid size-9 place-items-center rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
+                          className="grid size-11 place-items-center rounded-xl border border-[#d5dee8] bg-surface text-accent"
                         >
-                          <Pencil className="size-4" />
+                          <Pencil className="size-5" />
                         </button>
                         <button
                           type="button"
                           aria-label="Remover número"
                           onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-9 place-items-center rounded-xl border border-red-200 bg-[#f2f2f2] text-red-600"
+                          className="grid size-11 place-items-center rounded-xl border border-[#e7c8c6] bg-surface text-red-600"
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 className="size-5" />
                         </button>
                         <button
                           type="button"
@@ -1328,9 +1343,9 @@ export function AcompanhamentoHoras({
                               ),
                             }));
                           }}
-                          className={`relative ml-auto h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                          className={`relative ml-auto h-11 w-[4.5rem] shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
                         >
-                          <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
+                          <span className={`absolute top-1 size-9 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-8" : "left-1"}`} />
                         </button>
                       </div>
                       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.6rem,1fr))] gap-2">
@@ -1347,7 +1362,7 @@ export function AcompanhamentoHoras({
                                 key={i}
                                 type="button"
                                 onClick={() => clicarCaixa(n, i)}
-                                className={`rounded-xl border-2 px-1.5 py-1.5 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface-2 text-fg"}`}
+                                className={`rounded-xl border-2 px-1.5 py-3 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface text-fg"}`}
                               >
                                 <span className="block font-display text-xl leading-none">{ordem}</span>
                                 <span className="mx-auto mt-1 block h-px w-6 bg-[#b7c6d6]" />
