@@ -1,0 +1,39 @@
+Fuso do ambiente: UTC−3, America/Fortaleza.
+
+Cole em App > Fórmulas.
+
+DiaDeHoje = If(
+    Hour(Now()) * 60 + Minute(Now()) < 7 * 60,
+    Text(DateAdd(Today(), -1, TimeUnit.Days), "yyyy-mm-dd"),
+    Text(Today(), "yyyy-mm-dd")
+);
+
+MinutosAgora = Hour(Now()) * 60 + Minute(Now());
+
+DiaOperacional = With(
+    {
+        Base: If(
+            varTurno = "3" && MinutosAgora < 7 * 60,
+            Text(DateAdd(Today(), -1, TimeUnit.Days), "yyyy-mm-dd"),
+            Text(Today(), "yyyy-mm-dd")
+        ),
+        Noite: MinutosAgora >= 23 * 60 || MinutosAgora < 7 * 60
+    },
+    If(
+        varTurno = "3" && Noite && Weekday(DateValue(Base), StartOfWeek.Monday) = 7,
+        Text(DateAdd(DateValue(Base), -1, TimeUnit.Days), "yyyy-mm-dd"),
+        Base
+    )
+);
+
+Tela Início. Três botões. No OnSelect de cada um:
+
+Set(varTurno, "1"); Navigate(Apontamento, ScreenTransition.None)
+Set(varTurno, "2"); Navigate(Apontamento, ScreenTransition.None)
+Set(varTurno, "3"); Navigate(Apontamento, ScreenTransition.None)
+
+Janela de cada turno, para travar o botão Salvar:
+
+E(varTurno = "1", MinutosAgora >= 6 * 60 + 31, MinutosAgora <= 15 * 60 + 29)
+E(varTurno = "2", MinutosAgora >= 15 * 60 + 30, MinutosAgora <= 23 * 60 + 59)
+E(varTurno = "3", Ou(MinutosAgora >= 23 * 60, MinutosAgora <= 6 * 60 + 30))

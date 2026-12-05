@@ -1,8 +1,9 @@
 {
-  "title": "Injeção EVA (Sobral)",
-  "short_name": "Injeção EVA",
+  "title": "Caixas",
+  "short_name": "Caixas",
+  "type": "website",
   "color": "4682B4",
   "card": "custom",
   "theme_color": "#4682B4",
-  "background_color": "#e7ebf0"
+  "background_color": "#f4f7fb"
 }

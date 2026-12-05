@@ -273,7 +273,7 @@ export function FechamentoTurno({
               key={item}
               type="button"
               onClick={() => setTurno(item)}
-              className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl font-display text-2xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-[#f2f2f2] text-fg"}`}
+              className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl font-display text-2xl leading-none ${item === turno ? "bg-accent text-accent-ink" : "border border-rule bg-miolo text-fg"}`}
             >
               <Icone className="size-4" strokeWidth={2.2} />
               {item}º
@@ -282,7 +282,7 @@ export function FechamentoTurno({
         </div>
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {comDados.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
+          <p className="mt-4 rounded-2xl border border-dashed border-rule bg-miolo px-4 py-8 text-center text-base text-muted">
             Nenhuma máquina com produção ou perda neste turno.
           </p>
         ) : (
@@ -308,7 +308,7 @@ export function FechamentoTurno({
                     event.preventDefault();
                     abrir(machine);
                   }}
-                  className={`relative h-36 rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-[#d5dee8] bg-[#f2f2f2]"}`}
+                  className={`relative h-36 rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-rule bg-miolo"}`}
                 >
                   <span className="flex items-center justify-between gap-2 pr-10">
                     <span className="font-display text-3xl leading-none">{machine}</span>
@@ -328,7 +328,7 @@ export function FechamentoTurno({
                       event.stopPropagation();
                       alternar(machine);
                     }}
-                    className={`absolute top-3 right-3 grid size-7 place-items-center rounded-lg text-sm font-semibold ${ligada ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-surface text-transparent"}`}
+                    className={`absolute top-3 right-3 grid size-7 place-items-center rounded-lg text-sm font-semibold ${ligada ? "bg-accent text-accent-ink" : "border border-rule bg-surface text-transparent"}`}
                   >
                     ✓
                   </button>
@@ -372,14 +372,14 @@ export function FechamentoTurno({
                         rows={3}
                         autoComplete="off"
                         onChange={(event) => setRascunho((atual) => ({ ...atual, obs: event.target.value }))}
-                        className="mt-2 w-full resize-y rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                        className="mt-2 w-full resize-y rounded-2xl border border-rule bg-miolo px-3 py-3 text-base"
                       />
                     ) : (
                       <input
                         value={rascunho[campo]}
                         autoComplete="off"
                         onChange={(event) => setRascunho((atual) => ({ ...atual, [campo]: event.target.value }))}
-                        className="mt-2 w-full rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-base"
+                        className="mt-2 w-full rounded-2xl border border-rule bg-miolo px-3 py-3 text-base"
                       />
                     )
                   ) : null}
@@ -388,12 +388,12 @@ export function FechamentoTurno({
               return (
                 <>
                   <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{popup}</p>
-                  <div className="mt-4 grid shrink-0 grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center">
+                  <div className="mt-4 grid shrink-0 grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center">
                     <div className="px-2 py-3">
                       <p className="text-sm font-semibold text-muted">Produção</p>
                       <p className="mt-1 font-display text-3xl leading-none tabular-nums">{conta.producao}</p>
                     </div>
-                    <div className="border-x border-[#d5dee8] px-2 py-3">
+                    <div className="border-x border-rule px-2 py-3">
                       <p className="text-sm font-semibold text-muted">Perdas</p>
                       <p className="mt-1 font-display text-3xl leading-none tabular-nums">{conta.perdas}</p>
                     </div>

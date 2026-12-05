@@ -862,7 +862,7 @@ export function AcompanhamentoHoras({
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
             <h2 className="text-center font-display text-4xl leading-none text-accent">Horas</h2>
-            <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+            <div className="mt-2 h-px w-full bg-hair" />
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(data.date || dia)}</p>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
@@ -875,14 +875,14 @@ export function AcompanhamentoHoras({
                     key={id}
                     type="button"
                     onClick={() => entrarMaquina(id)}
-                    className="flex h-full flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-3 text-left shadow-[0_4px_10px_rgba(29,42,58,0.08)] sm:px-3"
+                    className="flex h-full flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-left shadow-[0_8px_24px_rgba(29,42,58,0.06)] sm:px-3"
                   >
                     <span className="mx-auto block w-fit shrink-0">
                       <span className="block text-center font-display text-2xl leading-none sm:text-3xl">{id}</span>
-                      <span className="mt-2 block h-px w-full bg-[#b7c6d6]" />
+                      <span className="mt-2 block h-px w-full bg-hair" />
                     </span>
                     <span className="mt-3 grid flex-1 grid-cols-2 items-start">
-                      <span className="border-r border-[#b7c6d6] pr-1.5 text-center sm:pr-3">
+                      <span className="border-r border-hair pr-1.5 text-center sm:pr-3">
                         <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Horas Baixadas</span>
                         <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(totais.hb)}</span>
                         <span className="mt-2 block min-h-8 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">
@@ -905,7 +905,7 @@ export function AcompanhamentoHoras({
       {screen === "produtos" && (
         <div className="flex h-full min-h-0 flex-col">
           <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">Produtos</p>
-          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
@@ -962,7 +962,7 @@ export function AcompanhamentoHoras({
                           event.stopPropagation();
                           setApagarProduto(item.id);
                         }}
-                        className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#e7c8c6] text-red-600"
+                        className="grid size-9 shrink-0 place-items-center rounded-lg border border-no-line text-no"
                       >
                         <Trash2 className="size-4.5" />
                       </span>
@@ -982,7 +982,7 @@ export function AcompanhamentoHoras({
           <div className="shrink-0" data-bloco="">
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={false} onAbrir={() => undefined} toque={false} />
           </div>
-          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="grid shrink-0 grid-cols-2 gap-2">
               <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
               <button type="button" onClick={() => setAbaProduto("padrao")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
@@ -1029,7 +1029,7 @@ export function AcompanhamentoHoras({
                   <div key={linha.numero} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
                     <p className="pr-6 font-display text-xl leading-none">{linha.numero}</p>
                     <p className="mt-1 text-sm tabular-nums text-muted">{linha.pares} pares</p>
-                    <button type="button" aria-label="Remover" onClick={() => setCaixasProduto((atual) => atual.filter((item) => item.numero !== linha.numero))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-red-600">
+                    <button type="button" aria-label="Remover" onClick={() => setCaixasProduto((atual) => atual.filter((item) => item.numero !== linha.numero))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-no">
                       <Trash2 className="size-3.5" />
                     </button>
                   </div>
@@ -1078,7 +1078,7 @@ export function AcompanhamentoHoras({
                   <div key={linha.qtd} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
                     <p className="pr-6 text-sm font-semibold leading-none">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</p>
                     <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.padrao.replace(".", ",")}</p>
-                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-red-600">
+                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-no">
                       <Trash2 className="size-3.5" />
                     </button>
                   </div>
@@ -1089,7 +1089,7 @@ export function AcompanhamentoHoras({
             )}
             </div>
           </div>
-          {aviso ? <p className="mt-3 shrink-0 text-sm font-semibold text-red-600">{aviso}</p> : null}
+          {aviso ? <p className="mt-3 shrink-0 text-sm font-semibold text-no">{aviso}</p> : null}
             <button
               type="button"
               onClick={() => {
@@ -1114,24 +1114,24 @@ export function AcompanhamentoHoras({
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
             <h2 className="text-center font-display text-4xl leading-none text-accent">{maq.id}</h2>
-            <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+            <div className="mt-2 h-px w-full bg-hair" />
           </div>
           {(() => {
             const t = totaisMaquina(maq);
             return (
               <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
-                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                   <p className="text-sm font-semibold text-emerald-800">Horas baixadas</p>
                   <p className="mt-1 font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(t.hb)}</p>
                 </div>
-                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                   <p className="text-sm font-semibold text-amber-800">Saldo</p>
                   <p className="mt-1 font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(t.sd)}</p>
                 </div>
               </div>
             );
           })()}
-          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
@@ -1161,7 +1161,7 @@ export function AcompanhamentoHoras({
                     setCurrentProgId(p.id);
                     setScreen("prog");
                   }}
-                  className={`overflow-hidden rounded-2xl border text-left shadow-sm ${c.concluido ? "border-[#d5dee8] bg-[#f4f4f4] opacity-90" : "border-line bg-surface"}`}
+                  className={`overflow-hidden rounded-2xl border text-left shadow-sm ${c.concluido ? "border-rule bg-surface-2 opacity-90" : "border-line bg-surface"}`}
                 >
                   <div className="flex items-center justify-between gap-3 px-3 py-3">
                     <div className="min-w-0">
@@ -1174,7 +1174,7 @@ export function AcompanhamentoHoras({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 px-3 pb-3">
-                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
+                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
                       <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
                       <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
                     </div>
@@ -1198,7 +1198,7 @@ export function AcompanhamentoHoras({
                 <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">
                   {nomeLimpo(prog.nome) || "Programa"} · {prog.documento || "—"}
                 </h2>
-                <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                <div className="mt-2 h-px w-full bg-hair" />
               </div>
               <p className="mt-2 text-center font-display text-2xl leading-none">{prog.cor || "—"}</p>
             </div>
@@ -1207,7 +1207,7 @@ export function AcompanhamentoHoras({
                 type="button"
                 aria-label="Editar programa"
                 onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setSaldoCampo(Boolean(prog.saldoAntes)); setModalProg({ editId: prog.id }); }}
-                className="grid size-11 place-items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
+                className="grid size-11 place-items-center rounded-2xl border border-rule bg-miolo text-accent"
               >
                 <Pencil className="size-5" />
               </button>
@@ -1215,7 +1215,7 @@ export function AcompanhamentoHoras({
                 type="button"
                 aria-label="Apagar programa"
                 onClick={() => setApagar({ tipo: "programa" })}
-                className="grid size-11 place-items-center rounded-2xl border border-red-200 bg-[#f2f2f2] text-red-600"
+                className="grid size-11 place-items-center rounded-2xl border border-no-line bg-miolo text-no"
               >
                 <Trash2 className="size-5" />
               </button>
@@ -1225,18 +1225,18 @@ export function AcompanhamentoHoras({
             const c = calcProgram(prog);
             return (
               <div className={`mt-4 grid shrink-0 gap-2 ${c.saldo > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
-                <div className="rounded-2xl bg-emerald-50 px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                <div className="rounded-2xl bg-emerald-50 px-2 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                   <p className="text-[11px] font-semibold leading-tight text-emerald-800 sm:text-sm">Horas baixadas</p>
                   <p className="mt-1 font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(c.produzidas)}</p>
                 </div>
-                <div className="rounded-2xl bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                <div className="rounded-2xl bg-miolo px-2 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                   <p className="text-[11px] font-semibold leading-tight text-muted sm:text-sm">Nº em atraso</p>
                   <p className="mt-1 font-display text-2xl leading-none tabular-nums sm:text-3xl">
                     {c.atrasado ? c.atrasado.numero : "—"}
                   </p>
                 </div>
                 {c.saldo > 0 ? (
-                  <div className="rounded-2xl bg-amber-50 px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                  <div className="rounded-2xl bg-amber-50 px-2 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                     <p className="text-[11px] font-semibold leading-tight text-amber-800 sm:text-sm">Saldo</p>
                     <p className="mt-1 font-display text-2xl leading-none tabular-nums text-amber-800 sm:text-3xl">{formatHours(c.saldo)}</p>
                   </div>
@@ -1244,7 +1244,7 @@ export function AcompanhamentoHoras({
               </div>
             );
           })()}
-          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
@@ -1266,7 +1266,7 @@ export function AcompanhamentoHoras({
               const verde = cn.totalHoras > 0 ? Math.min(100, (cn.horasBaixadas / cn.totalHoras) * 100) : 0;
               const ambar = cn.totalHoras > 0 ? Math.min(100 - verde, (cn.horasSaldo / cn.totalHoras) * 100) : 0;
               return (
-                <div key={n.id} className={`overflow-hidden rounded-2xl border shadow-sm ${concluido ? "border-[#d5dee8] bg-[#f4f4f4] opacity-90" : "border-line bg-surface"}`}>
+                <div key={n.id} className={`overflow-hidden rounded-2xl border shadow-sm ${concluido ? "border-rule bg-surface-2 opacity-90" : "border-line bg-surface"}`}>
                   <button
                     type="button"
                     onClick={() => setOpenNums((s) => {
@@ -1283,7 +1283,7 @@ export function AcompanhamentoHoras({
                     </span>
                   </button>
                   <div className="flex items-center gap-2 px-3 pb-3">
-                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
+                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
                       <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
                       <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
                     </div>
@@ -1291,7 +1291,7 @@ export function AcompanhamentoHoras({
                   </div>
                   {open && (
                     <>
-                    <div className="bg-[#e8eef4] px-3 pb-3 pt-3">
+                    <div className="bg-inset px-3 pb-3 pt-3">
                       <div className="flex justify-end">
                         <button
                           type="button"
@@ -1312,7 +1312,7 @@ export function AcompanhamentoHoras({
                               ),
                             }));
                           }}
-                          className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                          className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-rule"}`}
                         >
                           <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
                         </button>
@@ -1334,7 +1334,7 @@ export function AcompanhamentoHoras({
                                 className={`rounded-xl border-2 px-1.5 py-1.5 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface text-fg"}`}
                               >
                                 <span className="block font-display text-xl leading-none">{ordem}</span>
-                                <span className="mx-auto mt-1 block h-px w-6 bg-[#b7c6d6]" />
+                                <span className="mx-auto mt-1 block h-px w-6 bg-hair" />
                                 <span className="mt-1 block text-xs font-semibold tabular-nums">{Math.round(pares)}p</span>
                               </button>
                             );
@@ -1347,7 +1347,7 @@ export function AcompanhamentoHoras({
                         type="button"
                         aria-label="Editar número"
                         onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                        className="grid size-9 place-items-center rounded-lg border border-[#d5dee8] bg-transparent text-accent"
+                        className="grid size-9 place-items-center rounded-lg border border-rule bg-transparent text-accent"
                       >
                         <Pencil className="size-4.5" />
                       </button>
@@ -1355,7 +1355,7 @@ export function AcompanhamentoHoras({
                         type="button"
                         aria-label="Remover número"
                         onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                        className="grid size-9 place-items-center rounded-lg border border-[#e7c8c6] bg-transparent text-red-600"
+                        className="grid size-9 place-items-center rounded-lg border border-no-line bg-transparent text-no"
                       >
                         <Trash2 className="size-4.5" />
                       </button>
@@ -1379,7 +1379,7 @@ export function AcompanhamentoHoras({
           >
             <p className="text-center font-display text-4xl leading-none text-accent">Remover produto</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setApagarProduto(null)} className="h-12 rounded-2xl bg-[#e8eef4] font-semibold text-fg">
+              <button type="button" onClick={() => setApagarProduto(null)} className="h-12 rounded-2xl bg-inset font-semibold text-fg">
                 Cancelar
               </button>
               <button
@@ -1410,7 +1410,7 @@ export function AcompanhamentoHoras({
               {apagar.tipo === "programa" ? "Apagar programa" : "Remover número"}
             </p>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl bg-[#e8eef4] font-semibold text-fg">
+              <button type="button" onClick={() => setApagar(null)} className="h-12 rounded-2xl bg-inset font-semibold text-fg">
                 Cancelar
               </button>
               <button
@@ -1441,19 +1441,19 @@ export function AcompanhamentoHoras({
       ) : null}
 
       {pergunta && (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setPergunta(null)}>
-          <div className="w-full max-w-md rounded-3xl bg-surface p-5 shadow-xl">
-            <p className="text-base font-semibold">
-              {pergunta.atual === "saldo" ? "Esta caixa está no saldo." : "Esta caixa está nas horas baixadas."}
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setPergunta(null)}>
+          <div className="w-full max-w-md rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]" onClick={(event) => event.stopPropagation()}>
+            <p className="text-center font-display text-4xl leading-none text-accent">
+              {pergunta.atual === "saldo" ? "Caixa no saldo" : "Caixa nas horas"}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   definirCaixa(pergunta.numId, pergunta.idx, null);
                   setPergunta(null);
                 }}
-                className="h-12 rounded-2xl border border-line text-sm font-semibold"
+                className="h-12 rounded-2xl bg-inset font-semibold text-fg"
               >
                 Desmarcar
               </button>
@@ -1463,7 +1463,7 @@ export function AcompanhamentoHoras({
                   definirCaixa(pergunta.numId, pergunta.idx, pergunta.atual === "saldo" ? "baixada" : "saldo");
                   setPergunta(null);
                 }}
-                className="h-12 rounded-2xl bg-accent text-sm font-semibold text-accent-ink"
+                className="h-12 rounded-2xl bg-accent font-semibold text-accent-ink"
               >
                 {pergunta.atual === "saldo" ? "Tornar hora" : "Tornar saldo"}
               </button>
@@ -1532,7 +1532,7 @@ export function AcompanhamentoHoras({
                 role="switch"
                 aria-checked={saldoCampo}
                 onClick={() => setSaldoCampo((atual) => !atual)}
-                className={`relative h-7 w-12 shrink-0 rounded-full ${saldoCampo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                className={`relative h-7 w-12 shrink-0 rounded-full ${saldoCampo ? "bg-amber-500" : "bg-rule"}`}
               >
                 <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${saldoCampo ? "left-6" : "left-1"}`} />
               </button>
@@ -1570,7 +1570,7 @@ export function AcompanhamentoHoras({
                   />
                 </label>
               </div>
-              {aviso ? <p className="text-sm font-semibold text-red-600">{aviso}</p> : null}
+              {aviso ? <p className="text-sm font-semibold text-no">{aviso}</p> : null}
             </div>
             <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
               <button type="button" onClick={() => setModalProg(null)} className="h-12 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
@@ -1669,7 +1669,7 @@ export function AcompanhamentoHoras({
               return (
                 <div className="mt-4 grid min-h-0 flex-1 gap-3 overflow-y-auto">
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-2xl bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                    <div className="rounded-2xl bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                       <p className="text-sm font-semibold text-muted">Pares caixa</p>
                       {puxa ? (
                         <p className="mt-1 font-display text-3xl leading-none tabular-nums">{paresCaixa || "—"}</p>
@@ -1679,7 +1679,7 @@ export function AcompanhamentoHoras({
                         </div>
                       )}
                     </div>
-                    <div className="rounded-2xl bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                    <div className="rounded-2xl bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                       <p className="text-sm font-semibold text-muted">Padrão</p>
                       {puxa || parseNum(prog.padraoBase || "") > 0 ? (
                         <p className="mt-1 font-display text-3xl leading-none tabular-nums">{padrao || "—"}</p>
@@ -1743,7 +1743,7 @@ export function AcompanhamentoHoras({
                       </div>
                     </label>
                   </div>
-                  {aviso ? <p className="text-sm font-semibold text-red-600">{aviso}</p> : null}
+                  {aviso ? <p className="text-sm font-semibold text-no">{aviso}</p> : null}
                 </div>
               );
             })()}

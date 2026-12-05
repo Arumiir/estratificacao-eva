@@ -130,12 +130,12 @@ function SeletorDia({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#d5dee8] bg-white px-1.5 py-1">
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-rule bg-white px-1.5 py-1">
         <button
           type="button"
           aria-label="Dia anterior"
           onClick={() => onDate(moverDia(date, -1))}
-          className="grid size-11 place-items-center rounded-xl text-[#1e3a5f]"
+          className="grid size-11 place-items-center rounded-xl text-fg"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -148,7 +148,7 @@ function SeletorDia({
           aria-label="Próximo dia"
           disabled={date >= limite}
           onClick={() => onDate(moverDia(date, 1))}
-          className="grid size-11 place-items-center rounded-xl text-[#1e3a5f] disabled:opacity-30"
+          className="grid size-11 place-items-center rounded-xl text-fg disabled:opacity-30"
         >
           <ChevronRight className="size-5" />
         </button>
@@ -162,11 +162,11 @@ function SeletorDia({
         >
           <div className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-xl">
             <div className="flex items-center justify-between gap-2">
-              <button type="button" aria-label="Mês anterior" onClick={() => mudarMes(-1)} className="grid size-10 place-items-center rounded-xl text-[#1e3a5f]">
+              <button type="button" aria-label="Mês anterior" onClick={() => mudarMes(-1)} className="grid size-10 place-items-center rounded-xl text-fg">
                 <ChevronLeft className="size-5" />
               </button>
               <p className="text-base font-semibold">{MESES[mes - 1]} {ano}</p>
-              <button type="button" aria-label="Próximo mês" onClick={() => mudarMes(1)} className="grid size-10 place-items-center rounded-xl text-[#1e3a5f]">
+              <button type="button" aria-label="Próximo mês" onClick={() => mudarMes(1)} className="grid size-10 place-items-center rounded-xl text-fg">
                 <ChevronRight className="size-5" />
               </button>
             </div>
@@ -188,7 +188,7 @@ function SeletorDia({
                     }}
                     className={cx(
                       "grid h-10 place-items-center rounded-xl text-sm font-semibold disabled:opacity-30",
-                      iso === date ? "bg-[#4682B4] text-white" : iso === today ? "bg-[#e7eef5] text-[#1e3a5f]" : "text-fg",
+                      iso === date ? "bg-accent text-white" : iso === today ? "bg-inset text-fg" : "text-fg",
                     )}
                   >
                     {Number(iso.slice(8))}
@@ -198,7 +198,7 @@ function SeletorDia({
                 ),
               )}
             </div>
-            <button type="button" onClick={() => setAberto(false)} className="mt-3 w-full rounded-2xl bg-[#f3f6fb] py-3 text-sm font-semibold">
+            <button type="button" onClick={() => setAberto(false)} className="mt-3 w-full rounded-2xl bg-surface-2 py-3 text-sm font-semibold">
               Fechar
             </button>
           </div>
@@ -340,7 +340,7 @@ export function SheetScreen({
               <button
                 type="button"
                 onClick={() => setEscolhidas(escolhidas.length === shown.length ? [] : shown)}
-                className="rounded-full bg-[#f3f6fb] px-3 py-2 text-sm font-semibold"
+                className="rounded-full bg-surface-2 px-3 py-2 text-sm font-semibold"
               >
                 {escolhidas.length === shown.length ? "Limpar" : "Todas"}
               </button>
@@ -356,7 +356,7 @@ export function SheetScreen({
                     }
                     className={cx(
                       "rounded-full px-3 py-2 text-sm font-semibold",
-                      ligada ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                      ligada ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
                     )}
                   >
                     {machine}
@@ -368,7 +368,7 @@ export function SheetScreen({
               type="button"
               disabled={busy !== null || escolhidas.length === 0}
               onClick={() => void baixarImagens(escolhidas)}
-              className="mt-4 w-full rounded-2xl bg-[#2457b8] py-3 font-semibold text-white disabled:opacity-50"
+              className="mt-4 w-full rounded-2xl bg-accent py-3 font-semibold text-white disabled:opacity-50"
             >
               {busy === "foto" ? "Gerando…" : escolhidas.length === 0 ? "Escolha as máquinas" : `Baixar ${escolhidas.length === 1 ? "imagem" : `${escolhidas.length} imagens`}`}
             </button>
@@ -399,7 +399,7 @@ function FiltrosRecorte({
   onCor?: (cor: string | null) => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <div className="grid gap-3 rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <div>
         <p className="text-xs font-semibold text-muted">Estação</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -408,7 +408,7 @@ function FiltrosRecorte({
             onClick={() => onEstacao(null)}
             className={cx(
               "rounded-xl px-3 py-2 text-sm font-semibold",
-              estacao === null ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+              estacao === null ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
             )}
           >
             Todas
@@ -420,7 +420,7 @@ function FiltrosRecorte({
               onClick={() => onEstacao(estacao === station ? null : station)}
               className={cx(
                 "rounded-xl px-3 py-2 text-sm font-semibold tabular-nums",
-                estacao === station ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                estacao === station ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
               )}
             >
               {pad2(station)}
@@ -436,7 +436,7 @@ function FiltrosRecorte({
             onClick={() => onNumero(null)}
             className={cx(
               "rounded-xl px-3 py-2 text-sm font-semibold",
-              numero === null ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+              numero === null ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
             )}
           >
             Todos
@@ -448,7 +448,7 @@ function FiltrosRecorte({
               onClick={() => onNumero(numero === item ? null : item)}
               className={cx(
                 "rounded-xl px-3 py-2 text-sm font-semibold",
-                numero === item ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                numero === item ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
               )}
             >
               {item}
@@ -466,7 +466,7 @@ function FiltrosRecorte({
               onClick={() => onCor(null)}
               className={cx(
                 "rounded-xl px-3 py-2 text-sm font-semibold",
-                cor === null ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                cor === null ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
               )}
             >
               Todas
@@ -478,7 +478,7 @@ function FiltrosRecorte({
                 onClick={() => onCor(cor === item ? null : item)}
                 className={cx(
                   "rounded-xl px-3 py-2 text-sm font-semibold",
-                  cor === item ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                  cor === item ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
                 )}
               >
                 {item}
@@ -498,7 +498,7 @@ function OpcaoFiltro({ ativo, onClick, children }: { ativo: boolean; onClick: ()
       onClick={onClick}
       className={cx(
         "rounded-xl px-3 py-2 text-left text-sm font-semibold",
-        ativo ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+        ativo ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
       )}
     >
       {children}
@@ -597,7 +597,7 @@ function FiltroBloco({
             onClick={() => onChange({ ...recorte, periodo: item.id })}
             className={cx(
               "rounded-lg px-3 py-2 text-sm font-semibold",
-              recorte.periodo === item.id ? "bg-[#4682B4] text-white" : "border border-[#d5dee8] bg-white text-fg",
+              recorte.periodo === item.id ? "bg-accent text-white" : "border border-rule bg-white text-fg",
             )}
           >
             {item.nome}
@@ -610,7 +610,7 @@ function FiltroBloco({
           onClick={() => onChange({ ...recorte, turno: null })}
           className={cx(
             "rounded-lg px-3 py-2 text-sm font-semibold",
-            recorte.turno === null ? "bg-[#1e3a5f] text-white" : "border border-[#d5dee8] bg-white text-fg",
+            recorte.turno === null ? "bg-fg text-white" : "border border-rule bg-white text-fg",
           )}
         >
           Todos
@@ -622,7 +622,7 @@ function FiltroBloco({
             onClick={() => onChange({ ...recorte, turno })}
             className={cx(
               "rounded-lg px-3 py-2 text-sm font-semibold",
-              recorte.turno === turno ? "bg-[#1e3a5f] text-white" : "border border-[#d5dee8] bg-white text-fg",
+              recorte.turno === turno ? "bg-fg text-white" : "border border-rule bg-white text-fg",
             )}
           >
             {TURNO_LABEL[turno].replace(" TURNO", "")}
@@ -904,7 +904,7 @@ function PainelHistorico({
         <div className="min-w-0 flex-1">
           <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
         </div>
-        <button type="button" onClick={voltarPadrao} className="h-11 shrink-0 rounded-xl border border-[#d5dee8] bg-white px-3 text-sm font-semibold text-[#1e3a5f]">
+        <button type="button" onClick={voltarPadrao} className="h-11 shrink-0 rounded-xl border border-rule bg-white px-3 text-sm font-semibold text-fg">
           Limpar filtros
         </button>
       </div>
@@ -912,9 +912,9 @@ function PainelHistorico({
         <button
           type="button"
           onClick={() => setFiltrosAbertos(true)}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#d5dee8] bg-[#f7f9fc] px-3 text-sm font-semibold text-fg"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-rule bg-surface-2 px-3 text-sm font-semibold text-fg"
         >
-          <svg viewBox="0 0 24 24" className="size-4 text-[#4682B4]" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="size-4 text-accent" aria-hidden="true">
             <path
               d="M4 5h16l-6.2 7.1V19l-3.6 1.4v-8.3L4 5z"
               fill="none"
@@ -925,7 +925,7 @@ function PainelHistorico({
           </svg>
           Filtros
           {filtrosAtivos > 0 ? (
-            <span className="grid size-5 place-items-center rounded-full bg-[#2457b8] text-[11px] font-semibold text-white">
+            <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">
               {filtrosAtivos}
             </span>
           ) : null}
@@ -935,7 +935,7 @@ function PainelHistorico({
             type="button"
             onClick={limparFiltros}
             aria-label="Limpar filtros"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#d5dee8] bg-[#f7f9fc] text-fg"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rule bg-surface-2 text-fg"
           >
             <Eraser className="size-4" strokeWidth={1.8} />
           </button>
@@ -943,7 +943,7 @@ function PainelHistorico({
         <div className="flex min-w-0 flex-1 flex-wrap justify-end gap-1.5">
           {avisoIndicador ? <span className="self-center text-sm text-muted">{avisoIndicador}</span> : null}
           {chips.map((chip) => (
-            <span key={chip} className="inline-flex h-8 items-center rounded-lg border border-[#d5dee8] bg-[#f7f9fc] px-2.5 text-sm font-semibold">
+            <span key={chip} className="inline-flex h-8 items-center rounded-lg border border-rule bg-surface-2 px-2.5 text-sm font-semibold">
               {chip}
             </span>
           ))}
@@ -963,9 +963,9 @@ function PainelHistorico({
             key={id}
             type="button"
             onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="flex flex-col items-center gap-1 rounded-xl border border-[#d5dee8] bg-white px-1 py-2 text-[11px] font-semibold leading-none text-[#1e3a5f]"
+            className="flex flex-col items-center gap-1 rounded-xl border border-rule bg-white px-1 py-2 text-[11px] font-semibold leading-none text-fg"
           >
-            <Icone className="size-4 text-[#4682B4]" strokeWidth={2} />
+            <Icone className="size-4 text-accent" strokeWidth={2} />
             {label}
           </button>
         ))}
@@ -1105,7 +1105,7 @@ function PainelHistorico({
                   type="button"
                   onClick={limparFiltros}
                   aria-label="Limpar filtros"
-                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#f3f6fb]"
+                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2"
                 >
                   <Eraser className="size-4" strokeWidth={1.8} />
                 </button>
@@ -1113,7 +1113,7 @@ function PainelHistorico({
               <button
                 type="button"
                 onClick={() => setFiltrosAbertos(false)}
-                className="flex-1 rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white"
+                className="flex-1 rounded-2xl bg-accent py-3 text-sm font-semibold text-white"
               >
                 Ver resultado
               </button>
@@ -1252,8 +1252,8 @@ function PainelHistorico({
 
 function BlocoDash({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
-    <section id={id} className="grid scroll-mt-4 gap-3 rounded-3xl border border-[#d5dee8] bg-[#f7f9fc] p-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-[#1e3a5f]">{titulo}</h2>
+    <section id={id} className="grid scroll-mt-4 gap-3 rounded-3xl border border-rule bg-surface-2 p-3">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-fg">{titulo}</h2>
       {children}
     </section>
   );
@@ -1465,19 +1465,19 @@ function RankingDoDia({
         </p>
       </div>
       {maquinas.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#d5dee8] bg-white px-4 py-6 text-center text-sm text-muted">
+        <p className="rounded-2xl border border-dashed border-rule bg-white px-4 py-6 text-center text-sm text-muted">
           {avisoCarga ?? "Sem perdas neste recorte."}
         </p>
       ) : (
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {maquinas.map((item) => (
-            <article key={item.machine} className="min-w-0 overflow-hidden rounded-2xl border border-[#d5dee8] bg-white">
+            <article key={item.machine} className="min-w-0 overflow-hidden rounded-2xl border border-rule bg-white">
               <div className="h-1" style={{ background: corDaMaquina(item.machine) }} />
-              <header className="flex items-center justify-between gap-3 bg-[#f7f9fc] px-3 py-2">
+              <header className="flex items-center justify-between gap-3 bg-surface-2 px-3 py-2">
                 <h4 className="text-sm font-semibold">{item.machine}</h4>
                 <p className="text-sm font-semibold tabular-nums">{item.total} pares</p>
               </header>
-              <div className="grid w-full grid-cols-[0.55rem_minmax(0,1fr)_2.6rem_3.5rem] gap-x-2 bg-[#e8eef5] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-[#1e3a5f]">
+              <div className="grid w-full grid-cols-[0.55rem_minmax(0,1fr)_2.6rem_3.5rem] gap-x-2 bg-inset px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-fg">
                 <span />
                 <span>Número</span>
                 <span className="text-right">Pares</span>
@@ -1493,7 +1493,7 @@ function RankingDoDia({
                     <button
                       type="button"
                       onClick={() => setMolde({ machine: item.machine, numero: linha.numero, referencia: linha.referencia })}
-                      className="min-w-0 break-words text-left font-semibold leading-tight text-[#1e3a5f] underline decoration-[#4682B4] decoration-1 underline-offset-2"
+                      className="min-w-0 break-words text-left font-semibold leading-tight text-fg underline decoration-[#4682B4] decoration-1 underline-offset-2"
                     >
                       {rotuloNumero(linha.numero, linha.referencia)}
                     </button>
@@ -1502,8 +1502,8 @@ function RankingDoDia({
                   </li>
                 ))}
               </ol>
-              <footer className="border-t border-[#e6ebf2] bg-[#f7f9fc] px-3 py-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#1e3a5f]">Principais motivos</p>
+              <footer className="border-t border-[#e6ebf2] bg-surface-2 px-3 py-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-fg">Principais motivos</p>
                 {item.motivos.length > 0 ? (
                   <ol className="mt-1 grid gap-0.5">
                     {item.motivos.map((motivo, index) => (
@@ -1770,7 +1770,7 @@ function EvolucaoMolde({
               {formatDateBR(INICIO_LINHA)} até {formatDateBR(ate)} · um ponto por dia
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-[#1e3a5f]">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-fg">
             <X className="size-5" />
           </button>
         </div>
@@ -1785,12 +1785,12 @@ function EvolucaoMolde({
               <GraficoLinha pontos={pontos} ativo={escolhido?.id ?? null} onAtivo={setAtivo} />
             </Rolagem>
             {escolhido ? (
-              <div className="mt-3 rounded-2xl border border-[#d5dee8] bg-[#f7f9fc] p-3">
+              <div className="mt-3 rounded-2xl border border-rule bg-surface-2 p-3">
                 <p className="text-sm font-semibold">{escolhido.nome}</p>
                 <p className="mt-1 font-display text-3xl leading-none tabular-nums">
                   {escolhido.pares} {escolhido.pares === 1 ? "par" : "pares"}
                 </p>
-                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-[#1e3a5f]">Perdas deste número</p>
+                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-fg">Perdas deste número</p>
                 {motivos.length === 0 ? (
                   <p className="mt-1 text-sm text-muted">Sem perda neste dia.</p>
                 ) : (
@@ -1836,9 +1836,9 @@ function BarraDash({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#d5dee8] bg-white px-3 py-3 lg:flex-row lg:items-center">
+    <div className="flex flex-col gap-3 rounded-2xl border border-rule bg-white px-3 py-3 lg:flex-row lg:items-center">
       {children ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div> : null}
-      <div className="grid h-11 shrink-0 grid-cols-2 overflow-hidden rounded-xl border border-[#d5dee8] lg:w-[26rem]">
+      <div className="grid h-11 shrink-0 grid-cols-2 overflow-hidden rounded-xl border border-rule lg:w-[26rem]">
         {(
           [
             ["geral", "Visão geral"],
@@ -1851,7 +1851,7 @@ function BarraDash({
             onClick={() => onAba(id)}
             className={cx(
               "px-3 text-sm font-semibold lg:text-base",
-              aba === id ? "bg-[#2457b8] text-white" : "bg-white text-fg",
+              aba === id ? "bg-accent text-accent-ink" : "bg-white text-fg",
             )}
           >
             {label}
@@ -1884,9 +1884,9 @@ function CartaoResumo({
     <article
       className={cx(
         "rounded-2xl p-4",
-        tom === "azul" && "bg-[#4682B4] text-white",
-        tom === "escuro" && "bg-[#1e3a5f] text-white",
-        claro && "border border-[#d5dee8] bg-white text-fg",
+        tom === "azul" && "bg-accent text-white",
+        tom === "escuro" && "bg-fg text-white",
+        claro && "border border-rule bg-white text-fg",
       )}
     >
       <p className={cx("text-xs font-semibold uppercase tracking-wide", claro ? "text-muted" : "text-white/75")}>{titulo}</p>
@@ -1923,7 +1923,7 @@ function BarrasDuplas({
   const maximo = Math.max(1, ...grupos.flatMap((item) => [item.producao, item.perdas]));
   const vazio = grupos.every((item) => item.producao === 0 && item.perdas === 0);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold">{titulo}</h3>
         <div className="flex gap-3 text-xs font-semibold">
@@ -2005,7 +2005,7 @@ function GraficoCircular({
   const frente = fatias.find((item) => item.ativo) ?? fatias[0];
 
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <h3 className="text-base font-semibold">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
@@ -2090,7 +2090,7 @@ function RankingBarras({
   const maximo = Math.max(1, ...itens.map((item) => item.valor));
   const total = itens.reduce((soma, item) => soma + item.valor, 0);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <h3 className="text-base font-semibold">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
@@ -2157,7 +2157,7 @@ function RankingBarras({
                     <span className="block text-muted">{percentual}%</span>
                   </p>
                 </div>
-                <span className="mt-1.5 block h-2.5 overflow-hidden rounded-sm bg-[#e7eef5]">
+                <span className="mt-1.5 block h-2.5 overflow-hidden rounded-sm bg-inset">
                   <span
                     className="block h-full rounded-full"
                     style={{
@@ -2196,7 +2196,7 @@ function RankingNumeros({
 }) {
   const lista = rankNumeros(entries, limite);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <h3 className="text-sm font-semibold">{titulo}</h3>
       <p className="text-xs text-muted">{lista.reduce((soma, item) => soma + item.pares, 0)} pares</p>
       {lista.length === 0 ? (
@@ -2428,7 +2428,7 @@ function PainelMesa({
         </div>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
             <h3 className="text-base font-semibold">Pares por máquina</h3>
             <Barras
               itens={porMaquina.map((item) => ({
@@ -2440,7 +2440,7 @@ function PainelMesa({
               onPick={(nome) => setFoco((atual) => (atual === nome ? null : (nome as MachineId)))}
             />
           </section>
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
             <h3 className="text-base font-semibold">Composição das perdas</h3>
             <div className="mt-2">
               <Rosca fatias={porProblema.map((item) => ({ nome: item.name, valor: item.solas }))} />
@@ -2462,7 +2462,7 @@ function PainelMesa({
         />
 
         {foco ? (
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-semibold">Matrizaria · {foco}</h3>
               {onDelete && editaveis.length > 0 ? (
@@ -2478,13 +2478,13 @@ function PainelMesa({
                         setPedirExclusao(false);
                         onDelete(editaveis);
                       }}
-                      className="rounded-full bg-[#9b3a34] px-3 py-1 font-semibold text-white"
+                      className="rounded-full bg-no px-3 py-1 font-semibold text-no-ink"
                     >
                       Excluir
                     </button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setPedirExclusao(true)} className="text-sm font-semibold text-[#9b3a34]">
+                  <button type="button" onClick={() => setPedirExclusao(true)} className="text-sm font-semibold text-no">
                     Excluir apontamentos abertos
                   </button>
                 )
@@ -2494,14 +2494,14 @@ function PainelMesa({
           </section>
         ) : null}
 
-        <section className="overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+        <section className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="flex items-center justify-between px-4 py-3">
             <h3 className="text-base font-semibold">Detalhe do apontamento</h3>
             <p className="text-xs text-muted">{linhas.length} linhas</p>
           </div>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="sticky top-0 bg-[#f6f8fc] text-[11px] uppercase tracking-wide text-muted">
+              <thead className="sticky top-0 bg-surface-2 text-[11px] uppercase tracking-wide text-muted">
                 <tr>
                   {["Máquina", "Estação", "Lado", "Nº", "Ref.", "Perda", "Solas", "Pares"].map((coluna) => (
                     <th key={coluna} className="whitespace-nowrap px-3 py-2 font-semibold">
@@ -2519,7 +2519,7 @@ function PainelMesa({
                   </tr>
                 ) : (
                   linhas.map((linha, index) => (
-                    <tr key={linha.key} className={index % 2 === 0 ? "bg-white" : "bg-[#f8fafc]"}>
+                    <tr key={linha.key} className={index % 2 === 0 ? "bg-white" : "bg-surface-2"}>
                       <td className="whitespace-nowrap px-3 py-1.5 font-semibold">{linha.machine}</td>
                       <td className="px-3 py-1.5 tabular-nums">
                         {linha.outroId ? `Troca ${linha.station >= 1 ? pad2(linha.station) : ""}`.trim() : pad2(linha.station)}
@@ -2540,7 +2540,7 @@ function PainelMesa({
       </div>
 
       <aside className="grid content-start gap-4 xl:sticky xl:top-3">
-        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <p className="text-sm font-semibold">Filtros</p>
           <div className="mt-3">
             <SeletorDia date={state.date} today={today} onDate={onDate} />
@@ -2551,10 +2551,10 @@ function PainelMesa({
               <TurnoPicker value={state.turno} onChange={onTurno} />
             </div>
           ) : (
-            <p className="mt-1 rounded-xl bg-[#f7f9fc] px-3 py-2 text-sm font-semibold">{TURNO_LABEL[state.turno]}</p>
+            <p className="mt-1 rounded-xl bg-surface-2 px-3 py-2 text-sm font-semibold">{TURNO_LABEL[state.turno]}</p>
           )}
         </section>
-        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <p className="text-sm font-semibold">Máquina</p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <button
@@ -2562,7 +2562,7 @@ function PainelMesa({
               onClick={() => setFoco(null)}
               className={cx(
                 "rounded-xl px-2 py-2 text-left text-sm font-semibold",
-                foco === null ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                foco === null ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
               )}
             >
               Todas
@@ -2574,7 +2574,7 @@ function PainelMesa({
                 onClick={() => setFoco((atual) => (atual === machine ? null : machine))}
                 className={cx(
                   "rounded-xl px-2 py-2 text-left text-sm font-semibold",
-                  foco === machine ? "bg-[#2457b8] text-white" : "bg-[#f3f6fb] text-fg",
+                  foco === machine ? "bg-accent text-accent-ink" : "bg-surface-2 text-fg",
                 )}
               >
                 {machine}
@@ -2616,7 +2616,7 @@ function Kpi({
     verde: "bg-gradient-to-br from-[#129a78] to-[#3ddea4]",
   }[tom];
   return (
-    <section className={cx("rounded-3xl px-4 py-4 text-white shadow-[0_12px_28px_rgba(47,84,150,0.16)]", fundo)}>
+    <section className={cx("rounded-3xl px-4 py-4 text-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]", fundo)}>
       <p className="text-sm font-semibold text-white/80">{titulo}</p>
       <p className="mt-2 font-display text-5xl leading-none tabular-nums">{valor}</p>
       {detalhe ? <p className="mt-2 line-clamp-2 text-xs leading-snug text-white/85">{detalhe}</p> : null}
@@ -2691,7 +2691,7 @@ function Barras({
     <div className="mt-3 grid gap-2.5">
       {itens.map((item, index) => {
         const barra = (
-          <span className="h-3 overflow-hidden rounded-full bg-[#eef2f8]">
+          <span className="h-3 overflow-hidden rounded-full bg-inset">
             <span
               className="block h-full rounded-full"
               style={{
@@ -2998,7 +2998,7 @@ function CorrigirProducao({
               {formatDateBR(date)} · {TURNO_LABEL[turno]}. Campo vazio não altera. Zero zera.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-[#1e3a5f]">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-fg">
             <X className="size-5" />
           </button>
         </div>
@@ -3008,7 +3008,7 @@ function CorrigirProducao({
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {numeros.map((numero) => (
-                <label key={numero} className="rounded-2xl border border-[#d5dee8] bg-[#f7f9fc] p-3 text-center">
+                <label key={numero} className="rounded-2xl border border-rule bg-surface-2 p-3 text-center">
                   <span className="font-display text-2xl leading-none">{numero}</span>
                   <input
                     inputMode="numeric"
@@ -3019,7 +3019,7 @@ function CorrigirProducao({
                       const limpo = event.target.value.replace(/\D/g, "").slice(0, 6);
                       setValores((atual) => ({ ...atual, [numero]: limpo }));
                     }}
-                    className="mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums"
+                    className="mt-2 w-full rounded-xl border border-rule bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums"
                   />
                 </label>
               ))}
@@ -3031,9 +3031,9 @@ function CorrigirProducao({
               placeholder="Outro número"
               maxLength={32}
               onChange={(event) => setNovo(event.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] px-3 py-3 text-base"
+              className="min-w-0 flex-1 rounded-xl border border-rule bg-surface-2 px-3 py-3 text-base"
             />
-            <button type="button" onClick={acrescentar} className="rounded-xl bg-[#f3f6fb] px-3 text-sm font-semibold">
+            <button type="button" onClick={acrescentar} className="rounded-xl bg-surface-2 px-3 text-sm font-semibold">
               Incluir
             </button>
           </div>
@@ -3165,7 +3165,7 @@ function EditarPerdas({
               {formatDateBR(state.date)} · {TURNO_LABEL[state.turno]}. Digite o total. Só grava em Salvar.
             </p>
           </div>
-          <button type="button" onClick={pedirFechar} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-[#1e3a5f]">
+          <button type="button" onClick={pedirFechar} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-fg">
             <X className="size-5" />
           </button>
         </div>
@@ -3177,7 +3177,7 @@ function EditarPerdas({
               {grupos.map((grupo) => {
                 const campo = campos[grupo.ids[0]] ?? campoInicial(grupo.ids.length);
                 return (
-                  <div key={grupo.ids[0]} className="flex items-center gap-2 rounded-2xl border border-[#d5dee8] px-3 py-2.5">
+                  <div key={grupo.ids[0]} className="flex items-center gap-2 rounded-2xl border border-rule px-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug">{grupo.rotulo}</p>
                       <p className="text-xs leading-snug text-muted">{grupo.detalhe}</p>
@@ -3191,7 +3191,7 @@ function EditarPerdas({
                         const n = Number(digitos) || 0;
                         setCampos((lista) => ({ ...lista, [grupo.ids[0]]: { texto: String(n), modo: "total", ancora: n, digitos } }));
                       }}
-                      className="h-12 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f7f9fc] text-center font-display text-2xl leading-none tabular-nums"
+                      className="h-12 w-16 shrink-0 rounded-xl border border-rule bg-surface-2 text-center font-display text-2xl leading-none tabular-nums"
                     />
                   </div>
                 );
@@ -3279,9 +3279,9 @@ function AcompanhamentoDiario({
           aria-label={toque ? "Enviar imagens" : "Baixar imagens"}
           disabled={busy !== null || shown.length === 0}
           onClick={onPhoto}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#d5dee8] bg-white px-3 text-sm font-semibold disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rule bg-white px-3 text-sm font-semibold disabled:opacity-50"
         >
-          <ImageDown className="size-4 text-[#4682B4]" />
+          <ImageDown className="size-4 text-accent" />
           {busy === "foto" ? "…" : "Enviar"}
         </button>
       </div>
@@ -3300,14 +3300,14 @@ function AcompanhamentoDiario({
               <button
                 type="button"
                 onClick={() => setEdicao({ machine: edicao.machine, passo: "producao" })}
-                className="rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white"
+                className="rounded-2xl bg-accent py-3 text-sm font-semibold text-white"
               >
                 Produção
               </button>
               <button
                 type="button"
                 onClick={() => setEdicao({ machine: edicao.machine, passo: "perdas" })}
-                className="rounded-2xl bg-[#f3f6fb] py-3 text-sm font-semibold"
+                className="rounded-2xl bg-surface-2 py-3 text-sm font-semibold"
               >
                 Perdas
               </button>
@@ -3355,13 +3355,13 @@ function AcompanhamentoDiario({
               .sort((a, b) => b.pares - a.pares)
               .slice(0, 3);
             return (
-              <article key={machine} className="flex min-w-0 flex-col rounded-3xl bg-white p-3 shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+              <article key={machine} className="flex min-w-0 flex-col rounded-3xl bg-white p-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-3xl leading-none">{machine}</h3>
                   <button
                     type="button"
                     onClick={() => setEdicao({ machine, passo: "escolha" })}
-                    className="rounded-xl border border-[#d5dee8] bg-[#f7f9fc] px-3 py-2 text-sm font-semibold text-[#1e3a5f]"
+                    className="rounded-xl border border-rule bg-surface-2 px-3 py-2 text-sm font-semibold text-fg"
                   >
                     Editar
                   </button>
@@ -3414,14 +3414,14 @@ function AcompanhamentoDiario({
                   <button
                     type="button"
                     onClick={() => abrir(machine, "apontamentos")}
-                    className="rounded-2xl bg-[#4682B4] py-2.5 text-sm font-semibold text-white"
+                    className="rounded-2xl bg-accent py-2.5 text-sm font-semibold text-white"
                   >
                     Apontamentos
                   </button>
                   <button
                     type="button"
                     onClick={() => abrir(machine, "matrizaria")}
-                    className="rounded-2xl bg-[#f3f6fb] py-2.5 text-sm font-semibold text-[#4682B4]"
+                    className="rounded-2xl bg-surface-2 py-2.5 text-sm font-semibold text-accent"
                   >
                     Estações
                   </button>
@@ -3458,7 +3458,7 @@ function AcompanhamentoDiario({
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   {estacoes.map((item) => (
-                    <article key={item.chave} className="rounded-2xl bg-[#f7f9fd] p-3">
+                    <article key={item.chave} className="rounded-2xl bg-miolo p-3">
                       <h4 className="font-display text-2xl leading-none">
                         {item.troca ? "Troca " : ""}
                         {item.titulo}
@@ -3480,7 +3480,7 @@ function AcompanhamentoDiario({
               )}
               {painel.tipo === "apontamentos" && onDelete && editaveis.length > 0 ? (
                 pedir ? (
-                  <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f7f9fd] px-3 py-2">
+                  <div className="mt-3 flex items-center gap-2 rounded-2xl bg-miolo px-3 py-2">
                     <span className="min-w-0 flex-1 text-sm font-semibold">
                       Excluir {editaveis.length} apontamento{editaveis.length === 1 ? "" : "s"} desta máquina?
                     </span>
@@ -3494,13 +3494,13 @@ function AcompanhamentoDiario({
                         setPainel(null);
                         onDelete(editaveis);
                       }}
-                      className="rounded-xl bg-[#9b3a34] px-3 py-2 text-sm font-semibold text-white"
+                      className="rounded-xl bg-no px-3 py-2 text-sm font-semibold text-no-ink"
                     >
                       Excluir
                     </button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setPedir(true)} className="mt-3 text-sm font-semibold text-[#9b3a34]">
+                  <button type="button" onClick={() => setPedir(true)} className="mt-3 text-sm font-semibold text-no">
                     Excluir apontamentos
                   </button>
                 )
@@ -3540,7 +3540,7 @@ function MaquinaDoDia({
   const estacoes = estacoesDoDia(state, machine, lines).filter((item) => item.pares > 0);
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_rgba(47,84,150,0.08)]">
+    <section className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <button type="button" onClick={onToggle} aria-expanded={aberta} className="w-full px-4 py-4 text-left">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -3568,7 +3568,7 @@ function MaquinaDoDia({
         <button
           type="button"
           onClick={() => setGrade((value) => !value)}
-          className="flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#f3f6fb] text-sm font-semibold text-[#4682B4]"
+          className="flex min-h-11 w-full items-center justify-center rounded-2xl bg-surface-2 text-sm font-semibold text-accent"
         >
           {grade ? "Ocultar matrizaria" : "Ver matrizaria"}
         </button>
@@ -3581,7 +3581,7 @@ function MaquinaDoDia({
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {estacoes.map((item) => (
-                <article key={item.chave} className="rounded-2xl bg-[#f7f9fd] p-3">
+                <article key={item.chave} className="rounded-2xl bg-miolo p-3">
                   <h4 className="font-display text-2xl leading-none">
                     {item.troca ? "Troca " : ""}
                     {item.titulo}
@@ -3603,7 +3603,7 @@ function MaquinaDoDia({
           )}
           {onDelete && editaveis.length > 0 ? (
             pedir ? (
-              <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#f7f9fd] px-3 py-2">
+              <div className="mt-3 flex items-center gap-2 rounded-2xl bg-miolo px-3 py-2">
                 <span className="min-w-0 flex-1 text-sm font-semibold">
                   Excluir {editaveis.length} apontamento{editaveis.length === 1 ? "" : "s"} desta máquina?
                 </span>
@@ -3616,13 +3616,13 @@ function MaquinaDoDia({
                     setPedir(false);
                     onDelete(editaveis);
                   }}
-                  className="rounded-xl bg-[#9b3a34] px-3 py-2 text-sm font-semibold text-white"
+                  className="rounded-xl bg-no px-3 py-2 text-sm font-semibold text-no-ink"
                 >
                   Excluir
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={() => setPedir(true)} className="mt-2 py-2 text-sm font-semibold text-[#9b3a34]">
+              <button type="button" onClick={() => setPedir(true)} className="mt-2 py-2 text-sm font-semibold text-no">
                 Excluir apontamentos
               </button>
             )
@@ -3788,7 +3788,7 @@ function FichaSheet({
                       setAskDelete(false);
                       onDelete(editable);
                     }}
-                    className="shrink-0 rounded-tile bg-[#9b3a34] px-3 py-2 text-sm font-semibold text-white"
+                    className="shrink-0 rounded-tile bg-no px-3 py-2 text-sm font-semibold text-no-ink"
                   >
                     Excluir
                   </button>
@@ -3797,7 +3797,7 @@ function FichaSheet({
                 <button
                   type="button"
                   onClick={() => setAskDelete(true)}
-                  className="flex min-h-11 w-full items-center justify-center rounded-tile bg-surface-2 font-semibold text-[#9b3a34]"
+                  className="flex min-h-11 w-full items-center justify-center rounded-tile bg-surface-2 font-semibold text-no"
                 >
                   Excluir apontamentos
                 </button>

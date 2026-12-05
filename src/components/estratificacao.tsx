@@ -1724,7 +1724,6 @@ export function EstratificacaoApp() {
     });
   }
 
-  const header = headerFor(screen);
   const telaFixa = screen.kind === "hub" || screen.kind === "papel";
   const telaProducao = screen.kind === "producao";
   const telaEstacoes = screen.kind === "stations";
@@ -1751,19 +1750,16 @@ export function EstratificacaoApp() {
                   Injeção EVA
                 </h1>
                 <p className="font-display text-xl leading-none text-fg">(Sobral)</p>
-                {header.context ? (
-                  <p className="mt-1 truncate text-sm font-semibold text-muted">{header.context}</p>
-                ) : null}
               </>
             )}
             {cloud === true ? (
               <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-accent">
-                <span className="size-2.5 shrink-0 rounded-full bg-[#2f7d4a]" />
+                <span className="size-2.5 shrink-0 rounded-full bg-ok" />
                 Server: Online
               </p>
             ) : cloud === false ? (
               <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-muted">
-                <span className="size-2.5 shrink-0 rounded-full bg-[#c4342d]" />
+                <span className="size-2.5 shrink-0 rounded-full bg-no" />
                 Server: Offline
               </p>
             ) : null}
@@ -1830,7 +1826,7 @@ export function EstratificacaoApp() {
               <Menu className="size-5" />
             </button>
             {menuAberto ? (
-              <div className="absolute right-0 top-full mt-2 w-64 rounded-3xl border border-line bg-surface p-2 shadow-[0_16px_40px_rgba(30,58,95,0.18)]">
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-3xl border border-line bg-surface p-2 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
                 {(
                   [
                     { kind: "fechamento" as const, nome: "Fechamento", icone: ClipboardList },
@@ -1972,28 +1968,10 @@ export function EstratificacaoApp() {
             </Suspense>
           ) : null}
 
-          {screen.kind === "produtos" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo os produtos…</p>}>
-              <AcompanhamentoHoras
-                aoVoltar={horasDentro}
-                onProducao={() => undefined}
-                enviarProducao={false}
-                remoto={null}
-                onGravar={() => undefined}
-                modelos={state.modelos}
-                somenteProdutos
-                catalogoRemoto={catalogoRemoto}
-                onCatalogo={(pacote) => {
-                  void pushApontamentos({ data: { catalogo: pacote } }).catch(() => undefined);
-                }}
-              />
-            </Suspense>
-          ) : null}
-
           {screen.kind === "config" ? (
             <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
               <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Configurações</h2>
-              <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] p-3">
+              <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
                 <div className="grid gap-2">
                   <button
                     type="button"
@@ -2049,7 +2027,7 @@ export function EstratificacaoApp() {
                       const [ladoA, ladoB] = variantesDe(machine);
                       const opcoes = [machine, ladoA, ladoB] as const;
                       return (
-                        <div key={machine} className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3">
+                        <div key={machine} className="rounded-2xl border border-rule bg-miolo px-3 py-3">
                           <p className="text-center font-display text-2xl leading-none">{machine}</p>
                           <div className="mt-3 grid grid-cols-3 gap-2">
                             {opcoes.map((id) => {
@@ -2102,43 +2080,6 @@ export function EstratificacaoApp() {
                     }}
                   />
                 </Suspense>
-              </div>
-            </div>
-          ) : null}
-
-          {screen.kind === "lados" ? (
-            <div className="mx-auto w-full max-w-md">
-              <div className="grid gap-2">
-                {MAQUINAS_PISO.map((machine) => {
-                  const [ladoA, ladoB] = variantesDe(machine);
-                  const opcoes = [machine, ladoA, ladoB] as const;
-                  return (
-                    <div key={machine} className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3">
-                      <span className="font-display text-3xl leading-none">{machine}</span>
-                      <div className="flex gap-1">
-                        {opcoes.map((id) => {
-                          const ligado = state.modelos.includes(id);
-                          const nome = id === machine ? "Base" : id.endsWith("A") ? "A" : "B";
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              aria-pressed={ligado}
-                              aria-label={`${ligado ? "Desligar" : "Ligar"} ${id}`}
-                              onClick={() => alternarLado(id)}
-                              className={cx(
-                                "min-w-11 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold",
-                                ligado ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted",
-                              )}
-                            >
-                              {nome}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           ) : null}
@@ -2279,7 +2220,7 @@ export function EstratificacaoApp() {
           type="button"
           aria-label="Voltar ao início"
           onClick={() => scroller.current?.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-24 right-4 z-40 grid size-11 place-items-center rounded-full border border-[#d5dee8] bg-white text-[#1e3a5f] shadow-[0_8px_20px_rgba(30,58,95,0.16)] lg:bottom-6"
+          className="fixed bottom-24 right-4 z-40 grid size-11 place-items-center rounded-full border border-rule bg-white text-fg shadow-[0_8px_24px_rgba(29,42,58,0.06)] lg:bottom-6"
         >
           <ChevronDown className="size-5 rotate-180" />
         </button>
@@ -2322,79 +2263,6 @@ function Loading() {
         </div>
       </header>
     </main>
-  );
-}
-
-function headerFor(screen: Screen): { context: string } {
-  switch (screen.kind) {
-    case "turnos":
-      return { context: "" };
-    case "machines":
-      return { context: "" };
-    case "modelo":
-      return { context: "" };
-    case "ask":
-      return { context: `Máquina ${screen.machine}` };
-    case "cor":
-      return { context: `Máquina ${screen.machine} · cor` };
-    case "troca-cor":
-      return { context: `Máquina ${screen.machine} · troca de cor` };
-    case "matrices":
-      return { context: "" };
-    case "hub":
-      return { context: "" };
-    case "producao":
-      return { context: "" };
-    case "stations":
-      return { context: "" };
-    case "outros":
-      return { context: `Máquina ${screen.machine} · troca de matriz` };
-    case "side":
-      return { context: "" };
-    case "problems":
-      return { context: "" };
-    case "sheet":
-      return { context: "Lançamentos" };
-    case "fechamento":
-      return { context: "" };
-    case "horas":
-      return { context: "" };
-    case "produtos":
-      return { context: "" };
-    case "lados":
-      return { context: "Lados" };
-    case "config":
-      return { context: "" };
-    case "menu":
-      return { context: "" };
-    case "papel":
-      return { context: "" };
-  }
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-semibold text-muted">{label}</span>
-      <input
-        value={value}
-        placeholder={placeholder}
-        maxLength={32}
-        autoComplete="off"
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-tile border border-line bg-surface-2 px-3 py-3 text-base text-fg placeholder:text-muted"
-      />
-    </label>
   );
 }
 
@@ -2630,15 +2498,15 @@ function ProducaoScreen({
       <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <div className="mx-auto w-fit shrink-0">
           <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
-          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+          <div className="mt-3 h-px w-full bg-hair" />
         </div>
         <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-        <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+        <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">Produção</p>
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
           </div>
-          <div className="border-x border-[#d5dee8] px-2 py-3">
+          <div className="border-x border-rule px-2 py-3">
             <p className="text-xs font-semibold text-muted">Perdas</p>
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{perdas}</p>
           </div>
@@ -2649,7 +2517,7 @@ function ProducaoScreen({
         </div>
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {numeros.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-[#d5dee8] bg-[#f2f2f2] px-4 py-8 text-center text-base text-muted">
+          <p className="mt-4 rounded-2xl border border-dashed border-rule bg-miolo px-4 py-8 text-center text-base text-muted">
             Sem matrizaria.
           </p>
         ) : (
@@ -2658,7 +2526,7 @@ function ProducaoScreen({
               <label
                 key={item.id}
                 data-bloco=""
-                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
               >
                 <span className="font-display text-4xl leading-none">Nº {item.numero}</span>
                 <input
@@ -2674,7 +2542,7 @@ function ProducaoScreen({
                     setValores((atual) => ({ ...atual, [item.id]: limpo }));
                   }}
                   className={cx(
-                    "mt-2 w-full rounded-xl border border-[#d5dee8] bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
+                    "mt-2 w-full rounded-xl border border-rule bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
                     livre ? "" : "text-muted",
                   )}
                 />
@@ -2739,7 +2607,7 @@ function MachinesScreen({
       <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <div className="mx-auto w-fit shrink-0">
           <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
-          <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+          <div className="mt-3 h-px w-full bg-hair" />
         </div>
         <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
         <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
@@ -2751,10 +2619,10 @@ function MachinesScreen({
                 key={machine}
                 type="button"
                 onClick={() => onOpen(machine)}
-                className="flex min-h-28 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
               >
                 <span className="font-display text-4xl leading-none">{machine}</span>
-                <span className="mx-1 mt-2 h-px bg-[#b7c6d6]" />
+                <span className="mx-1 mt-2 h-px bg-hair" />
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center">
                   {count > 0 ? (
                     <>
@@ -2791,140 +2659,6 @@ function ModeloScreen({ opcoes, onPick }: { opcoes: MachineId[]; onPick: (machin
           {id}
         </button>
       ))}
-    </div>
-  );
-}
-
-function CorScreen({ machine, onSave }: { machine: MachineId; onSave: (nome: string) => void }) {
-  const [nome, setNome] = useState("");
-  return (
-    <div>
-      <h2 className="font-display text-4xl leading-none">{machine}</h2>
-      <div className="mt-4">
-        <Field label="Cor" value={nome} placeholder="Preto" onChange={setNome} />
-      </div>
-      <button
-        type="button"
-        onClick={() => onSave(nome)}
-        className="mt-4 w-full rounded-tile bg-accent py-4 font-display text-3xl leading-none text-accent-ink"
-      >
-        Começar
-      </button>
-    </div>
-  );
-}
-
-function TrocaCorScreen({
-  state,
-  machine,
-  corId,
-  offDay,
-  onSave,
-}: {
-  state: State;
-  machine: MachineId;
-  corId: string;
-  offDay: boolean;
-  onSave: (nome: string, stations: number[], grades: Record<string, StationConfig>) => void;
-}) {
-  const origem = state.cores.find((item) => item.id === corId);
-  const [nome, setNome] = useState("");
-  const [escolhidas, setEscolhidas] = useState<number[]>([]);
-  const [grades, setGrades] = useState<Record<string, StationConfig>>({});
-
-  function alternar(station: number) {
-    setEscolhidas((atual) => {
-      if (atual.includes(station)) {
-        setGrades((base) => {
-          const next = { ...base };
-          delete next[String(station)];
-          return next;
-        });
-        return atual.filter((item) => item !== station);
-      }
-      const config = origem?.grades[String(station)] ?? state.stations[stationKey(machine, station)] ?? emptyConfig();
-      setGrades((base) => ({ ...base, [String(station)]: config }));
-      return [...atual, station].sort((a, b) => a - b);
-    });
-  }
-
-  function patch(station: number, config: StationConfig) {
-    setGrades((base) => ({ ...base, [String(station)]: config }));
-  }
-
-  return (
-    <div>
-      <h2 className="font-display text-4xl leading-none">Troca de cor</h2>
-      <div className="mt-4">
-        <Field label="Nome da cor" value={nome} placeholder="Azul" onChange={setNome} />
-      </div>
-      <p className="mb-2 mt-4 text-sm font-semibold text-muted">Estações que mudaram</p>
-      <div className="grid grid-cols-4 gap-2">
-        {STATIONS.map((station) => {
-          const ligada = escolhidas.includes(station);
-          return (
-            <button
-              key={station}
-              type="button"
-              onClick={() => alternar(station)}
-              className={cx(
-                "rounded-tile py-3 font-display text-2xl leading-none",
-                ligada ? "bg-accent text-accent-ink" : "border border-line bg-surface",
-              )}
-            >
-              {pad2(station)}
-            </button>
-          );
-        })}
-      </div>
-      {escolhidas.map((station) => {
-        const config = grades[String(station)] ?? emptyConfig();
-        return (
-          <div key={station} className="mt-4 rounded-tile border border-line bg-surface p-3">
-            <p className="text-sm font-semibold">Estação {pad2(station)}</p>
-            {config.ambos ? (
-              <NumberPair
-                numeros={numerosDaMaquina(machine)}
-                numero={config.numero}
-                referencia={config.referencia}
-                onNumero={(numero) => patch(station, { ...config, numero })}
-                onReferencia={(referencia) => patch(station, { ...config, referencia })}
-              />
-            ) : (
-              <div className="grid gap-3">
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-muted">Esquerda</p>
-                  <NumberPair
-                    numeros={numerosDaMaquina(machine)}
-                    numero={config.esq.numero}
-                    referencia={config.esq.referencia}
-                    onNumero={(numero) => patch(station, { ...config, esq: { ...config.esq, numero } })}
-                    onReferencia={(referencia) => patch(station, { ...config, esq: { ...config.esq, referencia } })}
-                  />
-                </div>
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-muted">Direita</p>
-                  <NumberPair
-                    numeros={numerosDaMaquina(machine)}
-                    numero={config.dir.numero}
-                    referencia={config.dir.referencia}
-                    onNumero={(numero) => patch(station, { ...config, dir: { ...config.dir, numero } })}
-                    onReferencia={(referencia) => patch(station, { ...config, dir: { ...config.dir, referencia } })}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-      <button
-        type="button"
-        disabled={offDay}
-        onClick={() => onSave(nome, escolhidas, grades)}
-        className="mt-4 w-full rounded-tile bg-accent py-4 font-display text-3xl leading-none text-accent-ink disabled:opacity-50"
-      >
-        Abrir cor
-      </button>
     </div>
   );
 }
@@ -3011,7 +2745,7 @@ function StationsScreen({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <div className="mx-auto w-fit shrink-0">
             <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
-            <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+            <div className="mt-3 h-px w-full bg-hair" />
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
           <div className="relative mt-5 min-h-0 flex-1">
@@ -3053,10 +2787,10 @@ function StationsScreen({
                 if (matrizUnicaNoDia(state.date, config?.ambos)) onOpen(station);
                 else setLadoEstacao(station);
               }}
-              className="flex min-h-32 flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+              className="flex min-h-32 flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
             >
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
-              <span className="mx-2 mt-2 h-px bg-[#b7c6d6]" />
+              <span className="mx-2 mt-2 h-px bg-hair" />
               {config?.ambos ? (
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center px-1">
                   <span className="text-xs font-semibold tracking-wide text-muted">AMBOS</span>
@@ -3070,7 +2804,7 @@ function StationsScreen({
                     <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "esq")}</span>
                     {valor(perdasEsq)}
                   </span>
-                  <span className="flex flex-col items-center border-l border-[#b7c6d6] px-1">
+                  <span className="flex flex-col items-center border-l border-hair px-1">
                     <span className="text-xs font-semibold tracking-wide text-muted">DIR</span>
                     <span className="mt-1 text-sm font-semibold leading-tight break-words">{textoMatriz(config, "dir")}</span>
                     {valor(perdasDir)}
@@ -3118,7 +2852,7 @@ function StationsScreen({
                           setPedindo("");
                           onDeleteOutro(outro.id);
                         }}
-                        className="rounded-full bg-[#9b3a34] px-3 py-1 font-semibold text-white"
+                        className="rounded-full bg-no px-3 py-1 font-semibold text-no-ink"
                       >
                         Excluir
                       </button>
@@ -3127,7 +2861,7 @@ function StationsScreen({
                     <button
                       type="button"
                       onClick={() => setPedindo(outro.id)}
-                      className="mt-2 self-start text-sm font-semibold text-[#9b3a34]"
+                      className="mt-2 self-start text-sm font-semibold text-no"
                     >
                       Excluir
                     </button>
@@ -3216,7 +2950,7 @@ function LadoPopup({
               key={side}
               type="button"
               onClick={() => onEscolher(side)}
-              className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-4 py-4 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+              className="rounded-2xl border border-rule bg-miolo px-4 py-4 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
             >
               <span className="block font-display text-3xl leading-none">{SIDE_LABEL[side]}</span>
               <span className="mt-2 block text-base font-semibold">{textoMatriz(config, side)}</span>
@@ -3286,7 +3020,7 @@ function TrocaPopup({
             style={{ transform: `translateX(-${passoIndice * 100}%)` }}
           >
             <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
-              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+              <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Estação</p>
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {STATIONS.map((item) => (
@@ -3297,7 +3031,7 @@ function TrocaPopup({
                         setStation(item);
                         setPasso("lado");
                       }}
-                      className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                      className="rounded-2xl border border-rule bg-surface py-4 font-display text-3xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
                     >
                       {pad2(item)}
                     </button>
@@ -3306,7 +3040,7 @@ function TrocaPopup({
               </div>
             </div>
             <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
-              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+              <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Lado</p>
                 <div className="mt-2 grid gap-2">
                   <button
@@ -3315,7 +3049,7 @@ function TrocaPopup({
                       setAmbos(true);
                       setPasso("numero");
                     }}
-                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
+                    className="rounded-2xl border border-rule bg-surface py-4 font-display text-3xl leading-none"
                   >
                     Matriz única
                   </button>
@@ -3326,7 +3060,7 @@ function TrocaPopup({
                       setSide("esq");
                       setPasso("numero");
                     }}
-                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
+                    className="rounded-2xl border border-rule bg-surface py-4 font-display text-3xl leading-none"
                   >
                     Esquerda
                   </button>
@@ -3337,7 +3071,7 @@ function TrocaPopup({
                       setSide("dir");
                       setPasso("numero");
                     }}
-                    className="rounded-2xl border border-[#d5dee8] bg-surface py-4 font-display text-3xl leading-none"
+                    className="rounded-2xl border border-rule bg-surface py-4 font-display text-3xl leading-none"
                   >
                     Direita
                   </button>
@@ -3345,10 +3079,10 @@ function TrocaPopup({
               </div>
             </div>
             <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
-              <div className="w-full rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+              <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <div className="mx-auto w-fit">
                   <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
-                  <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                  <div className="mt-2 h-px w-full bg-hair" />
                 </div>
                 <p className="mt-2 text-center font-display text-2xl leading-none text-fg">
                   Estação {pad2(station)} · {ambos ? "Sem lados" : SIDE_LABEL[side]}
@@ -3555,7 +3289,7 @@ function ProblemsScreen({
     <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <div className="mx-auto w-fit shrink-0">
         <p className="text-center font-display text-4xl leading-none tracking-wide text-accent">{titulo}</p>
-        <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+        <div className="mt-2 h-px w-full bg-hair" />
       </div>
       <p className="mt-2 shrink-0 text-center font-display text-2xl leading-none text-fg">{lugar}</p>
       {offDay ? <p className="mt-2 shrink-0 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
@@ -3564,7 +3298,7 @@ function ProblemsScreen({
           {problemasAgrupados().map((grupo) => {
             const aberto = abertos.includes(grupo.titulo);
             return (
-              <section key={grupo.titulo} className="overflow-hidden rounded-2xl border border-[#d5dee8] bg-[#f2f2f2]">
+              <section key={grupo.titulo} className="overflow-hidden rounded-2xl border border-rule bg-miolo">
                 <button
                   type="button"
                   aria-expanded={aberto}
@@ -3585,7 +3319,7 @@ function ProblemsScreen({
                       return (
                         <div
                           key={problem.id}
-                          className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-[#d5dee8] bg-surface px-2 py-2 text-center"
+                          className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-rule bg-surface px-2 py-2 text-center"
                         >
                           <p className="w-full text-xs font-semibold leading-snug break-normal sm:text-sm">{nomeQuebravel(problem.name)}</p>
                           <input
@@ -3598,7 +3332,7 @@ function ProblemsScreen({
                               const n = Number(digitos) || 0;
                               setCampos((atual) => ({ ...atual, [problem.id]: { texto: String(n), modo: "total", ancora: n, digitos } }));
                             }}
-                            className="h-10 w-16 shrink-0 rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-center font-display text-2xl leading-none tabular-nums"
+                            className="h-10 w-16 shrink-0 rounded-xl border border-rule bg-miolo text-center font-display text-2xl leading-none tabular-nums"
                           />
                         </div>
                       );
@@ -3637,11 +3371,11 @@ function ProblemsScreen({
             <p className="text-lg font-semibold">Apontamentos salvos.</p>
             <p className="mt-2 text-base text-muted">Deseja voltar?</p>
             <div className={cx("mt-5 grid gap-2", unica ? "grid-cols-1" : "grid-cols-2")}>
-              <button type="button" onClick={onEstacoes} className="rounded-2xl bg-[#f3f6fb] py-3 text-sm font-semibold">
+              <button type="button" onClick={onEstacoes} className="rounded-2xl bg-surface-2 py-3 text-sm font-semibold">
                 Estações
               </button>
               {unica ? null : (
-                <button type="button" onClick={onLados} className="rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white">
+                <button type="button" onClick={onLados} className="rounded-2xl bg-accent py-3 text-sm font-semibold text-white">
                   Lados
                 </button>
               )}
@@ -3788,7 +3522,7 @@ function MatrixGradeScreen({
       <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
         <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
           <p className="shrink-0 text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
-          <div className="mx-auto mt-5 min-h-0 w-full max-w-md flex-1 overflow-y-auto rounded-[1.25rem] border border-[#d5dee8] bg-[#f2f2f2] px-3 py-4">
+          <div className="mx-auto mt-5 min-h-0 w-full max-w-md flex-1 overflow-y-auto rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
             <p className="text-center font-display text-3xl leading-none text-accent">Selecione o produto:</p>
             {catalogo.produtos.length === 0 ? (
               <p className="mt-4 text-center text-base text-muted">Nenhum produto. Cadastre em Configurações.</p>
@@ -3799,7 +3533,7 @@ function MatrixGradeScreen({
                     key={item.id}
                     type="button"
                     onClick={() => escolherProduto(item.id)}
-                    className="rounded-2xl border border-[#d5dee8] bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                    className="rounded-2xl border border-rule bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
                   >
                     {item.codigo}
                   </button>
@@ -3816,7 +3550,7 @@ function MatrixGradeScreen({
     <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <div className="mx-auto w-fit shrink-0">
         <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
-        <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
+        <div className="mt-3 h-px w-full bg-hair" />
       </div>
       <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none text-fg">{produto.codigo}</p>
       <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
@@ -3827,7 +3561,7 @@ function MatrixGradeScreen({
             <div>
               <div className="mx-auto mb-2 w-fit">
                 <p className="text-center text-base font-semibold text-muted">{titulo}</p>
-                <div className="mt-1 h-px w-full bg-[#b7c6d6]" />
+                <div className="mt-1 h-px w-full bg-hair" />
               </div>
               <NumberPair
                 vertical
@@ -3840,10 +3574,10 @@ function MatrixGradeScreen({
             </div>
           );
           return (
-            <section key={station} className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+            <section key={station} className="rounded-2xl border border-rule bg-miolo px-3 py-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
               <div className="mx-auto w-fit">
                 <p className="text-center font-display text-3xl leading-none">Estação {pad2(station)}</p>
-                <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
+                <div className="mt-2 h-px w-full bg-hair" />
               </div>
               <div className="mt-3 flex items-center justify-center gap-3">
                 <span className="text-sm font-semibold text-muted">Sem lados</span>
@@ -3853,7 +3587,7 @@ function MatrixGradeScreen({
                   aria-checked={draft.ambos}
                   aria-label={`Matriz única na estação ${station}`}
                   onClick={() => patch(index, { ...draft, ambos: !draft.ambos })}
-                  className={cx("relative h-7 w-12 shrink-0 rounded-full", draft.ambos ? "bg-accent" : "bg-[#d5dee8]")}
+                  className={cx("relative h-7 w-12 shrink-0 rounded-full", draft.ambos ? "bg-accent" : "bg-rule")}
                 >
                   <span className={cx("absolute top-1 size-5 rounded-full bg-white shadow-sm", draft.ambos ? "left-6" : "left-1")} />
                 </button>
@@ -3879,7 +3613,7 @@ function MatrixGradeScreen({
                       (referencia) => patch(index, { ...draft, esq: { ...draft.esq, referencia } }),
                     )}
                   </div>
-                  <div className="border-l border-[#b7c6d6] pl-2">
+                  <div className="border-l border-hair pl-2">
                     {lado(
                       "Direita",
                       draft.dir.numero,

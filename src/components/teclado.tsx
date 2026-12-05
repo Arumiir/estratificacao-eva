@@ -403,10 +403,10 @@ export function AvisoSair({ onFicar, onSair }: { onFicar: () => void; onSair: ()
       <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
         <p className="text-center text-lg font-semibold">O que foi digitado não será salvo.</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFicar} className="rounded-2xl bg-[#f3f6fb] py-3 text-sm font-semibold">
+          <button type="button" onClick={onFicar} className="rounded-2xl bg-surface-2 py-3 text-sm font-semibold">
             Ficar
           </button>
-          <button type="button" onClick={onSair} className="rounded-2xl bg-[#2457b8] py-3 text-sm font-semibold text-white">
+          <button type="button" onClick={onSair} className="rounded-2xl bg-accent py-3 text-sm font-semibold text-white">
             Sair
           </button>
         </div>

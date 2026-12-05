@@ -41,6 +41,11 @@
   --color-ok-ink: #f3faf6;
   --color-no: #9b3a34;
   --color-no-ink: #fff7f6;
+  --color-miolo: #f2f2f2;
+  --color-hair: #b7c6d6;
+  --color-rule: #d5dee8;
+  --color-inset: #e8eef4;
+  --color-no-line: #e7c8c6;
 
   --radius-tile: 1.15rem;
 }

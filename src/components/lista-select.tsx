@@ -56,7 +56,7 @@ export function ListaSelect({
             <div
               data-teclado=""
               role="listbox"
-              className="fixed z-[80] overflow-y-auto rounded-2xl border border-[#d5dee8] bg-surface p-1.5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+              className="fixed z-[80] overflow-y-auto rounded-2xl border border-rule bg-surface p-1.5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
               style={{ top: caixa.top, left: caixa.left, width: caixa.width, maxHeight: caixa.maxHeight }}
             >
               {options.map((item) => {
