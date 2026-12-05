@@ -43,7 +43,7 @@ import {
   type Turno,
 } from "@/lib/perdas";
 import { pullEvolucaoMolde, pullHistorico } from "@/lib/apontamentos.functions";
-import { cx, pares, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
+import { cx, Girando, pares, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { AvisoSair, campoInicial, useToque, type Campo } from "@/components/teclado";
 import { perdasPorEstacao, perdasPorMaquina, perdasPorProblema, separarEntradas, somarProducao } from "@/components/painel-calculo";
 
@@ -1774,7 +1774,7 @@ function EvolucaoMolde({
             <X className="size-5" />
           </button>
         </div>
-        {carregando ? <p className="mt-4 text-sm text-muted">Carregando os dias…</p> : null}
+        {carregando ? <Girando /> : null}
         {falha ? <p className="mt-3 text-sm text-[#9b2c2c]">Não carregou o histórico. O mês que já está no painel continua visível.</p> : null}
         {!carregando && (pontos.length === 0 || pontos.every((ponto) => ponto.pares === 0)) ? (
           <p className="mt-4 text-sm text-muted">Sem perda de {formatDateBR(INICIO_LINHA)} até {formatDateBR(ate)}.</p>

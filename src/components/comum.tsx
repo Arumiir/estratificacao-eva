@@ -16,3 +16,14 @@ export function textoPercentual(valor: number | null) {
   if (valor === null) return "—";
   return valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 }
+
+export function Girando() {
+  return (
+    <div className="grid min-h-48 flex-1 place-items-center" role="status" aria-label="Carregando">
+      <svg viewBox="0 0 48 48" className="size-12 animate-spin text-accent" aria-hidden="true">
+        <circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" strokeWidth="4" opacity="0.22" />
+        <path d="M42 24a18 18 0 0 0-18-18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}

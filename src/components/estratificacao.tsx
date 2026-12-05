@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
+import { cx, Girando, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
 import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
@@ -1935,7 +1935,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "fechamento" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo o fechamento…</p>}>
+            <Suspense fallback={<Girando />}>
               <FechamentoTurno
                 state={state}
                 onCommit={commit}
@@ -1947,7 +1947,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "horas" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo as horas…</p>}>
+            <Suspense fallback={<Girando />}>
             <AcompanhamentoHoras
               aoVoltar={horasDentro}
               onProducao={(machine, numero, pares, date, turno) => corrigirProducao(date, machine, turno, { [numero]: pares })}
@@ -2060,7 +2060,7 @@ export function EstratificacaoApp() {
                 className="flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
                 onClick={(event) => event.stopPropagation()}
               >
-                <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo os produtos…</p>}>
+                <Suspense fallback={<Girando />}>
                   <AcompanhamentoHoras
                     aoVoltar={horasDentro}
                     onProducao={() => undefined}
@@ -2101,7 +2101,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "producao" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo a produção…</p>}>
+            <Suspense fallback={<Girando />}>
             <ProducaoScreen
               state={state}
               machine={screen.machine}
@@ -2113,7 +2113,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "ask" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo…</p>}>
+            <Suspense fallback={<Girando />}>
             <AskScreen
               machine={screen.machine}
               onEdit={() => push({ kind: "matrices", machine: screen.machine })}
@@ -2124,7 +2124,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "matrices" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo a grade…</p>}>
+            <Suspense fallback={<Girando />}>
             <MatrixGradeScreen
               state={state}
               machine={screen.machine}
@@ -2136,7 +2136,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "stations" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo as perdas…</p>}>
+            <Suspense fallback={<Girando />}>
             <StationsScreen
               state={state}
               machine={screen.machine}
@@ -2159,7 +2159,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "side" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo…</p>}>
+            <Suspense fallback={<Girando />}>
             <SideScreen
               state={state}
               machine={screen.machine}
@@ -2180,7 +2180,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel === "preparador" && screen.kind === "problems" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo o apontamento…</p>}>
+            <Suspense fallback={<Girando />}>
             <ProblemsScreen
               state={state}
               machine={screen.machine}
@@ -2199,7 +2199,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {papel && screen.kind === "sheet" ? (
-            <Suspense fallback={<p className="py-8 text-center text-sm text-muted">Abrindo o painel…</p>}>
+            <Suspense fallback={<Girando />}>
             <SheetScreen
               state={state}
               today={today}
@@ -2266,9 +2266,9 @@ function Loading() {
             Injeção EVA
           </h1>
           <p className="font-display text-xl leading-none text-fg">(Sobral)</p>
-          <p className="mt-2 text-base text-muted">Carregando o turno…</p>
         </div>
       </header>
+      <Girando />
     </main>
   );
 }
