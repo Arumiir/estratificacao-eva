@@ -1731,33 +1731,24 @@ export function EstratificacaoApp() {
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
       <header className="shrink-0 border-b border-line bg-surface">
         <div className="h-1 bg-accent" />
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 lg:max-w-none lg:px-5">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 lg:max-w-none lg:px-5">
           <div className="min-w-0 flex-1">
             {screen.kind === "sheet" ? (
-              <>
-                <h1 className="font-display text-2xl leading-none tracking-wide text-accent lg:text-4xl">
-                  {papel === "lider" ? "Dashboard geral" : "Lançamentos"}
-                </h1>
-              </>
+              <h1 className="flex items-center gap-1.5 font-display text-2xl leading-none tracking-wide text-accent lg:text-4xl">
+                {papel === "lider" ? "Dashboard geral" : "Lançamentos"}
+                {cloud === true ? <NuvemServidor ligada /> : cloud === false ? <NuvemServidor ligada={false} /> : null}
+              </h1>
             ) : (
               <>
-                <h1 className="font-display text-3xl leading-none tracking-wide text-accent">
+                <h1 className="font-display text-2xl leading-none tracking-wide text-accent">
                   Injeção EVA
                 </h1>
-                <p className="font-display text-xl leading-none text-fg">(Sobral)</p>
+                <p className="mt-0.5 flex items-center gap-1 font-display text-lg leading-none text-fg">
+                  <span>(Sobral)</span>
+                  {cloud === true ? <NuvemServidor ligada /> : cloud === false ? <NuvemServidor ligada={false} /> : null}
+                </p>
               </>
             )}
-            {cloud === true ? (
-              <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-accent">
-                <span className="size-2.5 shrink-0 rounded-full bg-ok" />
-                Server: Online
-              </p>
-            ) : cloud === false ? (
-              <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-muted">
-                <span className="size-2.5 shrink-0 rounded-full bg-no" />
-                Server: Offline
-              </p>
-            ) : null}
           </div>
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
               <button
@@ -1814,7 +1805,7 @@ export function EstratificacaoApp() {
               aria-expanded={menuAberto}
               aria-label="Menu"
               className={cx(
-                "inline-flex size-11 shrink-0 items-center justify-center rounded-tile border",
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-tile border",
                 menuAberto ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface",
               )}
             >
@@ -2256,16 +2247,30 @@ export function EstratificacaoApp() {
   );
 }
 
+function NuvemServidor({ ligada }: { ligada: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={cx("size-4 shrink-0", ligada ? "text-ok" : "text-no")}
+      aria-label={ligada ? "Servidor online" : "Servidor offline"}
+      role="img"
+    >
+      <path fill="currentColor" d="M7 17.6h9.5a3.7 3.7 0 0 0 .3-7.4 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7 17.6Z" />
+      {ligada ? null : <path d="M3.4 20.4 20.6 3.6" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
 function Loading() {
   return (
     <main className="flex h-dvh flex-col bg-bg text-fg">
       <header className="border-b border-line bg-surface">
         <div className="h-1 bg-accent" />
-        <div className="px-4 py-4">
-          <h1 className="font-display text-3xl leading-none tracking-wide text-accent">
+        <div className="px-4 py-2">
+          <h1 className="font-display text-2xl leading-none tracking-wide text-accent">
             Injeção EVA
           </h1>
-          <p className="font-display text-xl leading-none text-fg">(Sobral)</p>
+          <p className="mt-0.5 font-display text-lg leading-none text-fg">(Sobral)</p>
         </div>
       </header>
       <Girando />
