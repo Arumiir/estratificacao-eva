@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, Eraser, ImageDown, LayoutList, LineChart, Trophy, X } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, ImageDown, LayoutList, LineChart, Trophy, X } from "lucide-react";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   MACHINES,
@@ -254,6 +254,10 @@ export function SheetScreen({
 }) {
   const [busy, setBusy] = useState<"foto" | "pdf" | null>(null);
   const [abaLider, setAbaLider] = useState<"geral" | "diario">("geral");
+  const [secao, setSecao] = useState<SecaoDash>("resumo");
+  const [menuDash, setMenuDash] = useState(false);
+  const botaoSecao = useRef<HTMLButtonElement>(null);
+  const [menuTopo, setMenuTopo] = useState(0);
   const [escolherFoto, setEscolherFoto] = useState(false);
   const [escolhidas, setEscolhidas] = useState<MachineId[]>([]);
   const view = state;
@@ -298,29 +302,135 @@ export function SheetScreen({
     }
   }
 
+  const secoes: { id: SecaoDash; nome: string; icone: typeof LayoutList }[] = [
+    { id: "resumo", nome: "Resumo", icone: LayoutList },
+    { id: "ranking", nome: "Ranking", icone: Trophy },
+    { id: "producao", nome: "Produção", icone: BarChart3 },
+    { id: "graficos", nome: "Gráficos", icone: LineChart },
+  ];
+
   return (
     <>
-      {papel === "lider" ? (
-        abaLider === "geral" ? (
-          <PainelHistorico state={state} today={today} onDate={onDate} aba={abaLider} onAba={setAbaLider} />
-        ) : (
-          <AcompanhamentoDiario
-            state={view}
-            today={today}
-            offDay={offDay}
-            onDate={onDate}
-            onTurno={onTurno}
-            shown={shown}
-            busy={busy}
-            onPhoto={abrirSeletor}
-            onDelete={onDelete}
-            aba={abaLider}
-            onAba={setAbaLider}
-            onCorrigirProducao={onCorrigirProducao}
-            onLancarPerda={onLancarPerda}
-            onApagarPerda={onApagarPerda}
-          />
-        )
+    <div className="m-auto flex h-full min-h-0 w-full max-w-6xl flex-col lg:max-w-none">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mx-auto w-fit shrink-0">
+          <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">Dashboard</h2>
+          <div className="mt-3 h-px w-full bg-hair" />
+        </div>
+        <div className="mx-auto mt-4 grid h-12 w-full max-w-md shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule">
+          {(
+            [
+              ["geral", "Painel Geral"],
+              ["diario", "Produção"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setAbaLider(id)}
+              className={cx("px-3 text-sm font-semibold", abaLider === id ? "bg-accent text-accent-ink" : "bg-white text-fg")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 shrink-0">
+          <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
+        </div>
+        {abaLider === "geral" ? (
+          <nav className="mt-3 hidden shrink-0 grid-cols-4 gap-2 lg:grid">
+            {secoes.map((item) => {
+              const Icone = item.icone;
+              const ativo = secao === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSecao(item.id)}
+                  className={cx(
+                    "inline-flex h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold",
+                    ativo ? "bg-accent text-accent-ink" : "border border-rule bg-white text-fg",
+                  )}
+                >
+                  <Icone className="size-4" strokeWidth={2} />
+                  {item.nome}
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
+        <div className="relative mt-4 min-h-0 flex-1">
+          {abaLider === "geral" ? (
+            <button
+              ref={botaoSecao}
+              type="button"
+              aria-label="Abrir seções"
+              onClick={() => {
+                setMenuTopo(botaoSecao.current?.getBoundingClientRect().top ?? 0);
+                setMenuDash(true);
+              }}
+              className={cx(
+                "absolute -top-3 right-[-1.75rem] z-30 grid h-16 w-8 -translate-y-full place-items-center rounded-l-2xl border border-r-0 border-line bg-surface text-accent shadow-[0_4px_12px_rgba(29,42,58,0.12)] sm:right-[-2rem] lg:hidden",
+                menuDash && "hidden",
+              )}
+            >
+              <ChevronLeft className="size-5" />
+            </button>
+          ) : null}
+          <div className="h-full overflow-y-auto">
+            {abaLider === "geral" ? (
+              <PainelHistorico state={state} secao={secao} />
+            ) : (
+              <AcompanhamentoDiario
+                state={view}
+                today={today}
+                offDay={offDay}
+                onDate={onDate}
+                onTurno={onTurno}
+                shown={shown}
+                busy={busy}
+                onPhoto={abrirSeletor}
+                onDelete={onDelete}
+                aba={abaLider}
+                onAba={setAbaLider}
+                onCorrigirProducao={onCorrigirProducao}
+                onLancarPerda={onLancarPerda}
+                onApagarPerda={onApagarPerda}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {menuDash && abaLider === "geral" ? (
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/25 lg:hidden" onClick={() => setMenuDash(false)} />
+          <div
+            className="fixed right-0 z-[70] flex w-max max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-l-3xl border border-r-0 border-line bg-surface p-3 shadow-xl lg:hidden"
+            style={{ top: menuTopo }}
+          >
+            {secoes.map((item) => {
+              const Icone = item.icone;
+              const ativo = secao === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSecao(item.id);
+                    setMenuDash(false);
+                  }}
+                  className={cx(
+                    "flex items-center gap-3 rounded-tile px-3 py-3 text-left",
+                    ativo ? "bg-accent text-accent-ink" : "border border-line bg-white",
+                  )}
+                >
+                  <Icone className="size-6 shrink-0" strokeWidth={2} />
+                  <span className="font-display text-2xl leading-none">{item.nome}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : null}
       {escolherFoto ? (
         <div
@@ -375,6 +485,7 @@ export function SheetScreen({
           </div>
         </div>
       ) : null}
+    </div>
     </>
   );
 }
@@ -574,6 +685,7 @@ function lerFiltros(): FiltrosDash {
 
 type PeriodoBloco = "dia" | "semana" | "mes" | "ano";
 type RecorteBloco = { periodo: PeriodoBloco; turno: Turno | null };
+type SecaoDash = "resumo" | "ranking" | "producao" | "graficos";
 
 const PERIODOS_BLOCO: { id: PeriodoBloco; nome: string }[] = [
   { id: "dia", nome: "Dia" },
@@ -625,7 +737,7 @@ function FiltroBloco({
               recorte.turno === turno ? "bg-fg text-white" : "border border-rule bg-white text-fg",
             )}
           >
-            {TURNO_LABEL[turno].replace(" TURNO", "")}
+            {TURNO_LABEL[turno].replace(" TURNO", "T")}
           </button>
         ))}
       </div>
@@ -661,16 +773,10 @@ function lerRecortes() {
 
 function PainelHistorico({
   state,
-  today,
-  onDate,
-  aba,
-  onAba,
+  secao,
 }: {
   state: State;
-  today: string;
-  onDate: (date: string) => void;
-  aba: "geral" | "diario";
-  onAba: (aba: "geral" | "diario") => void;
+  secao: SecaoDash;
 }) {
   const salvos = lerFiltros();
   const recortes = lerRecortes();
@@ -683,7 +789,6 @@ function PainelHistorico({
   const [referencia, setReferencia] = useState<string | null>(salvos.referencia);
   const [lado, setLado] = useState<Side | null>(salvos.lado);
   const [problema, setProblema] = useState<string | null>(salvos.problema);
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [resumoRecorte, setResumoRecorte] = useState<RecorteBloco>(recortes.resumo);
   const [producaoRecorte, setProducaoRecorte] = useState<RecorteBloco>(recortes.producao);
   const [rankingRecorte, setRankingRecorte] = useState<RecorteBloco>(recortes.ranking);
@@ -859,39 +964,6 @@ function PainelHistorico({
   const nomeRanking = `${nomePeriodo(rankingRecorte.periodo)}${rankingRecorte.turno ? ` · ${TURNO_LABEL[rankingRecorte.turno]}` : " · Todos"}`;
   const avisoIndicador = carga === "erro" ? "Sem nuvem." : undefined;
   const valorOculto = carga === "erro" ? "—" : "…";
-
-  const problemaNome = PROBLEMS.find((item) => item.id === problema)?.name ?? null;
-  const filtrosAtivos = [maquina !== null, estacao !== null, numeroAtivo !== null, refAtiva !== null, lado !== null, problema !== null].filter(Boolean).length;
-  const resumoFiltro = [
-    maquina,
-    estacao !== null ? `Est. ${pad2(estacao)}` : null,
-    numeroAtivo ? `Nº ${numeroAtivo}` : null,
-    refAtiva ? `Ref. ${refAtiva}` : null,
-    lado ? SIDE_LABEL[lado] : null,
-    problemaNome,
-  ]
-    .filter((item): item is string => Boolean(item))
-    .join(" · ");
-
-  function limparFiltros() {
-    setMaquina(null);
-    setEstacao(null);
-    setNumero(null);
-    setReferencia(null);
-    setLado(null);
-    setProblema(null);
-  }
-
-  function voltarPadrao() {
-    setResumoRecorte(RECORTE_PADRAO.resumo);
-    setProducaoRecorte(RECORTE_PADRAO.producao);
-    setRankingRecorte(RECORTE_PADRAO.ranking);
-    setGraficoRecorte(RECORTE_PADRAO.grafico);
-    limparFiltros();
-    onDate(diaDeHoje());
-  }
-
-  const chips = resumoFiltro ? resumoFiltro.split(" · ") : [];
   const resumoLinhas = [
     { nome: "Dia", producao: totaisProducao["resumo-dia"] ?? 0, perdas: calculo.pares.dia[turnoResumo] },
     { nome: "Semana", producao: totaisProducao["resumo-semana"] ?? 0, perdas: calculo.pares.semana[turnoResumo] },
@@ -899,78 +971,8 @@ function PainelHistorico({
   ];
 
   return (
-    <div className="grid min-w-0 gap-3">
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
-        </div>
-        <button type="button" onClick={voltarPadrao} className="h-11 shrink-0 rounded-xl border border-rule bg-white px-3 text-sm font-semibold text-fg">
-          Limpar filtros
-        </button>
-      </div>
-      <BarraDash aba={aba} onAba={onAba}>
-        <button
-          type="button"
-          onClick={() => setFiltrosAbertos(true)}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-rule bg-surface-2 px-3 text-sm font-semibold text-fg"
-        >
-          <svg viewBox="0 0 24 24" className="size-4 text-accent" aria-hidden="true">
-            <path
-              d="M4 5h16l-6.2 7.1V19l-3.6 1.4v-8.3L4 5z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Filtros
-          {filtrosAtivos > 0 ? (
-            <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">
-              {filtrosAtivos}
-            </span>
-          ) : null}
-        </button>
-        {filtrosAtivos > 0 ? (
-          <button
-            type="button"
-            onClick={limparFiltros}
-            aria-label="Limpar filtros"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rule bg-surface-2 text-fg"
-          >
-            <Eraser className="size-4" strokeWidth={1.8} />
-          </button>
-        ) : null}
-        <div className="flex min-w-0 flex-1 flex-wrap justify-end gap-1.5">
-          {avisoIndicador ? <span className="self-center text-sm text-muted">{avisoIndicador}</span> : null}
-          {chips.map((chip) => (
-            <span key={chip} className="inline-flex h-8 items-center rounded-lg border border-rule bg-surface-2 px-2.5 text-sm font-semibold">
-              {chip}
-            </span>
-          ))}
-        </div>
-      </BarraDash>
-
-      <nav className="grid grid-cols-4 gap-1.5">
-        {(
-          [
-            ["resumo", "Resumo", LayoutList],
-            ["producao", "Produção", BarChart3],
-            ["ranking", "Ranking", Trophy],
-            ["graficos", "Gráficos", LineChart],
-          ] as const
-        ).map(([id, label, Icone]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="flex flex-col items-center gap-1 rounded-xl border border-rule bg-white px-1 py-2 text-[11px] font-semibold leading-none text-fg"
-          >
-            <Icone className="size-4 text-accent" strokeWidth={2} />
-            {label}
-          </button>
-        ))}
-      </nav>
-
+    <>
+      {secao === "resumo" ? (
       <BlocoDash id="resumo" titulo="Resumo">
         <FiltroBloco recorte={resumoRecorte} onChange={setResumoRecorte} />
         <div className="grid gap-3 lg:grid-cols-3">
@@ -1006,123 +1008,9 @@ function PainelHistorico({
         />
         </div>
       </BlocoDash>
-
-      {filtrosAbertos ? (
-        <div
-          className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setFiltrosAbertos(false);
-          }}
-        >
-          <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-3xl bg-white shadow-xl">
-            <div className="flex items-center justify-between gap-3 border-b border-[#f3f2f1] px-4 py-3">
-              <h3 className="text-base font-semibold">Filtros</h3>
-              <button type="button" onClick={() => setFiltrosAbertos(false)} className="text-sm font-semibold text-muted">
-                Fechar
-              </button>
-            </div>
-            <div className="grid gap-4 overflow-y-auto px-4 py-4">
-              <GrupoFiltro titulo="Máquina">
-                <OpcaoFiltro ativo={maquina === null} onClick={() => setMaquina(null)}>
-                  Todas
-                </OpcaoFiltro>
-                {maquinasDoFiltro(state.modelos, base.map((entry) => entry.machine)).map((machine) => (
-                  <OpcaoFiltro
-                    key={machine}
-                    ativo={maquina === machine}
-                    onClick={() => setMaquina((atual) => (atual === machine ? null : machine))}
-                  >
-                    {machine}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-              <GrupoFiltro titulo="Estação">
-                <OpcaoFiltro ativo={estacao === null} onClick={() => setEstacao(null)}>
-                  Todas
-                </OpcaoFiltro>
-                {STATIONS.map((station) => (
-                  <OpcaoFiltro
-                    key={station}
-                    ativo={estacao === station}
-                    onClick={() => setEstacao((atual) => (atual === station ? null : station))}
-                  >
-                    {pad2(station)}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-              <GrupoFiltro titulo="Número">
-                <OpcaoFiltro ativo={numeroAtivo === null} onClick={() => setNumero(null)}>
-                  Todos
-                </OpcaoFiltro>
-                {numerosJanela.map((item) => (
-                  <OpcaoFiltro key={item} ativo={numeroAtivo === item} onClick={() => setNumero((atual) => (atual === item ? null : item))}>
-                    {item}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-              <GrupoFiltro titulo="Referência">
-                <OpcaoFiltro ativo={refAtiva === null} onClick={() => setReferencia(null)}>
-                  Todas
-                </OpcaoFiltro>
-                {referenciasJanela.map((item) => (
-                  <OpcaoFiltro
-                    key={item}
-                    ativo={refAtiva === item}
-                    onClick={() => setReferencia((atual) => (atual === item ? null : item))}
-                  >
-                    {item}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-              <GrupoFiltro titulo="Lado">
-                <OpcaoFiltro ativo={lado === null} onClick={() => setLado(null)}>
-                  Ambos
-                </OpcaoFiltro>
-                {SIDES.map((side) => (
-                  <OpcaoFiltro key={side} ativo={lado === side} onClick={() => setLado((atual) => (atual === side ? null : side))}>
-                    {SIDE_LABEL[side]}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-              <GrupoFiltro titulo="Problema">
-                <OpcaoFiltro ativo={problema === null} onClick={() => setProblema(null)}>
-                  Todos
-                </OpcaoFiltro>
-                {PROBLEMS.map((item) => (
-                  <OpcaoFiltro
-                    key={item.id}
-                    ativo={problema === item.id}
-                    onClick={() => setProblema((atual) => (atual === item.id ? null : item.id))}
-                  >
-                    {item.name}
-                  </OpcaoFiltro>
-                ))}
-              </GrupoFiltro>
-            </div>
-            <div className="flex gap-2 border-t border-[#f3f2f1] px-4 py-3">
-              {filtrosAtivos > 0 ? (
-                <button
-                  type="button"
-                  onClick={limparFiltros}
-                  aria-label="Limpar filtros"
-                  className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2"
-                >
-                  <Eraser className="size-4" strokeWidth={1.8} />
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setFiltrosAbertos(false)}
-                className="flex-1 rounded-2xl bg-accent py-3 text-sm font-semibold text-white"
-              >
-                Ver resultado
-              </button>
-            </div>
-          </div>
-        </div>
       ) : null}
-
-      <BlocoDash id="producao" titulo="Produção e perdas">
+      {secao === "producao" ? (
+      <BlocoDash id="producao" titulo="Produção">
         <FiltroBloco recorte={producaoRecorte} onChange={setProducaoRecorte} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BarrasDuplas
@@ -1154,7 +1042,8 @@ function PainelHistorico({
         />
         </div>
       </BlocoDash>
-
+      ) : null}
+      {secao === "ranking" ? (
       <BlocoDash id="ranking" titulo="Ranking">
         <FiltroBloco recorte={rankingRecorte} onChange={setRankingRecorte} />
         <RankingDoDia
@@ -1169,7 +1058,8 @@ function PainelHistorico({
           avisoCarga={avisoIndicador}
         />
       </BlocoDash>
-
+      ) : null}
+      {secao === "graficos" ? (
       <BlocoDash id="graficos" titulo="Gráficos">
       <FiltroBloco recorte={graficoRecorte} onChange={setGraficoRecorte} />
       <div className="grid gap-4 xl:grid-cols-2">
@@ -1246,7 +1136,8 @@ function PainelHistorico({
         />
       ) : null}
       </BlocoDash>
-    </div>
+      ) : null}
+    </>
   );
 }
 
@@ -1840,8 +1731,8 @@ function BarraDash({
       <div className="grid h-11 shrink-0 grid-cols-2 overflow-hidden rounded-xl border border-rule lg:w-[26rem]">
         {(
           [
-            ["geral", "Visão geral"],
-            ["diario", "Acompanhamento diário"],
+            ["geral", "Painel Geral"],
+            ["diario", "Produção"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -3268,7 +3159,6 @@ function AcompanhamentoDiario({
 
   return (
     <div className="grid min-w-0 gap-3">
-      <BarraDash aba={aba} onAba={onAba} />
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <TurnoPicker value={state.turno} onChange={onTurno} />
@@ -3284,7 +3174,6 @@ function AcompanhamentoDiario({
           {busy === "foto" ? "…" : "Enviar"}
         </button>
       </div>
-      <DayControls state={state} today={today} offDay={offDay} teto={todayISO()} onDate={onDate} />
       {edicao?.passo === "escolha" ? (
         <div
           className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"

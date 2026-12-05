@@ -1691,7 +1691,7 @@ export function EstratificacaoApp() {
   const telaMatrizes = screen.kind === "matrices";
   const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
-  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || telaCentral || telaProblemas;
+  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "sheet" || telaCentral || telaProblemas;
 
   return (
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
@@ -1699,22 +1699,13 @@ export function EstratificacaoApp() {
         <div className="h-1 bg-accent" />
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 lg:max-w-none lg:px-5">
           <button type="button" onClick={irParaCasa} className="min-w-0 flex-1 text-left">
-            {screen.kind === "sheet" ? (
-              <h1 className="flex items-center gap-1.5 font-display text-2xl leading-none tracking-wide text-accent lg:text-4xl">
-                {papel === "lider" ? "Dashboard geral" : "Lançamentos"}
-                {cloud === true ? <NuvemServidor ligada /> : cloud === false ? <NuvemServidor ligada={false} /> : null}
-              </h1>
-            ) : (
-              <>
-                <h1 className="font-display text-2xl leading-none tracking-wide text-accent">
-                  Injeção EVA
-                </h1>
-                <p className="mt-0.5 flex items-center gap-1 font-display text-lg leading-none text-fg">
-                  <span>(Sobral)</span>
-                  {cloud === true ? <NuvemServidor ligada /> : cloud === false ? <NuvemServidor ligada={false} /> : null}
-                </p>
-              </>
-            )}
+            <h1 className="font-display text-2xl leading-none tracking-wide text-accent">
+              Injeção EVA
+            </h1>
+            <p className="mt-0.5 flex items-center gap-1 font-display text-lg leading-none text-fg">
+              <span>(Sobral)</span>
+              {cloud === true ? <NuvemServidor ligada /> : cloud === false ? <NuvemServidor ligada={false} /> : null}
+            </p>
           </button>
           <div data-nav="" className="hidden shrink-0 items-center gap-2 lg:flex">
             <button
