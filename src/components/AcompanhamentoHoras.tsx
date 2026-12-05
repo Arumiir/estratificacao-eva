@@ -1244,8 +1244,8 @@ export function AcompanhamentoHoras({
                 </div>
                 <div className="rounded-2xl bg-[#f2f2f2] px-2 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
                   <p className="text-[11px] font-semibold leading-tight text-muted sm:text-sm">Nº em atraso</p>
-                  <p className="mt-1 text-sm font-semibold leading-tight tabular-nums">
-                    {c.atrasado ? `Nº${c.atrasado.numero} (${formatHours(c.atrasado.restante)})` : "—"}
+                  <p className="mt-1 font-display text-2xl leading-none tabular-nums sm:text-3xl">
+                    {c.atrasado ? c.atrasado.numero : "—"}
                   </p>
                 </div>
                 {c.saldo > 0 ? (
