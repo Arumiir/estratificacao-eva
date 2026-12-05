@@ -14,7 +14,6 @@ import {
   aplicarMatriz,
   apontamentoBloqueado,
   coresDaMaquina,
-  corViva,
   dentroDaJanela,
   formatDateBR,
   inShift,
@@ -109,26 +108,18 @@ function saveSessao(sessao: Sessao | null) {
 
 type Screen =
   | { kind: "papel" }
-  | { kind: "turnos" }
   | { kind: "machines" }
   | { kind: "modelo"; machine: MaquinaPiso }
   | { kind: "ask"; machine: MachineId }
-  | { kind: "cor"; machine: MachineId }
-  | { kind: "troca-cor"; machine: MachineId; corId: string }
   | { kind: "matrices"; machine: MachineId; corId?: string; diaria?: boolean; escolher?: boolean }
-  | { kind: "hub"; machine: MachineId }
   | { kind: "producao"; machine: MachineId }
   | { kind: "stations"; machine: MachineId; corId?: string; lado?: number }
-  | { kind: "outros"; machine: MachineId }
   | { kind: "side"; machine: MachineId; station: number; outroId?: string; corId?: string }
   | { kind: "problems"; machine: MachineId; station: number; side: Side; outroId?: string; corId?: string }
   | { kind: "sheet"; machine: MachineId | null }
   | { kind: "fechamento" }
   | { kind: "horas" }
-  | { kind: "produtos" }
-  | { kind: "lados" }
-  | { kind: "config" }
-  | { kind: "menu" };
+  | { kind: "config" };
 
 type Banner = {
   id: number;
@@ -652,28 +643,18 @@ function screenKey(screen: Screen): string {
   switch (screen.kind) {
     case "papel":
       return "papel";
-    case "turnos":
-      return "turnos";
     case "machines":
       return "machines";
     case "modelo":
       return `modelo-${screen.machine}`;
     case "ask":
       return `ask-${screen.machine}`;
-    case "cor":
-      return `cor-${screen.machine}`;
-    case "troca-cor":
-      return `troca-cor-${screen.machine}-${screen.corId}`;
     case "matrices":
       return `matrices-${screen.machine}-${screen.corId ?? ""}-${screen.diaria ? "dia" : ""}-${screen.escolher ? "produto" : ""}`;
-    case "hub":
-      return `hub-${screen.machine}`;
     case "producao":
       return `producao-${screen.machine}`;
     case "stations":
       return `stations-${screen.machine}-${screen.corId ?? ""}-${screen.lado ?? ""}`;
-    case "outros":
-      return `outros-${screen.machine}`;
     case "side":
       return `side-${screen.machine}-${screen.station}-${screen.outroId ?? ""}`;
     case "problems":
@@ -684,28 +665,18 @@ function screenKey(screen: Screen): string {
       return "fechamento";
     case "horas":
       return "horas";
-    case "produtos":
-      return "produtos";
-    case "lados":
-      return "lados";
     case "config":
       return "config";
-    case "menu":
-      return "menu";
   }
 }
 
 function machineFrom(screen: Screen): MachineId | null {
   if (
     screen.kind === "papel" ||
-    screen.kind === "turnos" ||
     screen.kind === "machines" ||
     screen.kind === "fechamento" ||
     screen.kind === "horas" ||
-    screen.kind === "produtos" ||
-    screen.kind === "lados" ||
-    screen.kind === "config" ||
-    screen.kind === "menu"
+    screen.kind === "config"
   ) {
     return null;
   }
@@ -739,7 +710,7 @@ export function EstratificacaoApp() {
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
   const [catalogoRemoto, setCatalogoRemoto] = useState<CatalogoSync | null>(null);
   const horasRef = useRef<HorasDia | null>(null);
-  const screen = stack[stack.length - 1] ?? { kind: "turnos" as const };
+  const screen = stack[stack.length - 1] ?? { kind: "papel" as const };
   const key = screenKey(screen);
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
@@ -1417,56 +1388,6 @@ export function EstratificacaoApp() {
     adoptStack([dest]);
   }
 
-  function criarCor(machine: MachineId, nome: string, stations: number[], grades: Record<string, StationConfig>) {
-    const limpo = nome.trim().slice(0, 40);
-    if (!limpo) {
-      flash("Informe o nome da cor.");
-      return;
-    }
-    if (stations.length === 0) {
-      flash("Escolha ao menos uma estação.");
-      return;
-    }
-    const cor: Cor = {
-      id: novoId(),
-      date: todayISO(),
-      turno: sessao?.turno ?? read()?.turno ?? "1",
-      machine,
-      nome: limpo,
-      stations,
-      grades,
-      salvoEm: Date.now(),
-    };
-    commit((current) => ({ ...current, cores: [...current.cores, cor] }));
-    flash(`Cor ${limpo} aberta`);
-    const dest: Screen = { kind: "stations", machine, corId: cor.id };
-    if (sessao?.papel === "preparador") homeRef.current = dest;
-    adoptStack([dest]);
-  }
-
-  function renomearCor(corId: string, nome: string) {
-    const limpo = nome.trim().slice(0, 40);
-    if (!limpo) {
-      flash("Informe o nome da cor.");
-      return;
-    }
-    const current = read();
-    const cor = current?.cores.find((item) => item.id === corId && corViva(item));
-    if (!cor) return;
-    if (current?.date !== todayISO() || cor.date !== todayISO()) {
-      flash("Dia fechado.");
-      return;
-    }
-    if (cor.nome === limpo) return;
-    commit((stateNow) => ({
-      ...stateNow,
-      cores: stateNow.cores.map((item) =>
-        item.id === corId ? { ...item, nome: limpo, salvoEm: Date.now() } : item,
-      ),
-    }));
-    flash(`Cor alterada para ${limpo}`);
-  }
-
   function addOutro(
     machine: MachineId,
     station: number,
@@ -1759,7 +1680,7 @@ export function EstratificacaoApp() {
     });
   }
 
-  const telaFixa = screen.kind === "hub" || screen.kind === "papel";
+  const telaFixa = screen.kind === "papel";
   const telaProducao = screen.kind === "producao";
   const telaEstacoes = screen.kind === "stations";
   const telaMatrizes = screen.kind === "matrices";
@@ -1808,7 +1729,7 @@ export function EstratificacaoApp() {
                 type="button"
                 className={cx(
                   "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                  screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "lados"
+                  screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config"
                     ? "bg-accent text-accent-ink"
                     : "border border-line bg-surface",
                 )}
@@ -1825,7 +1746,7 @@ export function EstratificacaoApp() {
                         { kind: "config" as const, nome: "Configurações" },
                       ]
                     ).map((item) => {
-                      const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
+                      const ativo = screen.kind === item.kind;
                       return (
                         <button
                           key={item.kind}
@@ -1871,7 +1792,7 @@ export function EstratificacaoApp() {
                   ]
                 ).map((item) => {
                   const Icone = item.icone;
-                  const ativo = screen.kind === item.kind || (item.kind === "config" && screen.kind === "lados");
+                  const ativo = screen.kind === item.kind;
                   return (
                     <button
                       key={item.kind}
@@ -1966,7 +1887,7 @@ export function EstratificacaoApp() {
                 : "px-3 py-4 sm:px-4",
             !telaFixa &&
               !telaBloco &&
-              (screen.kind === "outros" || screen.kind === "produtos" ? "pb-4" : "pb-28"),
+              "pb-28",
             screen.kind === "sheet" ? "max-w-6xl lg:max-w-none lg:px-5 lg:py-3" : "max-w-6xl lg:px-8",
             dir === "forward" ? "enter-forward" : "enter-back",
           )}
@@ -2128,16 +2049,6 @@ export function EstratificacaoApp() {
             <ModeloScreen
               opcoes={ladosAtivos(state.modelos, screen.machine)}
               onPick={(escolhida) => setHubAlvo(escolhida)}
-            />
-          ) : null}
-
-          {papel === "preparador" && screen.kind === "hub" ? (
-            <HubMaquina
-              machine={screen.machine}
-              turno={sessao?.turno ?? state.turno}
-              onProducao={() => push({ kind: "producao", machine: screen.machine })}
-              onPerdas={() => push({ kind: "stations", machine: screen.machine })}
-              onGrade={() => push({ kind: "matrices", machine: screen.machine })}
             />
           ) : null}
 

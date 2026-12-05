@@ -1460,7 +1460,6 @@ function RankingDoDia({
         <h3 className="text-base font-semibold">Ranking</h3>
         <p className="text-sm text-muted">
           {formatDateBR(data)} · {periodoNome}
-          {" · toque no número para ver o dia a dia"}
           {aviso ? ` · ${aviso}` : ""}
         </p>
       </div>

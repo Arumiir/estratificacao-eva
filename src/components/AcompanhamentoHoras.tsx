@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2, ChevronDown } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
-import { CampoNumero, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
+import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
 
 type Destino = "saldo" | "baixada";
@@ -213,41 +213,6 @@ function totaisMaquina(m: Maquina) {
     }
   }
   return { hb, sd, atrasado };
-}
-
-export function resumoQuadro(dia: HorasDia | null): Record<string, { hb: number; sd: number; producao: number }> {
-  const mapa: Record<string, { hb: number; sd: number; producao: number }> = {};
-  if (!dia) return mapa;
-  for (const item of dia.maquinas) {
-    const maquina: Maquina = {
-      id: item.id,
-      nome: item.id,
-      saldo: 0,
-      obs: item.obs ?? "",
-      obsEm: item.obsEm ?? 0,
-      programas: (item.programas ?? []).map((programa) => ({
-        ...programa,
-        numeros: (programa.numeros ?? []).map((numero) => ({
-          ...numero,
-          marcadas: (numero.caixas ?? []).map((caixa) => Boolean(caixa?.destino)),
-        })),
-      })),
-    };
-    const totais = totaisMaquina(maquina);
-    let producao = 0;
-    for (const programa of maquina.programas) {
-      for (const numero of programa.numeros) {
-        const conta = calcNumber(numero);
-        const caixas = caixasDe(numero);
-        for (let i = 0; i < conta.totalCaixas; i++) {
-          if (caixas[i]?.destino !== "baixada") continue;
-          producao += i < conta.qtdCheias ? conta.paresCheia : conta.ultima;
-        }
-      }
-    }
-    mapa[item.id] = { hb: totais.hb, sd: totais.sd, producao: Math.round(producao) };
-  }
-  return mapa;
 }
 
 export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: number; sd: number; obs: string; producao: number }> {
@@ -569,18 +534,11 @@ export function AcompanhamentoHoras({
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
   const [caixaCampo, setCaixaCampo] = useState("");
-  const [focoNum, setFocoNum] = useState<"nome" | "documento" | "cor" | "padraoBase" | "moldes" | "padrao" | "totalPares" | "paresCheia" | "catalogoNome" | "catalogoPadrao" | "catalogoPares" | null>(null);
-  const toque = useToque();
   const [pergunta, setPergunta] = useState<{ numId: string; idx: number; atual: Destino } | null>(null);
   const [apagar, setApagar] = useState<{ tipo: "programa" } | { tipo: "numero"; id: string } | null>(null);
   const [apagarProduto, setApagarProduto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [folgaTeclado, setFolgaTeclado] = useState(0);
-  useFecharTeclado(Boolean(toque && focoNum), () => setFocoNum(null), focoNum);
-  useEffect(() => {
-    if (focoNum !== "nome" && focoNum !== "documento") return;
-    document.querySelector("[data-foco]")?.scrollIntoView({ block: "nearest" });
-  }, [focoNum]);
   useEffect(() => {
     if (!modalProg && !modalNum) return;
     const vv = window.visualViewport;
@@ -598,19 +556,6 @@ export function AcompanhamentoHoras({
       setFolgaTeclado(0);
     };
   }, [modalProg, modalNum]);
-
-  function digitarNumero(tecla: string) {
-    if (focoNum === "nome") setNomeCampo((atual) => teclaNumero(atual, tecla, { max: 12 }));
-    else if (focoNum === "documento") setDocCampo((atual) => teclaNumero(atual, tecla, { max: 8 }));
-    else if (focoNum === "padraoBase") setBaseCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
-    else if (focoNum === "moldes") setMoldesCampo((atual) => teclaNumero(atual, tecla, { max: 2 }));
-    else if (focoNum === "padrao") setPadraoCampo((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
-    else if (focoNum === "totalPares") setParesCampo((atual) => teclaNumero(atual, tecla, { max: 6 }));
-    else if (focoNum === "paresCheia") setCaixaCampo((atual) => teclaNumero(atual, tecla, { max: 4 }));
-    else if (focoNum === "catalogoNome") setNovoProduto((atual) => teclaNumero(atual, tecla, { max: 12 }));
-    else if (focoNum === "catalogoPadrao") setPadraoLinha((atual) => teclaNumero(atual, tecla, { max: 8, decimal: true }));
-    else if (focoNum === "catalogoPares") setParesCaixa((atual) => teclaNumero(atual, tecla, { max: 4 }));
-  }
 
   useEffect(() => {
     const local = lerCatalogoLocal();
@@ -643,10 +588,6 @@ export function AcompanhamentoHoras({
   }, [catalogoRemoto]);
 
   aoVoltar.current = () => {
-    if (focoNum) {
-      setFocoNum(null);
-      return true;
-    }
     if (pergunta) {
       setPergunta(null);
       return true;
@@ -922,7 +863,6 @@ export function AcompanhamentoHoras({
                   setParesCaixa("");
                   setQtdLinha("1");
                   setPadraoLinha("");
-                  setFocoNum(null);
                   setAviso("");
                   setAbaProduto("caixa");
                   setScreen("produto");
@@ -951,8 +891,7 @@ export function AcompanhamentoHoras({
                         setParesCaixa("");
                         setQtdLinha("1");
                         setPadraoLinha("");
-                        setFocoNum(null);
-                        setAviso("");
+                              setAviso("");
                         setAbaProduto("caixa");
                         setScreen("produto");
                       }}
@@ -984,7 +923,7 @@ export function AcompanhamentoHoras({
           <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{produtoEditId ? "Editar produto" : "Novo produto"}</p>
           <label className="mb-1 mt-4 block shrink-0 text-sm font-semibold text-muted">Produto</label>
           <div className="shrink-0" data-bloco="">
-            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" ativo={false} onAbrir={() => undefined} toque={false} />
+            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" />
           </div>
           <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="grid shrink-0 grid-cols-2 gap-2">
@@ -1005,7 +944,7 @@ export function AcompanhamentoHoras({
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Pares</span>
-                <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" ativo={false} onAbrir={() => undefined} toque={false} />
+                <CampoNumero valor={paresCaixa} onChange={setParesCaixa} placeholder="20" />
               </label>
               <button
                 type="button"
@@ -1019,7 +958,6 @@ export function AcompanhamentoHoras({
                   setCaixasProduto((atual) => [...atual.filter((item) => item.numero !== numCaixa), { numero: numCaixa, pares }].sort((a, b) => NUMEROS_MATRIZ.indexOf(a.numero as (typeof NUMEROS_MATRIZ)[number]) - NUMEROS_MATRIZ.indexOf(b.numero as (typeof NUMEROS_MATRIZ)[number])));
                   setNumCaixa("");
                   setParesCaixa("");
-                  setFocoNum(null);
                   setAviso("");
                 }}
                 className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink"
@@ -1054,7 +992,7 @@ export function AcompanhamentoHoras({
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Padrão</span>
-                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
+                <CampoNumero valor={padraoLinha} onChange={setPadraoLinha} placeholder="15,09" decimal />
               </label>
               <button
                 type="button"
@@ -1068,7 +1006,6 @@ export function AcompanhamentoHoras({
                   }
                   setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
                   setPadraoLinha("");
-                  setFocoNum(null);
                   setAviso("");
                 }}
                 className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink"
@@ -1139,7 +1076,7 @@ export function AcompanhamentoHoras({
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setSaldoCampo(false); setModalProg({ editId: null }); }}
+                onClick={() => { setAviso(""); setNomeCampo(""); setDocCampo(""); setCorCampo(""); setProdutoCampo(""); setBaseCampo(""); setSaldoCampo(false); setModalProg({ editId: null }); }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
               >
                 <Plus className="size-5" strokeWidth={2.4} />
@@ -1210,7 +1147,7 @@ export function AcompanhamentoHoras({
               <button
                 type="button"
                 aria-label="Editar programa"
-                onClick={() => { setAviso(""); setFocoNum(null); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setSaldoCampo(Boolean(prog.saldoAntes)); setModalProg({ editId: prog.id }); }}
+                onClick={() => { setAviso(""); setNomeCampo(nomeLimpo(prog.nome)); setDocCampo(prog.documento || ""); setCorCampo(prog.cor || ""); setProdutoCampo(prog.produtoId || ""); setBaseCampo(prog.padraoBase || ""); setSaldoCampo(Boolean(prog.saldoAntes)); setModalProg({ editId: prog.id }); }}
                 className="grid size-11 place-items-center rounded-2xl border border-rule bg-miolo text-accent"
               >
                 <Pencil className="size-5" />
@@ -1252,7 +1189,7 @@ export function AcompanhamentoHoras({
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
+                onClick={() => { setAviso(""); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
               >
                 <Plus className="size-5" strokeWidth={2.4} />
@@ -1350,7 +1287,7 @@ export function AcompanhamentoHoras({
                       <button
                         type="button"
                         aria-label="Editar número"
-                        onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                        onClick={() => { setAviso(""); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
                         className="grid size-9 place-items-center rounded-lg border border-rule bg-transparent text-accent"
                       >
                         <Pencil className="size-4.5" />
@@ -1545,11 +1482,11 @@ export function AcompanhamentoHoras({
               <div className="grid grid-cols-2 gap-2">
                 <label data-bloco="">
                   <span className="mb-1 block text-sm font-semibold text-muted">Programa</span>
-                  <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" ativo={false} onAbrir={() => undefined} toque={false} />
+                  <CampoNumero valor={nomeCampo} onChange={setNomeCampo} placeholder="336027" />
                 </label>
                 <label data-bloco="">
                   <span className="mb-1 block text-sm font-semibold text-muted">Documento</span>
-                  <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" ativo={false} onAbrir={() => undefined} toque={false} />
+                  <CampoNumero valor={docCampo} onChange={setDocCampo} placeholder="28" />
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1679,7 +1616,7 @@ export function AcompanhamentoHoras({
                         <p className="mt-1 font-display text-3xl leading-none tabular-nums">{paresCaixa || "—"}</p>
                       ) : (
                         <div className="mt-2" data-bloco="">
-                          <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="20" ativo={false} onAbrir={() => undefined} toque={false} />
+                          <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="20" />
                         </div>
                       )}
                     </div>
@@ -1689,7 +1626,7 @@ export function AcompanhamentoHoras({
                         <p className="mt-1 font-display text-3xl leading-none tabular-nums">{padrao || "—"}</p>
                       ) : (
                         <div className="mt-2" data-bloco="">
-                          <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
+                          <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="15,09" decimal />
                         </div>
                       )}
                     </div>
@@ -1721,7 +1658,7 @@ export function AcompanhamentoHoras({
                       <span className="mb-1 block text-sm font-semibold text-muted">Matrizes</span>
                       {!prog.produtoId && parseNum(prog.padraoBase || "") > 0 ? (
                         <div data-bloco="">
-                          <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="1" ativo={false} onAbrir={() => undefined} toque={false} />
+                          <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="1" />
                         </div>
                       ) : (
                         <ListaSelect
@@ -1743,7 +1680,7 @@ export function AcompanhamentoHoras({
                     <label className="min-w-0">
                       <span className="mb-1 block text-sm font-semibold text-muted">Total de pares</span>
                       <div data-bloco="">
-                        <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="160" ativo={false} onAbrir={() => undefined} toque={false} />
+                        <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="160" />
                       </div>
                     </label>
                   </div>
