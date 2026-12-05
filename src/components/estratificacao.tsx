@@ -2207,7 +2207,6 @@ export function EstratificacaoApp() {
               onFicar={ficarNaTela}
               onSave={(alvos) => salvarContagens(screen.machine, screen.station, screen.side, screen.outroId ?? "", alvos)}
               onEstacoes={() => voltarAoSalvar("stations")}
-              onLados={() => voltarAoSalvar("side")}
             />
             </Suspense>
           ) : null}

@@ -787,7 +787,6 @@ export function ProblemsScreen({
   onDescartar,
   onFicar,
   onEstacoes,
-  onLados,
 }: {
   state: State;
   machine: MachineId;
@@ -800,7 +799,6 @@ export function ProblemsScreen({
   onDescartar: () => void;
   onFicar: () => void;
   onEstacoes: () => void;
-  onLados: () => void;
 }) {
   const outro = state.outros.find((item) => item.id === outroId);
   const config = state.stations[stationKey(machine, station)];
@@ -813,7 +811,6 @@ export function ProblemsScreen({
   const base = PROBLEMS.map((problem) => `${problem.id}:${counts.get(problem.id) ?? 0}`).join("|");
   const [campos, setCampos] = useState<Record<string, Campo>>(() => camposDasContagens(counts));
   const [aviso, setAviso] = useState(false);
-  const [salvo, setSalvo] = useState(false);
   const [abertos, setAbertos] = useState<string[]>([]);
   const sujo = PROBLEMS.some((problem) => Number(campos[problem.id]?.texto ?? 0) !== (counts.get(problem.id) ?? 0));
 
@@ -840,7 +837,8 @@ export function ProblemsScreen({
     const alvos: Record<string, number> = {};
     for (const problem of PROBLEMS) alvos[problem.id] = Number(campos[problem.id]?.texto) || 0;
     if (!onSave(alvos)) return;
-    setSalvo(true);
+    bloqueioRef.current = null;
+    onEstacoes();
   }
 
   return (
@@ -922,24 +920,6 @@ export function ProblemsScreen({
             onDescartar();
           }}
         />
-      ) : null}
-      {salvo ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6">
-          <div className="w-full max-w-sm rounded-3xl bg-white px-6 py-6 text-center shadow-xl">
-            <p className="text-lg font-semibold">Apontamentos salvos.</p>
-            <p className="mt-2 text-base text-muted">Deseja voltar?</p>
-            <div className={cx("mt-5 grid gap-2", unica ? "grid-cols-1" : "grid-cols-2")}>
-              <button type="button" onClick={onEstacoes} className="rounded-2xl bg-surface-2 py-3 text-sm font-semibold">
-                Estações
-              </button>
-              {unica ? null : (
-                <button type="button" onClick={onLados} className="rounded-2xl bg-accent py-3 text-sm font-semibold text-white">
-                  Lados
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
       ) : null}
     </div>
   );
