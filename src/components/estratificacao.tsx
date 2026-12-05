@@ -2313,32 +2313,34 @@ function PortaScreen({ onPick }: { onPick: (sessao: Sessao) => void }) {
     { turno: "3" as const, icone: Moon },
   ];
   return (
-    <div className="mx-auto grid w-full max-w-md gap-2">
-      {turnos.map(({ turno, icone: Icone }) => (
+    <div className="m-auto flex h-full min-h-0 w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="grid min-h-0 flex-1 grid-rows-4 gap-3">
+        {turnos.map(({ turno, icone: Icone }) => (
+          <button
+            key={turno}
+            type="button"
+            onContextMenu={(event) => event.preventDefault()}
+            onClick={() => onPick({ papel: "preparador", turno })}
+            className="flex min-h-0 items-center gap-4 rounded-2xl bg-accent px-5 text-accent-ink"
+          >
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/20">
+              <Icone className="size-7" strokeWidth={2.1} />
+            </span>
+            <span className="font-display text-4xl leading-none">{TURNO_LABEL[turno]}</span>
+          </button>
+        ))}
         <button
-          key={turno}
           type="button"
           onContextMenu={(event) => event.preventDefault()}
-          onClick={() => onPick({ papel: "preparador", turno })}
-          className="flex items-center gap-3 rounded-tile bg-accent px-4 py-3.5 text-accent-ink"
+          onClick={() => onPick({ papel: "lider", turno: null })}
+          className="flex min-h-0 items-center gap-4 rounded-2xl border border-line bg-miolo px-5 text-fg"
         >
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20">
-            <Icone className="size-5" strokeWidth={2.1} />
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+            <LayoutDashboard className="size-7" strokeWidth={2.1} />
           </span>
-          <span className="font-display text-3xl leading-none">{TURNO_LABEL[turno]}</span>
+          <span className="font-display text-3xl leading-none">Dashboard geral</span>
         </button>
-      ))}
-      <button
-        type="button"
-        onContextMenu={(event) => event.preventDefault()}
-        onClick={() => onPick({ papel: "lider", turno: null })}
-        className="flex items-center gap-3 rounded-tile border border-line bg-surface px-4 py-3.5 text-fg"
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <LayoutDashboard className="size-5" strokeWidth={2.1} />
-        </span>
-        <span className="font-display text-2xl leading-none">Dashboard geral</span>
-      </button>
+      </div>
     </div>
   );
 }
