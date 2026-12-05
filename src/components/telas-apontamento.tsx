@@ -568,17 +568,17 @@ function TrocaPopup({
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
       <div
         data-teclado=""
-        className="flex h-[32rem] max-h-[78dvh] w-full max-w-lg flex-col rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
+        className="flex h-[32rem] max-h-[78dvh] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-[1.75rem] bg-surface px-4 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
         onClick={(event) => event.stopPropagation()}
       >
         <p className="text-center font-display text-4xl leading-none text-accent">Troca de matriz</p>
-        <div className="relative mt-5 min-h-0 flex-1 overflow-hidden">
+        <div className="relative mt-5 min-h-0 min-w-0 flex-1 overflow-hidden">
           <div
-            className="flex h-full w-full transition-transform duration-300 ease-out"
+            className="flex h-full w-full min-w-0 transition-transform duration-300 ease-out"
             style={{ transform: `translateX(-${passoIndice * 100}%)` }}
           >
-            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
-              <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
+            <div className="flex h-full w-full min-w-0 shrink-0 basis-full items-center overflow-hidden">
+              <div className="w-full min-w-0 rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Estação</p>
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {STATIONS.map((item) => (
@@ -589,7 +589,7 @@ function TrocaPopup({
                         setStation(item);
                         setPasso("lado");
                       }}
-                      className="rounded-2xl border border-rule bg-surface py-4 font-display text-3xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+                      className="min-w-0 rounded-2xl border border-rule bg-surface py-3 font-display text-2xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)] sm:py-4 sm:text-3xl"
                     >
                       {pad2(item)}
                     </button>
@@ -597,7 +597,7 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
+            <div className="flex h-full w-full min-w-0 shrink-0 basis-full items-center overflow-hidden">
               <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <p className="text-center font-display text-3xl leading-none text-accent">Lado</p>
                 <div className="mt-2 grid gap-2">
@@ -636,7 +636,7 @@ function TrocaPopup({
                 </div>
               </div>
             </div>
-            <div className="flex h-full w-full shrink-0 basis-full items-center overflow-hidden px-6">
+            <div className="flex h-full w-full min-w-0 shrink-0 basis-full items-center overflow-hidden">
               <div className="w-full rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
                 <div className="mx-auto w-fit">
                   <p className="text-center font-display text-3xl leading-none text-accent">Numeração</p>
@@ -653,15 +653,15 @@ function TrocaPopup({
             </div>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink">
+        <div className="mt-4 grid min-w-0 grid-cols-2 gap-2">
+          <button type="button" onClick={onFechar} className="min-w-0 rounded-2xl bg-no py-3 text-sm font-semibold text-no-ink">
             Cancelar
           </button>
           <button
             type="button"
             disabled={passo !== "numero"}
             onClick={salvar}
-            className="rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink disabled:opacity-40"
+            className="min-w-0 rounded-2xl bg-ok py-3 text-sm font-semibold text-ok-ink disabled:opacity-40"
           >
             Salvar
           </button>
