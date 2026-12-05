@@ -1175,20 +1175,16 @@ export function AcompanhamentoHoras({
                       <div className="mt-1 text-sm text-muted">({p.cor || "—"})</div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className={`text-sm font-semibold tabular-nums ${c.concluido ? "text-muted" : "text-emerald-800"}`}>HB - {formatHours(c.produzidas)}</div>
-                      <div className={`mt-1 text-sm font-semibold tabular-nums ${c.concluido ? "text-muted" : "text-amber-800"}`}>SD - {formatHours(c.saldo)}</div>
+                      <div className="text-sm font-semibold tabular-nums text-emerald-800">HB - {formatHours(c.produzidas)}</div>
+                      <div className="mt-1 text-sm font-semibold tabular-nums text-amber-800">SD - {formatHours(c.saldo)}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 px-3 pb-3">
                     <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
-                      {c.concluido ? <div className="h-full w-full bg-[#b7c6d6]" /> : (
-                        <>
-                          <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
-                          <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
-                        </>
-                      )}
+                      <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
+                      <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
                     </div>
-                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${c.concluido ? "text-muted" : ""}`}>{pct}%</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums">{pct}%</span>
                   </div>
                 </button>
               );
@@ -1294,14 +1290,10 @@ export function AcompanhamentoHoras({
                   </button>
                   <div className="flex items-center gap-2 px-3 pb-3">
                     <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e7eef5]">
-                      {concluido ? <div className="h-full w-full bg-[#b7c6d6]" /> : (
-                        <>
-                          <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
-                          <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
-                        </>
-                      )}
+                      <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
+                      <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
                     </div>
-                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${concluido ? "text-muted" : "text-fg"}`}>{Math.round(verde + ambar)}%</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums">{Math.round(verde + ambar)}%</span>
                   </div>
                   {open && (
                     <>
