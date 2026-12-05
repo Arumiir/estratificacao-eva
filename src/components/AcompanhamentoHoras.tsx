@@ -1282,18 +1282,33 @@ export function AcompanhamentoHoras({
                       if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
                       return next;
                     })}
-                    className="grid w-full grid-cols-3 items-center gap-2 px-4 py-4 text-left"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
                   >
-                    <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(cn.restante)}</span>
-                    <span className="text-center font-display text-3xl leading-none">Nº {n.numero}</span>
-                    <span className="flex items-center justify-end gap-2">
+                    <span className="font-display text-2xl leading-none">Nº {n.numero}</span>
+                    <span className="flex items-center gap-2">
                       <span className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(cn.restante)}</span>
                       <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
                   </button>
                   {open && (
-                    <div className="px-4 pb-4">
-                      <div className="flex items-center justify-end gap-2">
+                    <div className="px-3 pb-3">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label="Editar número"
+                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                          className="grid size-9 place-items-center rounded-xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
+                        >
+                          <Pencil className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Remover número"
+                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
+                          className="grid size-9 place-items-center rounded-xl border border-red-200 bg-[#f2f2f2] text-red-600"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
                         <button
                           type="button"
                           role="switch"
@@ -1313,28 +1328,12 @@ export function AcompanhamentoHoras({
                               ),
                             }));
                           }}
-                          className={`relative h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
+                          className={`relative ml-auto h-7 w-12 shrink-0 rounded-full ${n.modoSaldo ? "bg-amber-500" : "bg-[#d5dee8]"}`}
                         >
                           <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${n.modoSaldo ? "left-6" : "left-1"}`} />
                         </button>
-                        <button
-                          type="button"
-                          aria-label="Editar número"
-                          onClick={() => { setAviso(""); setFocoNum(null); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
-                          className="grid size-11 place-items-center rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] text-accent"
-                        >
-                          <Pencil className="size-5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Remover número"
-                          onClick={() => setApagar({ tipo: "numero", id: n.id })}
-                          className="grid size-11 place-items-center rounded-2xl border border-red-200 bg-[#f2f2f2] text-red-600"
-                        >
-                          <Trash2 className="size-5" />
-                        </button>
                       </div>
-                      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+                      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.6rem,1fr))] gap-2">
                         {(() => {
                           let saldo = 0;
                           let horas = 0;
@@ -1348,11 +1347,11 @@ export function AcompanhamentoHoras({
                                 key={i}
                                 type="button"
                                 onClick={() => clicarCaixa(n, i)}
-                                className={`rounded-xl border-2 px-2 py-2 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface-2 text-fg"}`}
+                                className={`rounded-xl border-2 px-1.5 py-1.5 text-center ${destino === "saldo" ? "border-amber-500 bg-amber-50 text-amber-800" : destino === "baixada" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-line bg-surface-2 text-fg"}`}
                               >
-                                <span className="block font-display text-2xl leading-none">{ordem}</span>
-                                <span className="mx-auto mt-1 block h-px w-8 bg-[#b7c6d6]" />
-                                <span className="mt-1 block text-sm font-semibold tabular-nums">{Math.round(pares)}</span>
+                                <span className="block font-display text-xl leading-none">{ordem}</span>
+                                <span className="mx-auto mt-1 block h-px w-6 bg-[#b7c6d6]" />
+                                <span className="mt-1 block text-xs font-semibold tabular-nums">{Math.round(pares)}p</span>
                               </button>
                             );
                           });
