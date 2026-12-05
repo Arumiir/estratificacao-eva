@@ -2252,9 +2252,9 @@ export function EstratificacaoApp() {
             type="button"
             onClick={back}
             aria-label="Voltar"
-            className="inline-flex size-9 items-center justify-center rounded-tile border border-line bg-surface"
+            className="inline-flex size-[2.925rem] items-center justify-center rounded-tile border border-line bg-surface"
           >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-[1.625rem]" />
           </button>
         </div>
       )}

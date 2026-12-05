@@ -86,10 +86,9 @@ function lerNumero(value: unknown): NumeroSync | null {
     modoSaldo: Boolean(item.modoSaldo),
     ferra: texto(item.ferra),
     em: emDe(item.em),
-    caixas: Array.isArray(item.caixas) ? item.caixas.flatMap((caixa) => {
-      const lida = lerCaixa(caixa);
-      return lida ? [lida] : [];
-    }) : [],
+    caixas: Array.isArray(item.caixas)
+      ? item.caixas.map((caixa) => lerCaixa(caixa) ?? { destino: null, em: 0 })
+      : [],
   };
 }
 
@@ -151,6 +150,12 @@ export function lerHoras(value: unknown): HorasDia | null {
 }
 
 function juntarCaixas(esquerda: CaixaSync[], direita: CaixaSync[]) {
+  if (esquerda.length !== direita.length) {
+    const maior = esquerda.length >= direita.length ? esquerda : direita;
+    const menor = maior === esquerda ? direita : esquerda;
+    const menorSoMarcadas = menor.length > 0 && menor.every((caixa) => caixa.destino === "saldo" || caixa.destino === "baixada");
+    if (menorSoMarcadas && maior.some((caixa) => !caixa.destino)) return maior;
+  }
   const total = Math.max(esquerda.length, direita.length);
   const lista: CaixaSync[] = [];
   for (let i = 0; i < total; i += 1) {
