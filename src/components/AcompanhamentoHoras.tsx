@@ -841,7 +841,7 @@ export function AcompanhamentoHoras({
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(data.date || dia)}</p>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-            <div className="grid gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {maquinasDoFiltro(modelos).map((id) => {
                 const m = data.maquinas.find((item) => item.id === id) ?? { id, nome: id, saldo: 0, obs: "", obsEm: 0, programas: [] };
                 const totais = totaisMaquina(m);
