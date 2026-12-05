@@ -3,7 +3,6 @@ import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, ImageDown, LayoutLis
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   MACHINES,
-  maquinaBase,
   maquinasDoFiltro,
   PROBLEMS,
   SIDE_LABEL,
@@ -35,7 +34,6 @@ import {
   type Entry,
   type FichaLine,
   type MachineId,
-  type MaquinaPiso,
   type ProducaoPares,
   type Side,
   type State,
@@ -315,7 +313,6 @@ export function SheetScreen({
       <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <div className="mx-auto w-fit shrink-0">
           <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">Dashboard</h2>
-          <div className="mt-3 h-px w-full bg-hair" />
         </div>
         <div className="mx-auto mt-4 grid h-12 w-full max-w-md shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule">
           {(
@@ -700,30 +697,27 @@ function FiltroBloco({
   onChange: (recorte: RecorteBloco) => void;
 }) {
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="grid h-11 grid-cols-2 overflow-hidden rounded-2xl border border-rule bg-white">
         {PERIODOS_BLOCO.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onChange({ ...recorte, periodo: item.id })}
             className={cx(
-              "rounded-lg px-3 py-2 text-sm font-semibold",
-              recorte.periodo === item.id ? "bg-accent text-white" : "border border-rule bg-white text-fg",
+              "px-4 text-sm font-semibold",
+              recorte.periodo === item.id ? "bg-accent text-accent-ink" : "bg-white text-fg",
             )}
           >
             {item.nome}
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid h-11 grid-cols-4 overflow-hidden rounded-2xl border border-rule bg-white">
         <button
           type="button"
           onClick={() => onChange({ ...recorte, turno: null })}
-          className={cx(
-            "rounded-lg px-3 py-2 text-sm font-semibold",
-            recorte.turno === null ? "bg-fg text-white" : "border border-rule bg-white text-fg",
-          )}
+          className={cx("px-3 text-sm font-semibold", recorte.turno === null ? "bg-accent text-accent-ink" : "bg-white text-fg")}
         >
           Todos
         </button>
@@ -732,10 +726,7 @@ function FiltroBloco({
             key={turno}
             type="button"
             onClick={() => onChange({ ...recorte, turno })}
-            className={cx(
-              "rounded-lg px-3 py-2 text-sm font-semibold",
-              recorte.turno === turno ? "bg-fg text-white" : "border border-rule bg-white text-fg",
-            )}
+            className={cx("px-3 text-sm font-semibold", recorte.turno === turno ? "bg-accent text-accent-ink" : "bg-white text-fg")}
           >
             {TURNO_LABEL[turno].replace(" TURNO", "T")}
           </button>
@@ -975,7 +966,7 @@ function PainelHistorico({
       {secao === "resumo" ? (
       <BlocoDash id="resumo" titulo="Resumo">
         <FiltroBloco recorte={resumoRecorte} onChange={setResumoRecorte} />
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid items-stretch gap-3 md:grid-cols-3">
         <CartaoResumo
           titulo="Produção"
           unidade="pares"
@@ -1012,7 +1003,7 @@ function PainelHistorico({
       {secao === "producao" ? (
       <BlocoDash id="producao" titulo="Produção">
         <FiltroBloco recorte={producaoRecorte} onChange={setProducaoRecorte} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid items-stretch gap-3 lg:grid-cols-2">
         <BarrasDuplas
           titulo="Produção e perdas"
           aviso={avisoIndicador}
@@ -1062,7 +1053,7 @@ function PainelHistorico({
       {secao === "graficos" ? (
       <BlocoDash id="graficos" titulo="Gráficos">
       <FiltroBloco recorte={graficoRecorte} onChange={setGraficoRecorte} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-stretch gap-3 lg:grid-cols-2">
         <GraficoCircular
           titulo="Piores máquinas"
           aviso={avisoIndicador}
@@ -1091,7 +1082,7 @@ function PainelHistorico({
           }
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-stretch gap-3 lg:grid-cols-2">
         <RankingBarras
           vertical
           titulo="Piores problemas"
@@ -1141,36 +1132,8 @@ function PainelHistorico({
   );
 }
 
-function BlocoDash({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
-  return (
-    <section id={id} className="grid scroll-mt-4 gap-3 rounded-3xl border border-rule bg-surface-2 p-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-fg">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-const COR_BASE: Record<MaquinaPiso, string> = {
-  SIE01: "#4682B4",
-  SIE02: "#6f97bf",
-  SIE03: "#8aa4b8",
-  SIE04: "#c47b6a",
-  SIE05: "#3d9a86",
-  SIE06: "#c4a35a",
-};
-
-const COR_B: Record<MaquinaPiso, string> = {
-  SIE01: "#2c5278",
-  SIE02: "#4d7194",
-  SIE03: "#5e7c90",
-  SIE04: "#8d4e42",
-  SIE05: "#1f6b5c",
-  SIE06: "#7a5a28",
-};
-
-function corDaMaquina(machine: MachineId) {
-  const base = maquinaBase(machine);
-  return machine.endsWith("B") ? COR_B[base] : COR_BASE[base];
+function BlocoDash({ children }: { id: string; titulo: string; children: ReactNode }) {
+  return <div className="grid gap-4">{children}</div>;
 }
 
 function corDaTaxa(taxa: number | null) {
@@ -1330,72 +1293,58 @@ function RankingDoDia({
   }
 
   return (
-    <section className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#3d4a5c]">
-          <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-[#1d7a45]" /> Até 5%</span>
-          <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-[#d4a017]" /> 5% a 10%</span>
-          <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-[#c24141]" /> Acima de 10%</span>
+    <section className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted">
+          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#1d7a45]" /> Até 5%</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#d4a017]" /> 5% a 10%</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#c24141]" /> Acima de 10%</span>
         </div>
         <button
           type="button"
           disabled={gerando || Boolean(avisoCarga)}
           onClick={() => void baixar()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold shadow-[0_6px_16px_rgba(47,84,150,0.08)] disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-line bg-white px-3 text-sm font-semibold disabled:opacity-50"
         >
-          <ImageDown className="size-4" />
-          {gerando ? "Gerando…" : toque ? "Enviar imagem" : "Baixar imagem"}
+          <ImageDown className="size-4 text-accent" />
+          {gerando ? "Gerando…" : toque ? "Enviar" : "Baixar"}
         </button>
       </div>
-      <div>
-        <h3 className="text-base font-semibold">Ranking</h3>
-        <p className="text-sm text-muted">
-          {formatDateBR(data)} · {periodoNome}
-          {aviso ? ` · ${aviso}` : ""}
-        </p>
-      </div>
+      {aviso ? <p className="text-right text-sm text-muted">{aviso}</p> : null}
       {maquinas.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-rule bg-white px-4 py-6 text-center text-sm text-muted">
+        <p className="rounded-2xl border border-dashed border-line bg-white px-4 py-8 text-center text-sm text-muted">
           {avisoCarga ?? "Sem perdas neste recorte."}
         </p>
       ) : (
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
           {maquinas.map((item) => (
-            <article key={item.machine} className="min-w-0 overflow-hidden rounded-2xl border border-rule bg-white">
-              <div className="h-1" style={{ background: corDaMaquina(item.machine) }} />
-              <header className="flex items-center justify-between gap-3 bg-surface-2 px-3 py-2">
-                <h4 className="text-sm font-semibold">{item.machine}</h4>
-                <p className="text-sm font-semibold tabular-nums">{item.total} pares</p>
+            <article key={item.machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+              <header className="flex items-center justify-between gap-3 px-4 py-3">
+                <h4 className="font-display text-3xl leading-none">{item.machine}</h4>
+                <p className="font-display text-2xl leading-none tabular-nums text-accent">{item.total}</p>
               </header>
-              <div className="grid w-full grid-cols-[0.55rem_minmax(0,1fr)_2.6rem_3.5rem] gap-x-2 bg-inset px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-fg">
-                <span />
-                <span>Número</span>
-                <span className="text-right">Pares</span>
-                <span className="text-right">%</span>
-              </div>
-              <ol>
+              <ol className="border-t border-line">
                 {item.linhas.map((linha) => (
                   <li
                     key={`${linha.numero}-${linha.referencia}`}
-                    className="grid w-full grid-cols-[0.55rem_minmax(0,1fr)_2.6rem_3.5rem] items-center gap-x-2 border-b border-[#f4f6f8] px-3 py-1 text-sm last:border-b-0"
+                    className="grid min-h-11 grid-cols-[0.7rem_minmax(0,1fr)_2.8rem_3.2rem] items-center gap-x-2 border-b border-line px-4 last:border-b-0"
                   >
                     <span className="size-2.5 rounded-full" style={{ background: linha.cor }} />
                     <button
                       type="button"
                       onClick={() => setMolde({ machine: item.machine, numero: linha.numero, referencia: linha.referencia })}
-                      className="min-w-0 break-words text-left font-semibold leading-tight text-fg underline decoration-[#4682B4] decoration-1 underline-offset-2"
+                      className="min-w-0 break-words text-left text-sm font-semibold leading-tight"
                     >
                       {rotuloNumero(linha.numero, linha.referencia)}
                     </button>
-                    <span className="text-right font-semibold tabular-nums">{linha.pares}</span>
-                    <span className="text-right font-semibold tabular-nums" style={{ color: linha.cor }}>{linha.taxa}</span>
+                    <span className="text-right text-sm font-semibold tabular-nums">{linha.pares}</span>
+                    <span className="text-right text-sm font-semibold tabular-nums" style={{ color: linha.cor }}>{linha.taxa}</span>
                   </li>
                 ))}
               </ol>
-              <footer className="border-t border-[#e6ebf2] bg-surface-2 px-3 py-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-fg">Principais motivos</p>
+              <footer className="mt-auto border-t border-line bg-miolo px-4 py-3">
                 {item.motivos.length > 0 ? (
-                  <ol className="mt-1 grid gap-0.5">
+                  <ol className="grid gap-1">
                     {item.motivos.map((motivo, index) => (
                       <li key={motivo.nome} className="break-words text-sm font-semibold leading-snug">
                         <span className="mr-1 text-accent">{index + 1}</span>
@@ -1404,7 +1353,7 @@ function RankingDoDia({
                     ))}
                   </ol>
                 ) : (
-                  <p className="mt-0.5 text-sm font-semibold text-muted">Sem motivo.</p>
+                  <p className="text-sm font-semibold text-muted">Sem motivo.</p>
                 )}
               </footer>
             </article>
@@ -1757,7 +1706,6 @@ function CartaoResumo({
   unidade,
   valor,
   periodo,
-  tom,
   linhas,
   aviso,
 }: {
@@ -1769,28 +1717,17 @@ function CartaoResumo({
   linhas: { nome: string; valor: number | string }[];
   aviso?: string;
 }) {
-  const claro = tom === "claro";
   return (
-    <article
-      className={cx(
-        "rounded-2xl p-4",
-        tom === "azul" && "bg-accent text-white",
-        tom === "escuro" && "bg-fg text-white",
-        claro && "border border-rule bg-white text-fg",
-      )}
-    >
-      <p className={cx("text-xs font-semibold uppercase tracking-wide", claro ? "text-muted" : "text-white/75")}>{titulo}</p>
-      <p className="mt-2 font-display text-4xl leading-none tabular-nums lg:text-5xl">{valor}</p>
-      {aviso ? <p className={cx("mt-1 text-xs", claro ? "text-muted" : "text-white/80")}>{aviso}</p> : null}
-      <p className={cx("mt-2 text-sm", claro ? "text-muted" : "text-white/75")}>
-        {unidade ? `${unidade} · ` : ""}
-        {periodo}
-      </p>
-      <div className={cx("mt-4 grid grid-cols-3 gap-2 border-t pt-3", claro ? "border-[#e6ebf2]" : "border-white/20")}>
+    <article className="flex h-full flex-col rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <p className="text-sm font-semibold text-muted">{titulo}</p>
+      <p className="mt-3 font-display text-6xl leading-none tabular-nums">{valor}</p>
+      {aviso ? <p className="mt-2 text-sm text-muted">{aviso}</p> : null}
+      <p className="mt-2 text-sm text-muted">{unidade ? `${unidade} · ${periodo}` : periodo}</p>
+      <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
         {linhas.map((linha) => (
-          <div key={linha.nome}>
-            <p className={cx("text-[11px]", claro ? "text-muted" : "text-white/70")}>{linha.nome}</p>
-            <p className="mt-1 text-sm font-semibold tabular-nums">{linha.valor}</p>
+          <div key={linha.nome} className="rounded-xl bg-miolo px-2 py-3 text-center">
+            <p className="text-xs font-semibold text-muted">{linha.nome}</p>
+            <p className="mt-2 font-display text-2xl leading-none tabular-nums">{linha.valor}</p>
           </div>
         ))}
       </div>
@@ -1813,9 +1750,9 @@ function BarrasDuplas({
   const maximo = Math.max(1, ...grupos.flatMap((item) => [item.producao, item.perdas]));
   const vazio = grupos.every((item) => item.producao === 0 && item.perdas === 0);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">{titulo}</h3>
+        <h3 className="font-display text-2xl leading-none">{titulo}</h3>
         <div className="flex gap-3 text-xs font-semibold">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm" style={{ background: COR_PRODUCAO }} />
@@ -1833,23 +1770,23 @@ function BarrasDuplas({
         <p className="mt-3 text-sm text-muted">Sem apontamento neste recorte.</p>
       ) : (
         <div className="mt-4">
-          <div className="flex items-end gap-1 border-b border-[#c5d0dc]">
+          <div className="mt-auto flex items-end gap-2 border-b border-line pt-4">
             {grupos.map((item) => {
-              const alturaProducao = item.producao <= 0 ? 0 : Math.max(6, Math.round((item.producao / maximo) * 132));
-              const alturaPerdas = item.perdas <= 0 ? 0 : Math.max(6, Math.round((item.perdas / maximo) * 132));
+              const alturaProducao = item.producao <= 0 ? 0 : Math.max(8, Math.round((item.producao / maximo) * 168));
+              const alturaPerdas = item.perdas <= 0 ? 0 : Math.max(8, Math.round((item.perdas / maximo) * 168));
               return (
                 <div key={item.id} className="flex min-w-0 flex-1 items-end justify-center gap-1">
                   <span className="flex min-w-0 flex-1 flex-col items-center justify-end">
                     <span className="mb-1 text-xs font-semibold tabular-nums" style={{ color: COR_PRODUCAO }}>
                       {item.producao}
                     </span>
-                    <span className="block w-full max-w-8 rounded-t-md" style={{ height: `${alturaProducao}px`, background: COR_PRODUCAO }} />
+                    <span className="block w-full max-w-10 rounded-t-xl" style={{ height: `${alturaProducao}px`, background: COR_PRODUCAO }} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col items-center justify-end">
                     <span className="mb-1 text-xs font-semibold tabular-nums" style={{ color: COR_PERDA }}>
                       {item.perdas}
                     </span>
-                    <span className="block w-full max-w-8 rounded-t-md" style={{ height: `${alturaPerdas}px`, background: COR_PERDA }} />
+                    <span className="block w-full max-w-10 rounded-t-xl" style={{ height: `${alturaPerdas}px`, background: COR_PERDA }} />
                   </span>
                 </div>
               );
@@ -1895,8 +1832,8 @@ function GraficoCircular({
   const frente = fatias.find((item) => item.ativo) ?? fatias[0];
 
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <h3 className="text-base font-semibold">{titulo}</h3>
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <h3 className="font-display text-2xl leading-none">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
       ) : fatias.length === 0 || !frente ? (
@@ -1931,27 +1868,31 @@ function GraficoCircular({
               </p>
             </div>
           </div>
-          <ul className="mt-3 grid gap-1.5">
+          <ul className="mt-4 grid gap-2">
             {fatias.map((item) => {
               const linha = (
                 <>
-                  <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ background: item.cor }} />
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: item.cor }} />
                   <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{item.nome}</span>
-                  <span className="shrink-0 text-xs font-semibold tabular-nums">
-                    {item.valor} {item.valor === 1 ? "par" : "pares"} · {Math.round(item.parte * 100)}%
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {item.valor} · {Math.round(item.parte * 100)}%
                   </span>
                 </>
               );
+              const classe = cx(
+                "flex min-h-11 items-center gap-2 rounded-xl bg-miolo px-3 text-left",
+                item.ativo === false && "opacity-45",
+              );
               if (!onPick) {
                 return (
-                  <li key={item.id} className="flex items-start gap-2">
+                  <li key={item.id} className={classe}>
                     {linha}
                   </li>
                 );
               }
               return (
                 <li key={item.id}>
-                  <button type="button" onClick={() => onPick(item.id)} className="flex w-full items-start gap-2 text-left">
+                  <button type="button" onClick={() => onPick(item.id)} className={cx(classe, "w-full")}>
                     {linha}
                   </button>
                 </li>
@@ -1980,22 +1921,22 @@ function RankingBarras({
   const maximo = Math.max(1, ...itens.map((item) => item.valor));
   const total = itens.reduce((soma, item) => soma + item.valor, 0);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <h3 className="text-base font-semibold">{titulo}</h3>
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <h3 className="font-display text-2xl leading-none">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
       ) : itens.length === 0 || total === 0 ? (
         <p className="mt-3 text-sm text-muted">Sem apontamento neste recorte.</p>
       ) : vertical ? (
         <div className="mt-4">
-          <div className="flex items-end gap-1 border-b border-[#c5d0dc]">
+          <div className="mt-auto flex items-end gap-2 border-b border-line pt-4">
             {itens.map((item, index) => {
-              const altura = item.valor <= 0 ? 0 : Math.max(6, Math.round((item.valor / maximo) * 132));
+              const altura = item.valor <= 0 ? 0 : Math.max(8, Math.round((item.valor / maximo) * 168));
               const corpo = (
                 <>
                   <span className="mb-1 text-xs font-semibold tabular-nums">{item.valor}</span>
                   <span
-                    className="block w-full max-w-8 rounded-t-md"
+                    className="block w-full max-w-10 rounded-t-xl"
                     style={{
                       height: `${altura}px`,
                       background: CORES_FATIA[index % CORES_FATIA.length],
