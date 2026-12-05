@@ -219,7 +219,8 @@ export function FechamentoTurno({
 
   const comDados = maquinas.filter((machine) => {
     const conta = calcular(machine);
-    return conta.producao > 0 || conta.perdas > 0;
+    const digitado = camposDe(machine);
+    return conta.producao > 0 || conta.perdas > 0 || Boolean(digitado.horas.trim()) || Boolean(digitado.saldo.trim());
   });
 
   async function gerar() {

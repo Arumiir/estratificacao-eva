@@ -263,10 +263,12 @@ export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: 
         ...numero,
         marcadas: numero.caixas.map((caixa) => Boolean(caixa?.destino)),
       }));
-      const conta = calcProgram(
-        { ...programa, numeros },
-        (caixa) => Boolean(caixa?.destino && caixa.date === date && caixa.turno === turno),
-      );
+      const conta = calcProgram({ ...programa, numeros }, (caixa) => {
+        if (!caixa?.destino) return false;
+        if (caixa.date && caixa.date !== date) return false;
+        if (caixa.turno && caixa.turno !== turno) return false;
+        return true;
+      });
       hb += conta.produzidas;
       sd += conta.saldo;
       for (const numero of numeros) {
@@ -274,7 +276,9 @@ export function lerHorasTurno(date: string, turno: Turno): Record<string, { hb: 
         const contaNumero = calcNumber(numero);
         for (let i = 0; i < contaNumero.totalCaixas; i += 1) {
           const caixa = caixas[i];
-          if (caixa?.destino !== "baixada" || caixa.date !== date || caixa.turno !== turno) continue;
+          if (caixa?.destino !== "baixada") continue;
+          if (caixa.date && caixa.date !== date) continue;
+          if (caixa.turno && caixa.turno !== turno) continue;
           producao += i < contaNumero.qtdCheias ? contaNumero.paresCheia : contaNumero.ultima;
         }
       }
