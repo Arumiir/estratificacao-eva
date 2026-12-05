@@ -812,6 +812,7 @@ export function ProblemsScreen({
   const [campos, setCampos] = useState<Record<string, Campo>>(() => camposDasContagens(counts));
   const [aviso, setAviso] = useState(false);
   const [abertos, setAbertos] = useState<string[]>([]);
+  const [digitando, setDigitando] = useState(false);
   const sujo = PROBLEMS.some((problem) => Number(campos[problem.id]?.texto ?? 0) !== (counts.get(problem.id) ?? 0));
 
   useEffect(() => {
@@ -842,14 +843,14 @@ export function ProblemsScreen({
   }
 
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <div className={cx("m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_8px_24px_rgba(29,42,58,0.06)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
       <div className="mx-auto w-fit shrink-0">
-        <p className="text-center font-display text-4xl leading-none tracking-wide text-accent">{titulo}</p>
+        <p className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-2xl" : "text-4xl")}>{titulo}</p>
         <div className="mt-2 h-px w-full bg-hair" />
       </div>
-      <p className="mt-2 shrink-0 text-center font-display text-2xl leading-none text-fg">{lugar}</p>
+      <p className={cx("mt-2 shrink-0 text-center font-display leading-none text-fg", digitando ? "text-lg" : "text-2xl")}>{lugar}</p>
       {offDay ? <p className="mt-2 shrink-0 text-center text-sm font-semibold text-accent">Dia fechado.</p> : null}
-      <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+      <div data-lista="" className="mt-3 min-h-0 flex-1 overflow-y-auto">
         <div className="grid gap-4">
           {problemasAgrupados().map((grupo) => {
             const aberto = abertos.includes(grupo.titulo);
@@ -875,6 +876,7 @@ export function ProblemsScreen({
                       return (
                         <div
                           key={problem.id}
+                          data-perda=""
                           className="flex min-h-24 flex-col items-center justify-between gap-2 rounded-2xl border border-rule bg-surface px-2 py-2 text-center"
                         >
                           <p className="w-full text-xs font-semibold leading-snug break-normal sm:text-sm">{nomeQuebravel(problem.name)}</p>
@@ -883,6 +885,22 @@ export function ProblemsScreen({
                             value={campo.texto}
                             aria-label={problem.name}
                             disabled={offDay}
+                            onFocus={(event) => {
+                              setDigitando(true);
+                              const caixa = event.currentTarget.closest("[data-perda]");
+                              const lista = event.currentTarget.closest("[data-lista]");
+                              if (!(caixa instanceof HTMLElement) || !(lista instanceof HTMLElement)) return;
+                              window.setTimeout(() => {
+                                const acima = caixa.getBoundingClientRect().top - lista.getBoundingClientRect().top;
+                                lista.scrollTo({ top: lista.scrollTop + acima - 8, behavior: "smooth" });
+                              }, 120);
+                            }}
+                            onBlur={() => {
+                              window.setTimeout(() => {
+                                const ativo = document.activeElement;
+                                if (!(ativo instanceof HTMLElement) || !ativo.closest("[data-lista]")) setDigitando(false);
+                              }, 80);
+                            }}
                             onChange={(event) => {
                               const digitos = event.target.value.replace(/\D/g, "").slice(0, 4);
                               const n = Number(digitos) || 0;
@@ -900,14 +918,16 @@ export function ProblemsScreen({
           })}
         </div>
       </div>
-      <button
-        type="button"
-        disabled={offDay}
-        onClick={salvar}
-        className="mt-4 w-full shrink-0 rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
-      >
-        Salvar
-      </button>
+      {digitando ? null : (
+        <button
+          type="button"
+          disabled={offDay}
+          onClick={salvar}
+          className="mt-4 w-full shrink-0 rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
+        >
+          Salvar
+        </button>
+      )}
       {aviso ? (
         <AvisoSair
           onFicar={() => {

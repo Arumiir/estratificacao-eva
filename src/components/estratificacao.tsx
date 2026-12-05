@@ -721,6 +721,7 @@ export function EstratificacaoApp() {
   const [banner, setBanner] = useState<Banner | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [rolou, setRolou] = useState(false);
+  const [teclado, setTeclado] = useState(false);
   const stackRef = useRef<Screen[]>([{ kind: "papel" }]);
   const homeRef = useRef<Screen>({ kind: "papel" });
   const depthRef = useRef(1);
@@ -876,6 +877,19 @@ export function EstratificacaoApp() {
     window.addEventListener("popstate", onPop);
     window.history.pushState(stampDepth(depthRef.current), "");
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const medir = () => setTeclado(window.innerHeight - vv.height - vv.offsetTop > 80);
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+    };
   }, []);
 
   useEffect(() => {
@@ -2245,7 +2259,7 @@ export function EstratificacaoApp() {
           <ChevronDown className="size-5 rotate-180" />
         </button>
       ) : null}
-      {screen.kind === "papel" ? null : (
+      {screen.kind === "papel" || teclado ? null : (
         <div data-nav="" className="flex shrink-0 justify-end border-t border-line bg-surface px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
           <button
             type="button"
