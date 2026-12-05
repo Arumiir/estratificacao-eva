@@ -1536,10 +1536,12 @@ export function AcompanhamentoHoras({
       )}
 
       {modalNum && prog && maq && (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center" onClick={(e) => e.target === e.currentTarget && setModalNum(null)}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setModalNum(null)}>
           <form
-            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
+            data-teclado=""
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]"
             style={{ marginBottom: folgaTeclado }}
+            onClick={(event) => event.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               const numero = numeroEscolhido;
@@ -1600,99 +1602,109 @@ export function AcompanhamentoHoras({
               setModalNum(null);
             }}
           >
-            <h3 className="mb-4 text-lg font-bold">{modalNum.editId ? "Editar número" : "Adicionar número"}</h3>
-            <div className="mb-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-              <label className="min-w-0">
-                <span className="mb-1 block text-xs text-muted">Numeração</span>
-                <ListaSelect
-                  value={numeroEscolhido}
-                  onChange={setNumeroEscolhido}
-                  options={[
-                    { value: "", label: "—" },
-                    ...(() => {
-                      const doProduto = prog.produtoId
-                        ? (produtos.find((item) => item.id === prog.produtoId)?.caixas ?? []).map((item) => item.numero)
-                        : [];
-                      const base = doProduto.length ? doProduto : [...NUMEROS_MATRIZ];
-                      const lista = numeroEscolhido && !base.includes(numeroEscolhido) ? [...base, numeroEscolhido] : base;
-                      return [...lista].sort((a, b) => {
-                        const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
-                        const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
-                        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-                      }).map((item) => ({ value: item, label: item }));
-                    })(),
-                  ]}
-                />
-              </label>
-              <label>
-                <span className="mb-1 block text-xs text-muted">Matrizes</span>
-                <ListaSelect
-                  value={moldesCampo}
-                  onChange={setMoldesCampo}
-                  options={[
-                    { value: "", label: "—" },
-                    ...(() => {
-                      const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
-                      const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
-                      const qtd = Math.round(parseNum(moldesCampo));
-                      const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
-                      return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => ({ value: String(linha.qtd), label: String(linha.qtd) }));
-                    })(),
-                  ]}
-                />
-              </label>
-            </div>
-            {prog.produtoId ? (
-              <p className="mb-3 text-sm font-semibold text-accent">
-                Padrão EVA: {padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",") || "—"}
-                {" · "}
-                Caixa: {(modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : paresDaCaixa(produtos, prog.produtoId, numeroEscolhido)) || "—"} pares
-              </p>
-            ) : null}
-            <div className="grid grid-cols-2 gap-3">
-              {!prog.produtoId && parseNum(prog.padraoBase || "") > 0 ? (
-                <div className="col-span-2">
-                  <label className="mb-1 block text-xs text-muted">Moldes</label>
-                  <div data-bloco="">
-                    <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="Ex: 1" ativo={false} onAbrir={() => undefined} toque={false} />
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-accent">
-                    Padrão EVA: {(() => {
+            <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">
+              {modalNum.editId ? "Editar número" : "Adicionar número"}
+            </p>
+            {(() => {
+              const paresCaixa = prog.produtoId
+                ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : paresDaCaixa(produtos, prog.produtoId, numeroEscolhido))
+                : "";
+              const padrao = prog.produtoId
+                ? padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",")
+                : parseNum(prog.padraoBase || "") > 0
+                  ? (() => {
                       const base = parseNum(prog.padraoBase || "");
                       const atual = parseNum(moldesCampo) || 1;
                       const outros = prog.numeros.filter((item) => item.id !== modalNum.editId);
                       const soma = outros.reduce((total, item) => total + moldesDe(item), 0) + atual;
-                      return textoPadrao((base * atual) / soma) || "—";
-                    })()}
-                  </p>
-                </div>
-              ) : !prog.produtoId ? (
-                <div className="col-span-2">
-                  <label className="mb-1 block text-xs text-muted">Padrão</label>
-                  <div data-bloco="">
-                    <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="Ex: 15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
+                      return textoPadrao((base * atual) / soma);
+                    })()
+                  : "";
+              const puxa = Boolean(prog.produtoId);
+              return (
+                <div className="mt-4 grid min-h-0 flex-1 gap-3 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-2xl bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                      <p className="text-sm font-semibold text-muted">Pares caixa</p>
+                      {puxa ? (
+                        <p className="mt-1 font-display text-3xl leading-none tabular-nums">{paresCaixa || "—"}</p>
+                      ) : (
+                        <div className="mt-2" data-bloco="">
+                          <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="20" ativo={false} onAbrir={() => undefined} toque={false} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="rounded-2xl bg-[#f2f2f2] px-3 py-3 text-center shadow-[0_4px_10px_rgba(29,42,58,0.08)]">
+                      <p className="text-sm font-semibold text-muted">Padrão</p>
+                      {puxa || parseNum(prog.padraoBase || "") > 0 ? (
+                        <p className="mt-1 font-display text-3xl leading-none tabular-nums">{padrao || "—"}</p>
+                      ) : (
+                        <div className="mt-2" data-bloco="">
+                          <CampoNumero valor={padraoCampo} onChange={setPadraoCampo} placeholder="15,09" ativo={false} onAbrir={() => undefined} toque={false} decimal />
+                        </div>
+                      )}
+                    </div>
                   </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="min-w-0">
+                      <span className="mb-1 block text-sm font-semibold text-muted">Número</span>
+                      <ListaSelect
+                        value={numeroEscolhido}
+                        onChange={setNumeroEscolhido}
+                        options={[
+                          { value: "", label: "—" },
+                          ...(() => {
+                            const doProduto = prog.produtoId
+                              ? (produtos.find((item) => item.id === prog.produtoId)?.caixas ?? []).map((item) => item.numero)
+                              : [];
+                            const base = doProduto.length ? doProduto : [...NUMEROS_MATRIZ];
+                            const lista = numeroEscolhido && !base.includes(numeroEscolhido) ? [...base, numeroEscolhido] : base;
+                            return [...lista].sort((a, b) => {
+                              const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
+                              const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
+                              return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+                            }).map((item) => ({ value: item, label: item }));
+                          })(),
+                        ]}
+                      />
+                    </label>
+                    <label className="min-w-0">
+                      <span className="mb-1 block text-sm font-semibold text-muted">Matrizes</span>
+                      {!prog.produtoId && parseNum(prog.padraoBase || "") > 0 ? (
+                        <div data-bloco="">
+                          <CampoNumero valor={moldesCampo} onChange={setMoldesCampo} placeholder="1" ativo={false} onAbrir={() => undefined} toque={false} />
+                        </div>
+                      ) : (
+                        <ListaSelect
+                          value={moldesCampo}
+                          onChange={setMoldesCampo}
+                          options={[
+                            { value: "", label: "—" },
+                            ...(() => {
+                              const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
+                              const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
+                              const qtd = Math.round(parseNum(moldesCampo));
+                              const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
+                              return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => ({ value: String(linha.qtd), label: String(linha.qtd) }));
+                            })(),
+                          ]}
+                        />
+                      )}
+                    </label>
+                    <label className="min-w-0">
+                      <span className="mb-1 block text-sm font-semibold text-muted">Total de pares</span>
+                      <div data-bloco="">
+                        <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="160" ativo={false} onAbrir={() => undefined} toque={false} />
+                      </div>
+                    </label>
+                  </div>
+                  {aviso ? <p className="text-sm font-semibold text-red-600">{aviso}</p> : null}
                 </div>
-              ) : null}
-              <div className={prog.produtoId ? "col-span-2" : undefined}>
-                <label className="mb-1 block text-xs text-muted">Pares da carga</label>
-                <div data-bloco="">
-                  <CampoNumero valor={paresCampo} onChange={setParesCampo} placeholder="Ex: 160" ativo={false} onAbrir={() => undefined} toque={false} />
-                </div>
-              </div>
-              {prog.produtoId ? null : (
-              <div>
-                <label className="mb-1 block text-xs text-muted">Pares por caixa</label>
-                <div data-bloco="">
-                  <CampoNumero valor={caixaCampo} onChange={setCaixaCampo} placeholder="Ex: 20" ativo={false} onAbrir={() => undefined} toque={false} />
-                </div>
-              </div>
-              )}
-            </div>
-            {aviso ? <p className="mt-3 text-sm font-semibold text-red-600">{aviso}</p> : null}
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setModalNum(null)} className="h-12 flex-1 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
-              <button type="submit" className="h-12 flex-1 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
+              );
+            })()}
+            <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
+              <button type="button" onClick={() => setModalNum(null)} className="h-12 rounded-2xl bg-no font-semibold text-no-ink">Cancelar</button>
+              <button type="submit" className="h-12 rounded-2xl bg-ok font-semibold text-ok-ink">Salvar</button>
             </div>
           </form>
         </div>
