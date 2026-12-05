@@ -4,6 +4,7 @@ import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimp
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero, teclaNumero, useFecharTeclado, useToque } from "@/components/teclado";
+import { ListaSelect } from "@/components/lista-select";
 
 type Destino = "saldo" | "baixada";
 type Caixa = { destino: Destino | null; date?: string; turno?: Turno; em?: number };
@@ -983,12 +984,11 @@ export function AcompanhamentoHoras({
             <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] items-end gap-2">
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
-                <select value={numCaixa} onChange={(event) => setNumCaixa(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3">
-                  <option value="">—</option>
-                  {NUMEROS_MATRIZ.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
+                <ListaSelect
+                  value={numCaixa}
+                  onChange={setNumCaixa}
+                  options={[{ value: "", label: "—" }, ...NUMEROS_MATRIZ.map((item) => ({ value: item, label: item }))]}
+                />
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Pares</span>
@@ -1043,11 +1043,11 @@ export function AcompanhamentoHoras({
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
-                <select value={qtdLinha} onChange={(event) => setQtdLinha(event.target.value)} className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3">
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((qtd) => (
-                    <option key={qtd} value={qtd}>{qtd}</option>
-                  ))}
-                </select>
+                <ListaSelect
+                  value={qtdLinha}
+                  onChange={setQtdLinha}
+                  options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+                />
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Padrão</span>
@@ -1513,16 +1513,11 @@ export function AcompanhamentoHoras({
                 </label>
                 <label>
                   <span className="mb-1 block text-sm font-semibold text-muted">Produto</span>
-                  <select
+                  <ListaSelect
                     value={produtoCampo}
-                    onChange={(event) => setProdutoCampo(event.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3"
-                  >
-                    <option value="">—</option>
-                    {produtos.map((item) => (
-                      <option key={item.id} value={item.id}>{item.codigo}</option>
-                    ))}
-                  </select>
+                    onChange={setProdutoCampo}
+                    options={[{ value: "", label: "—" }, ...produtos.map((item) => ({ value: item.id, label: item.codigo }))]}
+                  />
                 </label>
               </div>
               {aviso ? <p className="text-sm font-semibold text-red-600">{aviso}</p> : null}
@@ -1604,46 +1599,42 @@ export function AcompanhamentoHoras({
             <div className="mb-3 grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
               <label className="min-w-0">
                 <span className="mb-1 block text-xs text-muted">Numeração</span>
-                <select
+                <ListaSelect
                   value={numeroEscolhido}
-                  onChange={(event) => setNumeroEscolhido(event.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3"
-                >
-                  <option value="">—</option>
-                  {(() => {
-                    const doProduto = prog.produtoId
-                      ? (produtos.find((item) => item.id === prog.produtoId)?.caixas ?? []).map((item) => item.numero)
-                      : [];
-                    const base = doProduto.length ? doProduto : [...NUMEROS_MATRIZ];
-                    const lista = numeroEscolhido && !base.includes(numeroEscolhido) ? [...base, numeroEscolhido] : base;
-                    return [...lista].sort((a, b) => {
-                      const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
-                      const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
-                      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-                    }).map((item) => (
-                      <option key={item} value={item}>{item}</option>
-                    ));
-                  })()}
-                </select>
+                  onChange={setNumeroEscolhido}
+                  options={[
+                    { value: "", label: "—" },
+                    ...(() => {
+                      const doProduto = prog.produtoId
+                        ? (produtos.find((item) => item.id === prog.produtoId)?.caixas ?? []).map((item) => item.numero)
+                        : [];
+                      const base = doProduto.length ? doProduto : [...NUMEROS_MATRIZ];
+                      const lista = numeroEscolhido && !base.includes(numeroEscolhido) ? [...base, numeroEscolhido] : base;
+                      return [...lista].sort((a, b) => {
+                        const ia = NUMEROS_MATRIZ.indexOf(a as (typeof NUMEROS_MATRIZ)[number]);
+                        const ib = NUMEROS_MATRIZ.indexOf(b as (typeof NUMEROS_MATRIZ)[number]);
+                        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+                      }).map((item) => ({ value: item, label: item }));
+                    })(),
+                  ]}
+                />
               </label>
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
-                <select
+                <ListaSelect
                   value={moldesCampo}
-                  onChange={(event) => setMoldesCampo(event.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 px-3"
-                >
-                  <option value="">—</option>
-                  {(() => {
-                    const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
-                    const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
-                    const qtd = Math.round(parseNum(moldesCampo));
-                    const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
-                    return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => (
-                      <option key={linha.qtd} value={String(linha.qtd)}>{linha.qtd}</option>
-                    ));
-                  })()}
-                </select>
+                  onChange={setMoldesCampo}
+                  options={[
+                    { value: "", label: "—" },
+                    ...(() => {
+                      const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
+                      const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
+                      const qtd = Math.round(parseNum(moldesCampo));
+                      const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
+                      return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => ({ value: String(linha.qtd), label: String(linha.qtd) }));
+                    })(),
+                  ]}
+                />
               </label>
             </div>
             {prog.produtoId ? (

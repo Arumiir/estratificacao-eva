@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
+import { ListaSelect } from "@/components/lista-select";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
 import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, ImageDown, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, Trash2, TriangleAlert } from "lucide-react";
@@ -3925,25 +3926,21 @@ function NumberPair({
     <div className={cx("grid gap-2", vertical ? "grid-cols-1" : "grid-cols-2")}>
       <label className="block">
         <span className="mb-1 block text-sm font-semibold text-muted">Numeração</span>
-        <select value={numeroAtual} onChange={(event) => onNumero(event.target.value)} className={campo}>
-          <option value="">—</option>
-          {numerosOpcoes.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+        <ListaSelect
+          value={numeroAtual}
+          onChange={onNumero}
+          options={[{ value: "", label: "—" }, ...numerosOpcoes.map((item) => ({ value: item, label: item }))]}
+          className={campo}
+        />
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-semibold text-muted">Referência</span>
-        <select value={referenciaAtual} onChange={(event) => onReferencia(event.target.value)} className={campo}>
-          <option value="">—</option>
-          {referencias.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+        <ListaSelect
+          value={referenciaAtual}
+          onChange={onReferencia}
+          options={[{ value: "", label: "—" }, ...referencias.map((item) => ({ value: item, label: item }))]}
+          className={campo}
+        />
       </label>
     </div>
   );

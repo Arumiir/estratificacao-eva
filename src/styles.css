@@ -125,7 +125,8 @@
 
 input:focus,
 textarea:focus,
-select:focus {
+select:focus,
+.campo-foco:focus {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
   border-color: var(--color-accent);
