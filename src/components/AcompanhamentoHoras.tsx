@@ -850,24 +850,23 @@ export function AcompanhamentoHoras({
                     key={id}
                     type="button"
                     onClick={() => entrarMaquina(id)}
-                    className="rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-3 py-3 text-left shadow-[0_4px_10px_rgba(29,42,58,0.08)]"
+                    className="flex h-full flex-col rounded-2xl border border-[#d5dee8] bg-[#f2f2f2] px-2 py-3 text-left shadow-[0_4px_10px_rgba(29,42,58,0.08)] sm:px-3"
                   >
-                    <div className="mx-auto w-fit">
-                      <span className="block text-center font-display text-3xl leading-none">{id}</span>
+                    <span className="mx-auto block w-fit shrink-0">
+                      <span className="block text-center font-display text-2xl leading-none sm:text-3xl">{id}</span>
                       <span className="mt-2 block h-px w-full bg-[#b7c6d6]" />
-                    </div>
-                    <span className="mt-3 grid grid-cols-[1fr_auto_1fr] items-stretch">
-                      <span className="pr-3 text-center">
-                        <span className="block text-sm font-semibold text-muted">Horas Baixadas</span>
-                        <span className="mt-1 block font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(totais.hb)}</span>
-                        <span className="mt-2 block text-sm font-semibold tabular-nums">
+                    </span>
+                    <span className="mt-3 grid flex-1 grid-cols-2 items-start">
+                      <span className="border-r border-[#b7c6d6] pr-1.5 text-center sm:pr-3">
+                        <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Horas Baixadas</span>
+                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(totais.hb)}</span>
+                        <span className="mt-2 block min-h-8 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">
                           {totais.atrasado ? `Nº${totais.atrasado.numero} (${formatHours(totais.atrasado.restante)})` : "—"}
                         </span>
                       </span>
-                      <span className="w-px bg-[#b7c6d6]" />
-                      <span className="pl-3 text-center">
-                        <span className="block text-sm font-semibold text-muted">Saldo</span>
-                        <span className="mt-1 block font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(totais.sd)}</span>
+                      <span className="pl-1.5 text-center sm:pl-3">
+                        <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Saldo</span>
+                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-amber-800 sm:text-3xl">{formatHours(totais.sd)}</span>
                       </span>
                     </span>
                   </button>
