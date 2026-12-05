@@ -60,29 +60,43 @@ export function useFecharTeclado(aberto: boolean, fechar: () => void, ancora?: s
     if (!aberto) return;
     const atual = () => fecharRef.current();
     fechadorAtual = atual;
-    const onPointer = (event: PointerEvent) => {
+    let fecharNoSoltar = false;
+    const fora = (event: Event) => {
       const alvo = event.target;
-      if (alvo instanceof Element && alvo.closest("[data-teclado], [data-campo-teclado], [data-nav]")) return;
+      return !(alvo instanceof Element && alvo.closest("[data-teclado], [data-campo-teclado], [data-nav]"));
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!fora(event)) {
+        fecharNoSoltar = false;
+        return;
+      }
+      fecharNoSoltar = true;
       event.preventDefault();
       event.stopPropagation();
-      const engolir = (seguinte: Event) => {
-        seguinte.preventDefault();
-        seguinte.stopPropagation();
-      };
-      document.addEventListener("pointerup", engolir, true);
-      document.addEventListener("click", engolir, true);
-      window.setTimeout(() => {
-        document.removeEventListener("pointerup", engolir, true);
-        document.removeEventListener("click", engolir, true);
-      }, 500);
-      atual();
     };
-    document.addEventListener("pointerdown", onPointer, true);
+    const onPointerUp = (event: PointerEvent) => {
+      if (!fecharNoSoltar) return;
+      fecharNoSoltar = false;
+      event.preventDefault();
+      event.stopPropagation();
+      const engolir = (click: Event) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      document.addEventListener("click", engolir, true);
+      window.setTimeout(() => document.removeEventListener("click", engolir, true), 500);
+      window.setTimeout(atual, 0);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("pointercancel", onPointerUp, true);
     const timer = window.setTimeout(subirCampoAtivo, 60);
     return () => {
       window.clearTimeout(timer);
       if (fechadorAtual === atual) fechadorAtual = null;
-      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("pointercancel", onPointerUp, true);
     };
   }, [aberto, ancora]);
 }
