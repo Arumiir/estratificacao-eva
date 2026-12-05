@@ -3810,28 +3810,17 @@ function MatrixGradeScreen({
                 <p className="text-center font-display text-3xl leading-none">Estação {pad2(station)}</p>
                 <div className="mt-2 h-px w-full bg-[#b7c6d6]" />
               </div>
-              <div className="mx-auto mt-3 grid w-full max-w-xs grid-cols-2 gap-2">
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <span className="text-sm font-semibold text-muted">Ambos</span>
                 <button
                   type="button"
-                  aria-pressed={!draft.ambos}
-                  onClick={() => patch(index, { ...draft, ambos: false })}
-                  className={cx(
-                    "h-10 rounded-2xl font-display text-2xl leading-none",
-                    draft.ambos ? "border border-[#d5dee8] bg-surface text-fg" : "bg-accent text-accent-ink",
-                  )}
+                  role="switch"
+                  aria-checked={draft.ambos}
+                  aria-label={`Matriz única na estação ${station}`}
+                  onClick={() => patch(index, { ...draft, ambos: !draft.ambos })}
+                  className={cx("relative h-7 w-12 shrink-0 rounded-full", draft.ambos ? "bg-accent" : "bg-[#d5dee8]")}
                 >
-                  Lados
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={draft.ambos}
-                  onClick={() => patch(index, { ...draft, ambos: true })}
-                  className={cx(
-                    "h-10 rounded-2xl font-display text-2xl leading-none",
-                    draft.ambos ? "bg-accent text-accent-ink" : "border border-[#d5dee8] bg-surface text-fg",
-                  )}
-                >
-                  Ambos
+                  <span className={cx("absolute top-1 size-5 rounded-full bg-white shadow-sm", draft.ambos ? "left-6" : "left-1")} />
                 </button>
               </div>
               {draft.ambos ? (
