@@ -2977,7 +2977,19 @@ function StationsScreen({
             <div className="mt-3 h-px w-full bg-[#b7c6d6]" />
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-          <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
+          <div className="relative mt-5 min-h-0 flex-1">
+          <button
+            type="button"
+            aria-label="Abrir ações"
+            onClick={() => setAcoes(true)}
+            className={cx(
+              "absolute -top-3 right-[-1.75rem] z-30 grid h-16 w-8 -translate-y-full place-items-center rounded-l-2xl border border-r-0 border-line bg-surface text-accent shadow-[0_4px_12px_rgba(29,42,58,0.12)] sm:right-[-2rem] lg:hidden",
+              acoes && "hidden",
+            )}
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <div className="h-full overflow-y-auto">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {STATIONS.map((station) => {
           const config = state.stations[stationKey(machine, station)];
@@ -3087,19 +3099,9 @@ function StationsScreen({
       ) : null}
           </div>
         </div>
+        </div>
         <div className="hidden shrink-0 flex-col gap-2 lg:flex">{botoes}</div>
       </div>
-      <button
-        type="button"
-        aria-label="Abrir ações"
-        onClick={() => setAcoes(true)}
-        className={cx(
-          "fixed top-1/2 right-0 z-30 grid h-16 w-8 -translate-y-1/2 place-items-center rounded-l-2xl border border-r-0 border-line bg-surface text-accent shadow-[0_4px_12px_rgba(29,42,58,0.12)] lg:hidden",
-          acoes && "hidden",
-        )}
-      >
-        <ChevronLeft className="size-5" />
-      </button>
       {acoes ? (
         <>
           <div className="fixed inset-0 z-[60] bg-black/25 lg:hidden" onClick={() => setAcoes(false)} />
