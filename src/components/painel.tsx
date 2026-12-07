@@ -23,7 +23,6 @@ import {
   numeroLimpo,
   outroVivo,
   pad2,
-  parseMachine,
   podeAlterarApontamento,
   problemName,
   referenciaLimpa,
@@ -43,7 +42,7 @@ import {
 import { pullEvolucaoMolde, pullHistorico } from "@/lib/apontamentos.functions";
 import { cx, Girando, pares, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { AvisoSair, campoInicial, useToque, type Campo } from "@/components/teclado";
-import { perdasPorEstacao, perdasPorMaquina, perdasPorProblema, separarEntradas, somarProducao } from "@/components/painel-calculo";
+import { perdasPorMaquina, perdasPorProblema, separarEntradas, somarProducao } from "@/components/painel-calculo";
 
 type Papel = "preparador" | "lider";
 
@@ -777,17 +776,10 @@ function PainelHistorico({
   state: State;
   secao: SecaoDash;
 }) {
-  const salvos = lerFiltros();
   const recortes = lerRecortes();
   const [remoto, setRemoto] = useState<Entry[] | null>(null);
   const [producaoRemota, setProducaoRemota] = useState<ProducaoPares[]>([]);
   const [carga, setCarga] = useState<"carregando" | "pronto" | "erro">("carregando");
-  const [maquina, setMaquina] = useState<MachineId | null>(salvos.maquina);
-  const [estacao, setEstacao] = useState<number | null>(salvos.estacao);
-  const [numero, setNumero] = useState<string | null>(salvos.numero);
-  const [referencia, setReferencia] = useState<string | null>(salvos.referencia);
-  const [lado, setLado] = useState<Side | null>(salvos.lado);
-  const [problema, setProblema] = useState<string | null>(salvos.problema);
   const [resumoRecorte, setResumoRecorte] = useState<RecorteBloco>(recortes.resumo);
   const [producaoRecorte, setProducaoRecorte] = useState<RecorteBloco>(recortes.producao);
   const [rankingRecorte, setRankingRecorte] = useState<RecorteBloco>(recortes.ranking);
@@ -818,13 +810,12 @@ function PainelHistorico({
   }, [state.date, desdeHistorico]);
 
   useEffect(() => {
-    const salvo: FiltrosDash = { maquina, estacao, numero, referencia, lado, problema };
     try {
-      localStorage.setItem(FILTROS_KEY, JSON.stringify(salvo));
+      localStorage.removeItem(FILTROS_KEY);
     } catch {
-      /* o filtro continua só nesta tela */
+      /* o recorte de dia e turno continua */
     }
-  }, [maquina, estacao, numero, referencia, lado, problema]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -846,28 +837,7 @@ function PainelHistorico({
     [producaoRemota, state.producao, cobertura],
   );
   const calculo = useMemo(() => {
-    const recorteLista = base.filter((entry) => {
-      if (maquina && entry.machine !== maquina) return false;
-      if (estacao !== null && entry.station !== estacao) return false;
-      return true;
-    });
-    const numerosJanela = [...new Set(recorteLista.map((entry) => numeroLimpo(entry.matrizNumero)).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, "pt-BR", { numeric: true }),
-    );
-    const referenciasJanela = [...new Set(recorteLista.map((entry) => referenciaLimpa(entry.matrizRel) || "sem ref."))].sort((a, b) =>
-      a.localeCompare(b, "pt-BR", { numeric: true }),
-    );
-    const numeroAtivo = numero && numerosJanela.includes(numero) ? numero : null;
-    const refAtiva = referencia && referenciasJanela.includes(referencia) ? referencia : null;
-    const passa = (entry: Entry) => {
-      if (maquina && entry.machine !== maquina) return false;
-      if (estacao !== null && entry.station !== estacao) return false;
-      if (numeroAtivo !== null && numeroLimpo(entry.matrizNumero) !== numeroAtivo) return false;
-      if (refAtiva !== null && (referenciaLimpa(entry.matrizRel) || "sem ref.") !== refAtiva) return false;
-      if (lado && entry.side !== lado) return false;
-      if (problema && entry.problem !== problema) return false;
-      return true;
-    };
+    const passa = () => true;
     const datas = {
       dia: new Set([state.date]),
       semana: new Set(diasDaSemana(state.date)),
@@ -886,15 +856,15 @@ function PainelHistorico({
     for (const periodo of periodos) {
       for (const faixa of faixas) paresPeriodo[periodo][faixa] = paresDasEntradas(separado.listas[periodo][faixa]);
     }
-    return { numerosJanela, referenciasJanela, numeroAtivo, refAtiva, ...separado, pares: paresPeriodo };
-  }, [base, maquina, estacao, numero, referencia, lado, problema, state.date]);
+    return { ...separado, pares: paresPeriodo };
+  }, [base, state.date]);
   const totaisProducao = useMemo(() => {
     const dia = new Set([state.date]);
     const semana = new Set(diasDaSemana(state.date));
     const mes = new Set(diasDoMes(state.date));
     const ano = new Set(diasDoAno(state.date));
     const doPeriodo = (periodo: PeriodoBloco) => (periodo === "dia" ? dia : periodo === "semana" ? semana : periodo === "ano" ? ano : mes);
-    return somarProducao(producaoBase, maquina, [
+    return somarProducao(producaoBase, null, [
       { id: "resumo", datas: doPeriodo(resumoRecorte.periodo), turno: resumoRecorte.turno },
       { id: "resumo-dia", datas: dia, turno: resumoRecorte.turno },
       { id: "resumo-semana", datas: semana, turno: resumoRecorte.turno },
@@ -907,7 +877,7 @@ function PainelHistorico({
       { id: "turno-2", datas: doPeriodo(producaoRecorte.periodo), turno: "2" },
       { id: "turno-3", datas: doPeriodo(producaoRecorte.periodo), turno: "3" },
     ]);
-  }, [producaoBase, maquina, state.date, resumoRecorte, producaoRecorte]);
+  }, [producaoBase, state.date, resumoRecorte, producaoRecorte]);
   const graficoLista = useMemo(() => {
     const listas = calculo.listas[graficoRecorte.periodo];
     return graficoRecorte.turno ? listas[graficoRecorte.turno] : listas.todos;
@@ -931,15 +901,6 @@ function PainelHistorico({
     () => rankNumeros(graficoLista.filter((entry) => ativas.has(entry.machine)), 5),
     [graficoLista, ativas],
   );
-  const rankingEstacao = useMemo(
-    () =>
-      perdasPorEstacao(graficoLista).map((item) => ({
-        ...item,
-        ativo: estacao === null ? undefined : estacao === Number(item.id),
-      })),
-    [graficoLista, estacao],
-  );
-  const { numerosJanela, referenciasJanela, numeroAtivo, refAtiva } = calculo;
   const nomeDoMes = nomeMes(state.date);
   function nomePeriodo(periodo: PeriodoBloco) {
     if (periodo === "dia") return "Dia";
@@ -1014,9 +975,9 @@ function PainelHistorico({
           entries={entradasRanking}
           historico={historicoRanking}
           data={state.date}
-          estacao={estacao}
-          lado={lado}
-          problema={problema}
+          estacao={null}
+          lado={null}
+          problema={null}
           periodoNome={nomeRanking}
           turno={rankingRecorte.turno ?? "24"}
           avisoCarga={avisoIndicador}
@@ -1034,9 +995,7 @@ function PainelHistorico({
             id: item.machine,
             nome: item.machine,
             valor: item.total,
-            ativo: maquina === null ? undefined : maquina === item.machine,
           }))}
-          onPick={(id) => setMaquina((atual) => (atual === id ? null : (id as MachineId)))}
         />
         <GraficoCircular
           titulo="Piores turnos"
@@ -1064,9 +1023,7 @@ function PainelHistorico({
             id: item.id,
             nome: item.name,
             valor: item.total,
-            ativo: problema === null ? undefined : problema === item.id,
           }))}
-          onPick={(id) => setProblema((atual) => (atual === id ? null : id))}
         />
         <RankingBarras
           vertical
@@ -1078,27 +1035,8 @@ function PainelHistorico({
             valor: item.pares,
             extra: item.estacoes ? `Est. ${item.estacoes}` : undefined,
           }))}
-          onPick={(id) => {
-            const [machine, numeroItem] = id.split("||");
-            const escolhida = parseMachine(machine);
-            if (!escolhida) return;
-            setMaquina(escolhida);
-            setNumero(numeroItem || null);
-          }}
         />
       </div>
-      {maquina ? (
-        <RankingBarras
-          vertical
-          titulo="Piores estações"
-          aviso={avisoIndicador}
-          itens={rankingEstacao}
-          onPick={(id) => {
-            const station = Number(id);
-            setEstacao((atual) => (atual === station ? null : station));
-          }}
-        />
-      ) : null}
       </BlocoDash>
       ) : null}
     </>
