@@ -49,7 +49,7 @@ type Papel = "preparador" | "lider";
 
 function TurnoPicker({ value, onChange }: { value: Turno; onChange: (turno: Turno) => void }) {
   return (
-    <div className="grid h-11 w-full grid-cols-3 overflow-hidden rounded-2xl border border-rule">
+    <div className="grid h-11 w-full grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)]">
       {(["1", "2", "3"] as const).map((turno) => (
         <button
           key={turno}
@@ -57,10 +57,10 @@ function TurnoPicker({ value, onChange }: { value: Turno; onChange: (turno: Turn
           onClick={() => onChange(turno)}
           className={cx(
             "text-sm font-semibold",
-            value === turno ? "bg-accent text-accent-ink" : "bg-white text-fg",
+            value === turno ? "bg-accent text-accent-ink" : "bg-white text-fg hover:bg-miolo",
           )}
         >
-          {turno}º
+          {turno}ºT
         </button>
       ))}
     </div>
@@ -128,27 +128,27 @@ function SeletorDia({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-rule bg-white px-1.5 py-1">
+      <div className="flex h-11 items-center rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)]">
         <button
           type="button"
           aria-label="Dia anterior"
           onClick={() => onDate(moverDia(date, -1))}
-          className="grid size-11 place-items-center rounded-xl text-fg"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-fg"
         >
-          <ChevronLeft className="size-5" />
+          <ChevronLeft className="size-4" />
         </button>
-        <button type="button" onClick={abrir} className="min-w-0 flex-1 text-center">
-          <p className="text-base font-semibold leading-tight">{formatDateBR(date)}</p>
-          <p className="text-xs text-muted">{date === today ? "Hoje" : nomeDia(date)}</p>
+        <button type="button" onClick={abrir} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
+          {formatDateBR(date)}
+          <span className="ml-1.5 text-xs font-medium text-muted">{date === today ? "Hoje" : nomeDia(date)}</span>
         </button>
         <button
           type="button"
           aria-label="Próximo dia"
           disabled={date >= limite}
           onClick={() => onDate(moverDia(date, 1))}
-          className="grid size-11 place-items-center rounded-xl text-fg disabled:opacity-30"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-fg disabled:opacity-30"
         >
-          <ChevronRight className="size-5" />
+          <ChevronRight className="size-4" />
         </button>
       </div>
       {aberto ? (
@@ -311,10 +311,10 @@ export function SheetScreen({
   return (
     <>
     <div className="m-auto flex h-full min-h-0 w-full max-w-6xl flex-col lg:max-w-none">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.5rem] border border-line bg-surface px-3 py-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.5rem] border border-line bg-surface px-3 py-3 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
         <h2 className="shrink-0 text-center font-display text-3xl leading-none tracking-wide text-accent">Dashboard</h2>
         <div className="mt-3 flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center">
-          <div className="grid h-11 w-full shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule lg:w-[15.5rem]">
+          <div className="grid h-11 w-full shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)] lg:w-[15.5rem]">
             {(
               [
                 ["geral", "Painel Geral"],
@@ -349,7 +349,7 @@ export function SheetScreen({
                     if (mioloRef.current) mioloRef.current.scrollTop = 0;
                   }}
                   className={cx(
-                    "inline-flex h-10 items-center justify-center gap-2 rounded-2xl text-sm font-semibold",
+                    "inline-flex h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold shadow-[0_4px_12px_rgba(29,42,58,0.08)]",
                     ativo ? "bg-accent text-accent-ink" : "border border-rule bg-white text-fg hover:bg-miolo",
                   )}
                 >
@@ -515,7 +515,7 @@ function FiltrosRecorte({
   onCor?: (cor: string | null) => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <div className="grid gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <div>
         <p className="text-xs font-semibold text-muted">Estação</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -706,14 +706,14 @@ function FiltroBloco({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <div className="grid h-11 grid-cols-2 overflow-hidden rounded-2xl border border-rule bg-white">
+      <div className="grid h-11 grid-cols-2 overflow-hidden rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)]">
         {PERIODOS_BLOCO.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onChange({ ...recorte, periodo: item.id })}
             className={cx(
-              "px-4 text-sm font-semibold",
+              "px-3 text-sm font-semibold",
               recorte.periodo === item.id ? "bg-accent text-accent-ink" : "bg-white text-fg",
             )}
           >
@@ -721,7 +721,7 @@ function FiltroBloco({
           </button>
         ))}
       </div>
-      <div className="grid h-11 grid-cols-4 overflow-hidden rounded-2xl border border-rule bg-white">
+      <div className="grid h-11 grid-cols-4 overflow-hidden rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)]">
         <button
           type="button"
           onClick={() => onChange({ ...recorte, turno: null })}
@@ -1106,7 +1106,7 @@ function PainelHistorico({
 }
 
 function BlocoDash({ children }: { id: string; titulo: string; children: ReactNode }) {
-  return <div className="grid gap-4">{children}</div>;
+  return <div className="grid gap-2">{children}</div>;
 }
 
 function corDaTaxa(taxa: number | null) {
@@ -1291,7 +1291,7 @@ function RankingDoDia({
       ) : (
         <div className="grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
           {maquinas.map((item) => (
-            <article key={item.machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+            <article key={item.machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
               <header className="flex items-end justify-between gap-3 px-4 py-3">
                 <h4 className="font-display text-3xl leading-none">{item.machine}</h4>
                 <p className="text-right">
@@ -1678,7 +1678,7 @@ function CartaoResumo({
         ? { valor: "text-no", faixa: "bg-no", fundo: "bg-no/10" }
         : { valor: "text-[#9a6b00]", faixa: "bg-[#d4a017]", fundo: "bg-[#d4a017]/15" };
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <span className={cx("h-1.5", tinta.faixa)} />
       <div className="flex flex-1 flex-col p-4">
         <p className="text-sm font-semibold text-muted">{titulo}</p>
@@ -1726,7 +1726,7 @@ function GraficoCircular({
   const frente = fatias.find((item) => item.ativo) ?? fatias[0];
 
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <h3 className="font-display text-2xl leading-none">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
@@ -1815,7 +1815,7 @@ function RankingBarras({
   const maximo = Math.max(1, ...itens.map((item) => item.valor));
   const total = itens.reduce((soma, item) => soma + item.valor, 0);
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <h3 className="font-display text-2xl leading-none">{titulo}</h3>
       {aviso ? (
         <p className="mt-3 text-sm text-muted">{aviso}</p>
@@ -1909,7 +1909,7 @@ function RankingNumeros({
 }) {
   const lista = rankNumeros(entries, limite);
   return (
-    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <h3 className="text-sm font-semibold">{titulo}</h3>
       <p className="text-xs text-muted">{lista.reduce((soma, item) => soma + item.pares, 0)} pares</p>
       {lista.length === 0 ? (
@@ -2141,7 +2141,7 @@ function PainelMesa({
         </div>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
             <h3 className="text-base font-semibold">Pares por máquina</h3>
             <Barras
               itens={porMaquina.map((item) => ({
@@ -2153,7 +2153,7 @@ function PainelMesa({
               onPick={(nome) => setFoco((atual) => (atual === nome ? null : (nome as MachineId)))}
             />
           </section>
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
             <h3 className="text-base font-semibold">Composição das perdas</h3>
             <div className="mt-2">
               <Rosca fatias={porProblema.map((item) => ({ nome: item.name, valor: item.solas }))} />
@@ -2175,7 +2175,7 @@ function PainelMesa({
         />
 
         {foco ? (
-          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+          <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-semibold">Matrizaria · {foco}</h3>
               {onDelete && editaveis.length > 0 ? (
@@ -2207,7 +2207,7 @@ function PainelMesa({
           </section>
         ) : null}
 
-        <section className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <section className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <div className="flex items-center justify-between px-4 py-3">
             <h3 className="text-base font-semibold">Detalhe do apontamento</h3>
             <p className="text-xs text-muted">{linhas.length} linhas</p>
@@ -2253,7 +2253,7 @@ function PainelMesa({
       </div>
 
       <aside className="grid content-start gap-4 xl:sticky xl:top-3">
-        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <p className="text-sm font-semibold">Filtros</p>
           <div className="mt-3">
             <SeletorDia date={state.date} today={today} onDate={onDate} />
@@ -2267,7 +2267,7 @@ function PainelMesa({
             <p className="mt-1 rounded-xl bg-surface-2 px-3 py-2 text-sm font-semibold">{TURNO_LABEL[state.turno]}</p>
           )}
         </section>
-        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <section className="min-w-0 max-w-full rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <p className="text-sm font-semibold">Máquina</p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <button
@@ -2329,7 +2329,7 @@ function Kpi({
     verde: "bg-gradient-to-br from-[#129a78] to-[#3ddea4]",
   }[tom];
   return (
-    <section className={cx("rounded-3xl px-4 py-4 text-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]", fundo)}>
+    <section className={cx("rounded-3xl px-4 py-4 text-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]", fundo)}>
       <p className="text-sm font-semibold text-white/80">{titulo}</p>
       <p className="mt-2 font-display text-5xl leading-none tabular-nums">{valor}</p>
       {detalhe ? <p className="mt-2 line-clamp-2 text-xs leading-snug text-white/85">{detalhe}</p> : null}
@@ -3072,7 +3072,7 @@ function AcompanhamentoDiario({
               .slice(0, 3);
             const info = horasTurno[machine];
             return (
-              <article key={machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+              <article key={machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
                 <div className="flex items-center justify-between gap-2 px-4 py-3">
                   <h3 className="font-display text-3xl leading-none">{machine}</h3>
                   <button
@@ -3255,7 +3255,7 @@ function MaquinaDoDia({
   const estacoes = estacoesDoDia(state, machine, lines).filter((item) => item.pares > 0);
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <section className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <button type="button" onClick={onToggle} aria-expanded={aberta} className="w-full px-4 py-4 text-left">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

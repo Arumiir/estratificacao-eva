@@ -1929,7 +1929,7 @@ export function EstratificacaoApp() {
           ) : null}
 
           {screen.kind === "config" ? (
-            <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+            <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
               <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Configurações</h2>
               <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
                 <div className="grid gap-2">
@@ -2181,7 +2181,7 @@ export function EstratificacaoApp() {
           type="button"
           aria-label="Voltar ao início"
           onClick={() => scroller.current?.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-24 right-4 z-40 grid size-11 place-items-center rounded-full border border-rule bg-white text-fg shadow-[0_8px_24px_rgba(29,42,58,0.06)] lg:bottom-6"
+          className="fixed bottom-24 right-4 z-40 grid size-11 place-items-center rounded-full border border-rule bg-white text-fg shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:bottom-6"
         >
           <ChevronDown className="size-5 rotate-180" />
         </button>
@@ -2267,7 +2267,7 @@ function PortaScreen({ onPick }: { onPick: (sessao: Sessao) => void }) {
     { turno: "3" as const, icone: Moon },
   ];
   return (
-    <div className="mx-auto w-full max-w-md rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <div className="mx-auto w-full max-w-md rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <div className="grid gap-3">
         {turnos.map(({ turno, icone: Icone }) => (
           <button
@@ -2413,7 +2413,7 @@ function MachinesScreen({
 }) {
   return (
     <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
         <div className="mx-auto w-fit shrink-0">
           <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
           <div className="mt-3 h-px w-full bg-hair" />
@@ -2428,7 +2428,7 @@ function MachinesScreen({
                 key={machine}
                 type="button"
                 onClick={() => onOpen(machine)}
-                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
               >
                 <span className="font-display text-4xl leading-none">{machine}</span>
                 <span className="mx-1 mt-2 h-px bg-hair" />

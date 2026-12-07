@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { ListaSelect } from "@/components/lista-select";
-import { AvisoSair, campoInicial, useFecharTeclado, type Campo } from "@/components/teclado";
+import { AvisoSair, campoInicial, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { ChevronDown, ChevronLeft, ImageDown, Layers } from "lucide-react";
 import { definirProdutoDaMaquina, lerCatalogoLocal, salvarCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
@@ -123,10 +123,11 @@ export function ProducaoScreen({
     state.entries.filter((entry) => entry.date === state.date && entry.turno === turno && entry.machine === machine),
   );
   const livre = editando && !pelasHoras;
+  const toque = useToque();
 
   return (
     <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className={cx("flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_8px_24px_rgba(29,42,58,0.06)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
+      <div className={cx("flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_4px_14px_rgba(29,42,58,0.10)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
         <div className="mx-auto w-fit shrink-0">
           <h2 className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-3xl" : "text-5xl")}>{machine}</h2>
           <div className="mt-2 h-px w-full bg-hair" />
@@ -135,7 +136,7 @@ export function ProducaoScreen({
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
         )}
         {digitando ? null : (
-        <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">Produção</p>
             <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
@@ -171,7 +172,7 @@ export function ProducaoScreen({
                   placeholder="0"
                   readOnly={!livre}
                   onFocus={(event) => {
-                    if (!livre) return;
+                    if (!livre || !toque) return;
                     setDigitando(true);
                     const caixa = event.currentTarget.closest("[data-bloco]");
                     const lista = event.currentTarget.closest("[data-lista]");
@@ -322,7 +323,7 @@ export function StationsScreen({
   return (
     <>
       <div className="m-auto flex h-full min-h-0 w-full max-w-5xl items-stretch gap-3">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <div className="mx-auto w-fit shrink-0">
             <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
             <div className="mt-3 h-px w-full bg-hair" />
@@ -367,7 +368,7 @@ export function StationsScreen({
                 if (matrizUnicaNoDia(state.date, config?.ambos)) onOpen(station);
                 else setLadoEstacao(station);
               }}
-              className="flex min-h-32 flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+              className="flex min-h-32 flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
             >
               <span className="font-display text-4xl leading-none">{pad2(station)}</span>
               <span className="mx-2 mt-2 h-px bg-hair" />
@@ -530,7 +531,7 @@ function LadoPopup({
               key={side}
               type="button"
               onClick={() => onEscolher(side)}
-              className="rounded-2xl border border-rule bg-miolo px-4 py-4 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+              className="rounded-2xl border border-rule bg-miolo px-4 py-4 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
             >
               <span className="block font-display text-3xl leading-none">{SIDE_LABEL[side]}</span>
               <span className="mt-2 block text-base font-semibold">{textoMatriz(config, side)}</span>
@@ -611,7 +612,7 @@ function TrocaPopup({
                         setStation(item);
                         setPasso("lado");
                       }}
-                      className="min-w-0 rounded-2xl border border-rule bg-surface py-3 font-display text-2xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)] sm:py-4 sm:text-3xl"
+                      className="min-w-0 rounded-2xl border border-rule bg-surface py-3 font-display text-2xl leading-none shadow-[0_4px_14px_rgba(29,42,58,0.10)] sm:py-4 sm:text-3xl"
                     >
                       {pad2(item)}
                     </button>
@@ -866,7 +867,7 @@ export function ProblemsScreen({
   }
 
   return (
-    <div className={cx("m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_8px_24px_rgba(29,42,58,0.06)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
+    <div className={cx("m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_4px_14px_rgba(29,42,58,0.10)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
       <div className="mx-auto w-fit shrink-0">
         <p className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-2xl" : "text-4xl")}>{titulo}</p>
         <div className="mt-2 h-px w-full bg-hair" />
@@ -1112,7 +1113,7 @@ export function MatrixGradeScreen({
   if (!produto) {
     return (
       <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-        <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <p className="shrink-0 text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
           <div className="mx-auto mt-5 min-h-0 w-full max-w-md flex-1 overflow-y-auto rounded-[1.25rem] border border-rule bg-miolo px-3 py-4">
             <p className="text-center font-display text-3xl leading-none text-accent">Selecione o produto:</p>
@@ -1125,7 +1126,7 @@ export function MatrixGradeScreen({
                     key={item.id}
                     type="button"
                     onClick={() => escolherProduto(item.id)}
-                    className="rounded-2xl border border-rule bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+                    className="rounded-2xl border border-rule bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
                   >
                     {item.codigo}
                   </button>
@@ -1139,7 +1140,7 @@ export function MatrixGradeScreen({
   }
 
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-5xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
       <div className="mx-auto w-fit shrink-0">
         <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
         <div className="mt-3 h-px w-full bg-hair" />
@@ -1166,7 +1167,7 @@ export function MatrixGradeScreen({
             </div>
           );
           return (
-            <section key={station} className="rounded-2xl border border-rule bg-miolo px-3 py-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+            <section key={station} className="rounded-2xl border border-rule bg-miolo px-3 py-3 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
               <div className="mx-auto w-fit">
                 <p className="text-center font-display text-3xl leading-none">Estação {pad2(station)}</p>
                 <div className="mt-2 h-px w-full bg-hair" />

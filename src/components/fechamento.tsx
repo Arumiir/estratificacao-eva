@@ -260,7 +260,7 @@ export function FechamentoTurno({
 
   return (
     <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
         <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
         <div className="mt-4 grid shrink-0 grid-cols-3 gap-2">
           {(
