@@ -313,8 +313,8 @@ export function SheetScreen({
     <div className="m-auto flex h-full min-h-0 w-full max-w-6xl flex-col lg:max-w-none">
       <div className="flex h-full min-h-0 flex-col rounded-[1.5rem] border border-line bg-surface px-3 py-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
         <h2 className="shrink-0 text-center font-display text-3xl leading-none tracking-wide text-accent">Dashboard</h2>
-        <div className="mt-3 flex shrink-0 items-center gap-2">
-          <div className="grid h-11 w-[15.5rem] shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule">
+        <div className="mt-3 flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="grid h-11 w-full shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule lg:w-[15.5rem]">
             {(
               [
                 ["geral", "Painel Geral"],
@@ -1027,7 +1027,7 @@ function PainelHistorico({
       <BlocoDash id="graficos" titulo="Gráficos">
       <FiltroBloco recorte={graficoRecorte} onChange={setGraficoRecorte} />
       <div className="grid items-stretch gap-3 lg:grid-cols-2">
-        <RankingBarras
+        <GraficoCircular
           titulo="Piores máquinas"
           aviso={avisoIndicador}
           itens={porMaquina.map((item) => ({
@@ -1038,7 +1038,7 @@ function PainelHistorico({
           }))}
           onPick={(id) => setMaquina((atual) => (atual === id ? null : (id as MachineId)))}
         />
-        <RankingBarras
+        <GraficoCircular
           titulo="Piores turnos"
           aviso={avisoIndicador}
           itens={[...turnos]
@@ -1046,7 +1046,7 @@ function PainelHistorico({
             .filter((item) => item.pares > 0)
             .map((item) => ({
               id: item.turno,
-              nome: TURNO_LABEL[item.turno].replace(" TURNO", "T"),
+              nome: TURNO_LABEL[item.turno],
               valor: item.pares,
               ativo: graficoRecorte.turno === null ? undefined : graficoRecorte.turno === item.turno,
             }))}
@@ -1057,6 +1057,7 @@ function PainelHistorico({
       </div>
       <div className="grid items-stretch gap-3 lg:grid-cols-2">
         <RankingBarras
+          vertical
           titulo="Piores problemas"
           aviso={avisoIndicador}
           itens={porProblema.slice(0, 5).map((item) => ({
@@ -1068,11 +1069,12 @@ function PainelHistorico({
           onPick={(id) => setProblema((atual) => (atual === id ? null : id))}
         />
         <RankingBarras
+          vertical
           titulo="Piores números"
           aviso={avisoIndicador}
           itens={rankingNumeros.map((item) => ({
             id: item.chave,
-            nome: `${item.machine} · Nº ${item.numero}${item.referencia ? ` · ${item.referencia}` : ""}`,
+            nome: `${item.machine}\nNº ${item.numero}${item.referencia ? `\nRef. ${item.referencia}` : ""}`,
             valor: item.pares,
             extra: item.estacoes ? `Est. ${item.estacoes}` : undefined,
           }))}
@@ -1087,6 +1089,7 @@ function PainelHistorico({
       </div>
       {maquina ? (
         <RankingBarras
+          vertical
           titulo="Piores estações"
           aviso={avisoIndicador}
           itens={rankingEstacao}
@@ -1696,6 +1699,103 @@ function CartaoResumo({
 
 const CORES_FATIA = ["#e23b3b", "#f08a24", "#e2b423", "#2f9e6b", "#2aa0c7", "#3b6fe0", "#7a4fd4", "#d4538a", "#6b7280", "#8b5a2b", "#1f7a4d"];
 
+function GraficoCircular({
+  titulo,
+  itens,
+  onPick,
+  aviso,
+}: {
+  titulo: string;
+  itens: { id: string; nome: string; valor: number; ativo?: boolean }[];
+  onPick?: (id: string) => void;
+  aviso?: string;
+}) {
+  const total = itens.reduce((soma, item) => soma + item.valor, 0);
+  const raio = 42;
+  const volta = 2 * Math.PI * raio;
+  let percorrido = 0;
+  const fatias = itens.map((item, index) => {
+    const parte = total > 0 ? item.valor / total : 0;
+    const comprimento = parte * volta;
+    const inicio = percorrido;
+    percorrido += comprimento;
+    return { ...item, index, parte, comprimento, inicio, cor: CORES_FATIA[index % CORES_FATIA.length] };
+  });
+  const frente = fatias.find((item) => item.ativo) ?? fatias[0];
+
+  return (
+    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <h3 className="font-display text-2xl leading-none">{titulo}</h3>
+      {aviso ? (
+        <p className="mt-3 text-sm text-muted">{aviso}</p>
+      ) : fatias.length === 0 || !frente ? (
+        <p className="mt-3 text-sm text-muted">Sem apontamento neste recorte.</p>
+      ) : (
+        <>
+          <div className="relative mx-auto mt-3 size-56">
+            <svg viewBox="0 0 120 120" className="size-full -rotate-90" role="img" aria-label={titulo}>
+              {fatias.map((item) => (
+                <circle
+                  key={item.id}
+                  cx="60"
+                  cy="60"
+                  r={raio}
+                  fill="none"
+                  stroke={item.cor}
+                  strokeWidth="16"
+                  strokeDasharray={`${Math.max(item.comprimento - 1.5, 0)} ${volta}`}
+                  strokeDashoffset={-item.inicio}
+                  opacity={item.ativo === false ? 0.28 : 1}
+                  className={onPick ? "cursor-pointer" : undefined}
+                  onClick={() => onPick?.(item.id)}
+                />
+              ))}
+            </svg>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
+              <p className="font-display text-4xl leading-none tabular-nums">{frente.valor}</p>
+              <p className="mt-1 text-[11px] font-semibold text-muted">{frente.valor === 1 ? "par" : "pares"}</p>
+              <p className="mt-2 text-sm font-semibold leading-tight">{frente.nome}</p>
+              <p className="text-xs font-semibold" style={{ color: frente.cor }}>
+                {Math.round(frente.parte * 100)}%
+              </p>
+            </div>
+          </div>
+          <ul className="mt-4 grid gap-2">
+            {fatias.map((item) => {
+              const linha = (
+                <>
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: item.cor }} />
+                  <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{item.nome}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {item.valor} · {Math.round(item.parte * 100)}%
+                  </span>
+                </>
+              );
+              const classe = cx(
+                "flex min-h-11 items-center gap-2 rounded-xl bg-miolo px-3 text-left",
+                item.ativo === false && "opacity-45",
+              );
+              if (!onPick) {
+                return (
+                  <li key={item.id} className={classe}>
+                    {linha}
+                  </li>
+                );
+              }
+              return (
+                <li key={item.id}>
+                  <button type="button" onClick={() => onPick(item.id)} className={cx(classe, "w-full")}>
+                    {linha}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
 
 function RankingBarras({
   titulo,
