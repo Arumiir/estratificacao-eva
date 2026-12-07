@@ -170,7 +170,7 @@ export function Complemento({
       {juncao === "calculo" && escolhidos.length > 0 ? (
         <Detalhe
           titulo={escolhidos[0]?.programa.cor || "Junção"}
-          subtitulo={escolhidos.map((item) => `${item.maquina} ${item.programa.nome}`).join(" · ")}
+          subtitulo={escolhidos.map((item) => item.programa.nome).join(" · ")}
           programas={escolhidos.map((item) => item.programa)}
           produto={catalogo.produtos.find((item) => item.id === escolhidos[0]?.programa.produtoId)}
           cor={escolhidos[0]?.programa.cor || ""}
@@ -184,11 +184,11 @@ export function Complemento({
             <div className="mt-2 h-px w-full bg-hair" />
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-            {programas.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">Nenhum programa nas horas.</p>
+            {programas.filter((item) => item.maquina === maquinaId).length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted">Nenhum programa.</p>
             ) : (
               <div className="grid gap-2">
-                {programas.map((item) => {
+                {programas.filter((item) => item.maquina === maquinaId).map((item) => {
                   const grupo = grupoDe(item);
                   const ligado = juntos.includes(item.chave);
                   const pode = Boolean(grupo) && (!referencia || grupo === referencia);
@@ -204,7 +204,7 @@ export function Complemento({
                       className={`rounded-2xl border px-3 py-3 text-left ${ligado ? "border-accent bg-accent-soft" : "border-line bg-surface"} ${pode ? "" : "opacity-40"}`}
                     >
                       <span className="block font-display text-2xl leading-none">{item.programa.nome}{item.programa.documento ? ` · ${item.programa.documento}` : ""}</span>
-                      <span className="mt-1 block text-sm text-muted">{item.maquina} · {item.programa.cor || "sem cor"} · {paresDoPrograma(item.programa)} pares</span>
+                      <span className="mt-1 block text-sm text-muted">{item.programa.cor || "sem cor"} · {paresDoPrograma(item.programa)} pares</span>
                     </button>
                   );
                 })}
@@ -230,24 +230,9 @@ export function Complemento({
         </>
       ) : !maquinaId ? (
         <>
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-label="Juntar programas"
-              onClick={() => {
-                setJuntos([]);
-                setAviso("");
-                setPercentual("");
-                setJuncao("escolher");
-              }}
-              className="absolute right-0 top-0 grid size-10 place-items-center rounded-xl text-accent"
-            >
-              <IconeJuncao className="size-6" />
-            </button>
-            <div className="mx-auto w-fit">
-              <h2 className="text-center font-display text-4xl leading-none text-accent">Complemento</h2>
-              <div className="mt-2 h-px w-full bg-hair" />
-            </div>
+          <div className="mx-auto w-fit shrink-0">
+            <h2 className="text-center font-display text-4xl leading-none text-accent">Complemento</h2>
+            <div className="mt-2 h-px w-full bg-hair" />
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
             {grade.length === 0 ? (
@@ -283,9 +268,24 @@ export function Complemento({
         </>
       ) : !programa ? (
         <>
-          <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">{maquinaId}</h2>
-            <div className="mt-2 h-px w-full bg-hair" />
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-label="Juntar programas"
+              onClick={() => {
+                setJuntos([]);
+                setAviso("");
+                setPercentual("");
+                setJuncao("escolher");
+              }}
+              className="absolute right-0 top-0 grid size-10 place-items-center rounded-xl text-accent"
+            >
+              <IconeJuncao className="size-6" />
+            </button>
+            <div className="mx-auto w-fit">
+              <h2 className="text-center font-display text-4xl leading-none text-accent">{maquinaId}</h2>
+              <div className="mt-2 h-px w-full bg-hair" />
+            </div>
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
             {(maquina?.programas.length ?? 0) === 0 ? (
