@@ -49,14 +49,14 @@ type Papel = "preparador" | "lider";
 
 function TurnoPicker({ value, onChange }: { value: Turno; onChange: (turno: Turno) => void }) {
   return (
-    <div className="grid w-full max-w-md grid-cols-3 gap-1">
+    <div className="grid h-11 w-full grid-cols-3 overflow-hidden rounded-2xl border border-rule">
       {(["1", "2", "3"] as const).map((turno) => (
         <button
           key={turno}
           type="button"
           onClick={() => onChange(turno)}
           className={cx(
-            "rounded-xl px-2 py-2 text-sm font-semibold",
+            "text-sm font-semibold",
             value === turno ? "bg-accent text-accent-ink" : "bg-white text-fg",
           )}
         >
@@ -1566,8 +1566,8 @@ function EvolucaoMolde({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+        <div className="flex shrink-0 items-start justify-between gap-3">
           <div>
             <h3 className="font-display text-3xl leading-none">{rotuloNumero(numero, referencia)}</h3>
             <p className="mt-1 text-sm font-semibold text-muted">{machine}</p>
@@ -1577,18 +1577,20 @@ function EvolucaoMolde({
           </button>
         </div>
         {carregando ? <Girando /> : null}
-        {falha ? <p className="mt-3 text-sm text-no">Não carregou o histórico.</p> : null}
+        {falha ? <p className="mt-3 shrink-0 text-sm text-no">Não carregou o histórico.</p> : null}
         {!carregando && (pontos.length === 0 || pontos.every((ponto) => ponto.pares === 0)) ? (
-          <p className="mt-4 text-sm text-muted">Sem perda neste período.</p>
+          <p className="mt-4 shrink-0 text-sm text-muted">Sem perda neste período.</p>
         ) : null}
         {pontos.some((ponto) => ponto.pares > 0) && !carregando ? (
           <>
-            <Rolagem chave={`${ate}-${pontos.length}`}>
-              <GraficoLinha pontos={pontos} ativo={escolhido?.id ?? null} onAtivo={setAtivo} />
-            </Rolagem>
+            <div className="shrink-0">
+              <Rolagem chave={`${ate}-${pontos.length}`}>
+                <GraficoLinha pontos={pontos} ativo={escolhido?.id ?? null} onAtivo={setAtivo} />
+              </Rolagem>
+            </div>
             {escolhido ? (
-              <div className="mt-3 rounded-2xl border border-line bg-white p-4">
-                <div className="flex items-end justify-between gap-3">
+              <div className="mt-3 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white">
+                <div className="flex shrink-0 items-end justify-between gap-3 px-4 py-3">
                   <p className="text-sm font-semibold text-muted">{escolhido.nome}</p>
                   <p className="font-display text-3xl leading-none tabular-nums text-no">
                     {escolhido.pares}
@@ -1596,11 +1598,11 @@ function EvolucaoMolde({
                   </p>
                 </div>
                 {motivos.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted">Sem perda neste dia.</p>
+                  <p className="px-4 pb-4 text-sm text-muted">Sem perda neste dia.</p>
                 ) : (
-                  <ol className="mt-3 grid gap-1.5">
+                  <ol className="max-h-52 overflow-y-auto px-3 pb-3">
                     {motivos.map((item) => (
-                      <li key={item.nome} className="flex items-center justify-between gap-3 rounded-xl bg-miolo px-3 py-2 text-sm">
+                      <li key={item.nome} className="mb-1.5 flex items-center justify-between gap-3 rounded-xl bg-miolo px-3 py-2 text-sm last:mb-0">
                         <span className="font-semibold">{item.nome}</span>
                         <span className="shrink-0 font-semibold tabular-nums">{item.pares}</span>
                       </li>
@@ -2989,7 +2991,7 @@ function AcompanhamentoDiario({
           aria-label={toque ? "Enviar imagens" : "Baixar imagens"}
           disabled={busy !== null || shown.length === 0}
           onClick={onPhoto}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rule bg-white px-3 text-sm font-semibold disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-white px-3 text-sm font-semibold disabled:opacity-50"
         >
           <ImageDown className="size-4 text-accent" />
           {busy === "foto" ? "…" : "Enviar"}
@@ -2997,26 +2999,26 @@ function AcompanhamentoDiario({
       </div>
       {edicao?.passo === "escolha" ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) setEdicao(null);
           }}
         >
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-[1.75rem] border border-line bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
             <p className="text-center font-display text-3xl leading-none">{edicao.machine}</p>
-            <p className="mt-1 text-center text-sm text-muted">O que editar?</p>
+            <p className="mt-2 text-center text-sm text-muted">O que editar?</p>
             <div className="mt-4 grid gap-2">
               <button
                 type="button"
                 onClick={() => setEdicao({ machine: edicao.machine, passo: "producao" })}
-                className="rounded-2xl bg-accent py-3 text-sm font-semibold text-white"
+                className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold"
               >
                 Produção
               </button>
               <button
                 type="button"
                 onClick={() => setEdicao({ machine: edicao.machine, passo: "perdas" })}
-                className="rounded-2xl bg-surface-2 py-3 text-sm font-semibold"
+                className="rounded-2xl border border-line bg-white py-3 text-sm font-semibold"
               >
                 Perdas
               </button>
@@ -3047,11 +3049,11 @@ function AcompanhamentoDiario({
         />
       ) : null}
       {visiveis.length === 0 ? (
-        <p className="rounded-tile border border-dashed border-line bg-surface px-4 py-6 text-center text-base text-muted">
+        <p className="rounded-2xl border border-dashed border-line bg-white px-4 py-8 text-center text-sm text-muted">
           Nenhuma máquina apontada neste turno.
         </p>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visiveis.map((machine) => {
             const entradasTurno = shiftEntries(state, machine);
             const motivosTurno = motivosDaMaquina(entradasTurno);
@@ -3063,74 +3065,73 @@ function AcompanhamentoDiario({
               .filter((item) => item.pares > 0)
               .sort((a, b) => b.pares - a.pares)
               .slice(0, 3);
+            const info = horasTurno[machine];
             return (
-              <article key={machine} className="flex min-w-0 flex-col rounded-3xl bg-white p-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-                <div className="flex items-center justify-between gap-2">
+              <article key={machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+                <div className="flex items-center justify-between gap-2 px-4 py-3">
                   <h3 className="font-display text-3xl leading-none">{machine}</h3>
                   <button
                     type="button"
                     onClick={() => setEdicao({ machine, passo: "escolha" })}
-                    className="rounded-xl border border-rule bg-surface-2 px-3 py-2 text-sm font-semibold text-fg"
+                    className="rounded-xl border border-line bg-white px-3 py-1.5 text-sm font-semibold"
                   >
                     Editar
                   </button>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-1 text-center">
-                  <div>
+                <div className="grid grid-cols-3 border-t border-line text-center">
+                  <div className="px-2 py-3">
                     <p className="text-[11px] font-semibold text-muted">Produção</p>
-                    <p className="font-display text-2xl leading-none tabular-nums">{producaoMaquina}</p>
+                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-accent">{producaoMaquina}</p>
                   </div>
-                  <div>
+                  <div className="border-x border-line px-2 py-3">
                     <p className="text-[11px] font-semibold text-muted">Perdas</p>
-                    <p className="font-display text-2xl leading-none tabular-nums">{paresMaquina}</p>
+                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-no">{paresMaquina}</p>
                   </div>
-                  <div>
+                  <div className="px-2 py-3">
                     <p className="text-[11px] font-semibold text-muted">%</p>
-                    <p className="font-display text-2xl leading-none tabular-nums">
+                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-[#9a6b00]">
                       {textoPercentual(percentualPerda(paresMaquina, producaoMaquina))}
                     </p>
                   </div>
                 </div>
-                {(() => {
-                  const info = horasTurno[machine];
-                  if (!info) return null;
-                  return (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <div className="rounded-2xl bg-emerald-50 px-2 py-2 text-center">
-                        <p className="text-[11px] font-semibold text-emerald-800">Hora baixada</p>
-                        <p className="font-display text-2xl leading-none tabular-nums text-emerald-800">{formatHours(info.hb)}</p>
-                      </div>
-                      <div className="rounded-2xl bg-amber-50 px-2 py-2 text-center">
-                        <p className="text-[11px] font-semibold text-amber-800">Saldo</p>
-                        <p className="font-display text-2xl leading-none tabular-nums text-amber-800">{formatHours(info.sd)}</p>
-                      </div>
+                {info ? (
+                  <div className="grid grid-cols-2 gap-2 px-3 pt-3">
+                    <div className="rounded-xl bg-ok/10 px-2 py-2 text-center">
+                      <p className="text-[11px] font-semibold text-ok">Hora baixada</p>
+                      <p className="mt-1 font-display text-2xl leading-none tabular-nums text-ok">{formatHours(info.hb)}</p>
                     </div>
-                  );
-                })()}
-                {piores.length > 0 ? (
-                  <ol className="mt-3 grid gap-1">
-                    {piores.map((item, index) => (
-                      <li key={item.name} className="text-sm font-semibold leading-snug">
-                        <span className="mr-1 font-display text-lg leading-none text-accent">{index + 1}</span>
-                        {item.name} — {item.pares}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="mt-3 text-sm text-muted">Nenhuma perda passou de 2 solas.</p>
-                )}
-                <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
+                    <div className="rounded-xl bg-[#d4a017]/15 px-2 py-2 text-center">
+                      <p className="text-[11px] font-semibold text-[#9a6b00]">Saldo</p>
+                      <p className="mt-1 font-display text-2xl leading-none tabular-nums text-[#9a6b00]">{formatHours(info.sd)}</p>
+                    </div>
+                  </div>
+                ) : null}
+                <div className="mt-3 min-h-0 flex-1 bg-miolo px-4 py-3">
+                  {piores.length > 0 ? (
+                    <ol className="grid gap-1">
+                      {piores.map((item, index) => (
+                        <li key={item.name} className="text-sm font-semibold leading-snug">
+                          <span className="mr-1 text-accent">{index + 1}</span>
+                          {item.name} — {item.pares}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-sm text-muted">Sem perda neste turno.</p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-3">
                   <button
                     type="button"
                     onClick={() => abrir(machine, "apontamentos")}
-                    className="rounded-2xl bg-accent py-2.5 text-sm font-semibold text-white"
+                    className="rounded-xl border border-line bg-white py-2.5 text-sm font-semibold"
                   >
                     Apontamentos
                   </button>
                   <button
                     type="button"
                     onClick={() => abrir(machine, "matrizaria")}
-                    className="rounded-2xl bg-surface-2 py-2.5 text-sm font-semibold text-accent"
+                    className="rounded-xl border border-line bg-white py-2.5 text-sm font-semibold"
                   >
                     Estações
                   </button>
@@ -3142,24 +3143,24 @@ function AcompanhamentoDiario({
       )}
       {painel && aberta ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) setPainel(null);
           }}
         >
-          <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-3xl bg-white shadow-xl">
-            <div className="flex items-center justify-between gap-3 border-b border-[#f3f2f1] px-4 py-3">
+          <div className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
               <h3 className="font-display text-3xl leading-none">
                 {aberta}
                 <span className="ml-2 text-base font-semibold text-muted">
                   {painel.tipo === "matrizaria" ? "Estações" : "Apontamentos"}
                 </span>
               </h3>
-              <button type="button" onClick={() => setPainel(null)} className="text-sm font-semibold text-muted">
-                Fechar
+              <button type="button" onClick={() => setPainel(null)} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-fg">
+                <X className="size-5" />
               </button>
             </div>
-            <div className="overflow-y-auto px-4 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
               {painel.tipo === "matrizaria" ? (
                 <GradeSomenteLeitura state={state} machine={aberta} />
               ) : estacoes.length === 0 ? (
