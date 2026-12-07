@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Settings } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
-import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
@@ -543,7 +543,10 @@ export function AcompanhamentoHoras({
   const [numCaixa, setNumCaixa] = useState("");
   const [paresCaixa, setParesCaixa] = useState("");
   const [produtoEditId, setProdutoEditId] = useState<string | null>(null);
-  const [abaProduto, setAbaProduto] = useState<"caixa" | "padrao">("caixa");
+  const [abaProduto, setAbaProduto] = useState<"caixa" | "padrao" | "cor">("caixa");
+  const [coresProduto, setCoresProduto] = useState<CorProduto[]>([]);
+  const [corNova, setCorNova] = useState("");
+  const [corAberta, setCorAberta] = useState<string | null>(null);
   const [baseCampo, setBaseCampo] = useState("");
   const [padraoCampo, setPadraoCampo] = useState("");
   const [paresCampo, setParesCampo] = useState("");
@@ -941,6 +944,9 @@ export function AcompanhamentoHoras({
                   setPadraoLinha("");
                   setAviso("");
                   setAbaProduto("caixa");
+                  setCoresProduto([]);
+                  setCorNova("");
+                  setCorAberta(null);
                   setScreen("produto");
                 }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
@@ -969,6 +975,9 @@ export function AcompanhamentoHoras({
                         setPadraoLinha("");
                               setAviso("");
                         setAbaProduto("caixa");
+                        setCoresProduto(item.cores ?? []);
+                        setCorNova("");
+                        setCorAberta(null);
                         setScreen("produto");
                       }}
                       className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 text-left"
@@ -1002,9 +1011,10 @@ export function AcompanhamentoHoras({
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" />
           </div>
           <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
-            <div className="grid shrink-0 grid-cols-2 gap-2">
-              <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
-              <button type="button" onClick={() => setAbaProduto("padrao")} className={`h-11 rounded-xl text-sm font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
+            <div className="grid shrink-0 grid-cols-3 gap-2">
+              <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
+              <button type="button" onClick={() => setAbaProduto("padrao")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
+              <button type="button" onClick={() => setAbaProduto("cor")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "cor" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Cores</button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
             {abaProduto === "caixa" ? (
@@ -1055,7 +1065,7 @@ export function AcompanhamentoHoras({
               </div>
             ) : null}
             </div>
-            ) : (
+            ) : abaProduto === "padrao" ? (
             <div>
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
@@ -1103,6 +1113,99 @@ export function AcompanhamentoHoras({
               </div>
             ) : null}
             </div>
+            ) : (
+            <div>
+              <div className="flex items-end gap-2">
+                <label className="min-w-0 flex-1">
+                  <span className="mb-1 block text-xs text-muted">Cor</span>
+                  <input
+                    value={corNova}
+                    placeholder="Preto"
+                    autoCapitalize="words"
+                    autoCorrect="off"
+                    enterKeyHint="done"
+                    onChange={(event) => setCorNova(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 32))}
+                    className="h-11 w-full rounded-xl border border-line bg-surface px-3"
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label="Incluir cor"
+                  onClick={() => {
+                    const nome = corNova.trim();
+                    if (!nome) {
+                      setAviso("Escreva a cor.");
+                      return;
+                    }
+                    if (coresProduto.some((item) => item.nome.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR"))) {
+                      setCorAberta(coresProduto.find((item) => item.nome.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR"))?.nome ?? nome);
+                      setCorNova("");
+                      setAviso("");
+                      return;
+                    }
+                    setCoresProduto((atual) => [...atual, { nome, pesos: [] }]);
+                    setCorAberta(nome);
+                    setCorNova("");
+                    setAviso("");
+                  }}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink"
+                >
+                  <Plus className="size-5" strokeWidth={2.4} />
+                </button>
+              </div>
+              {caixasProduto.length === 0 ? <p className="mt-3 text-sm text-muted">Cadastre os números no acondicionamento.</p> : null}
+              <div className="mt-3 grid gap-2">
+                {coresProduto.map((cor) => {
+                  const aberta = corAberta === cor.nome;
+                  return (
+                    <div key={cor.nome} className="overflow-hidden rounded-2xl border border-line bg-surface">
+                      <div className="flex items-center gap-2 px-3 py-3">
+                        <button type="button" onClick={() => setCorAberta(aberta ? null : cor.nome)} className="min-w-0 flex-1 text-left font-display text-2xl leading-none">
+                          {cor.nome}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remover ${cor.nome}`}
+                          onClick={() => {
+                            setCoresProduto((atual) => atual.filter((item) => item.nome !== cor.nome));
+                            if (aberta) setCorAberta(null);
+                          }}
+                          className="grid size-8 shrink-0 place-items-center rounded-lg text-no"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                      {aberta && caixasProduto.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+                          {caixasProduto.map((caixa) => {
+                            const peso = cor.pesos.find((item) => item.numero === caixa.numero)?.kg.replace(".", ",") ?? "";
+                            return (
+                              <label key={caixa.numero} className="rounded-xl bg-miolo px-2 py-2">
+                                <span className="mb-1 block text-xs font-semibold text-muted">Nº {caixa.numero}</span>
+                                <CampoNumero
+                                  valor={peso}
+                                  decimal
+                                  placeholder="kg/par"
+                                  onChange={(valor) => {
+                                    const kg = valor.trim().replace(",", ".");
+                                    setCoresProduto((atual) => atual.map((item) => {
+                                      if (item.nome !== cor.nome) return item;
+                                      const pesos = item.pesos.filter((pesoItem) => pesoItem.numero !== caixa.numero);
+                                      if (kg) pesos.push({ numero: caixa.numero, kg });
+                                      return { ...item, pesos };
+                                    }));
+                                  }}
+                                />
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
             )}
             </div>
           </div>
@@ -1115,7 +1218,7 @@ export function AcompanhamentoHoras({
                   setAviso("Coloque o produto e ao menos um padrão.");
                   return;
                 }
-                const salvo = { id: produtoEditId || Date.now().toString(), codigo, em: Date.now(), valores: linhasPadrao, caixas: caixasProduto };
+                const salvo = { id: produtoEditId || Date.now().toString(), codigo, em: Date.now(), valores: linhasPadrao, caixas: caixasProduto, cores: coresProduto };
                 setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
                 setAviso("");
                 setScreen("produtos");

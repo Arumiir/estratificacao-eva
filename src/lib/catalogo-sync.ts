@@ -1,6 +1,8 @@
 export type ValorMatriz = { qtd: number; padrao: string };
 export type CaixaProduto = { numero: string; pares: string };
-export type ProdutoCatalogo = { id: string; codigo: string; em: number; valores: ValorMatriz[]; caixas: CaixaProduto[] };
+export type PesoCor = { numero: string; kg: string };
+export type CorProduto = { nome: string; pesos: PesoCor[] };
+export type ProdutoCatalogo = { id: string; codigo: string; em: number; valores: ValorMatriz[]; caixas: CaixaProduto[]; cores: CorProduto[] };
 export type LigacaoProduto = { machine: string; produtoId: string; em: number };
 export type CatalogoSync = {
   v: 1;
@@ -40,13 +42,32 @@ function lerCaixas(bruto: unknown): CaixaProduto[] {
   });
 }
 
+function lerCores(bruto: unknown): CorProduto[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto.flatMap((linha) => {
+    if (!linha || typeof linha !== "object") return [];
+    const nome = texto((linha as { nome?: unknown }).nome).trim().slice(0, 32);
+    if (!nome) return [];
+    const pesosBrutos = (linha as { pesos?: unknown }).pesos;
+    const pesos = Array.isArray(pesosBrutos)
+      ? pesosBrutos.flatMap((peso) => {
+          if (!peso || typeof peso !== "object") return [];
+          const numero = String((peso as { numero?: unknown }).numero || "");
+          const kg = String((peso as { kg?: unknown }).kg || "").replace(",", ".").replace(/[^\d.]/g, "");
+          return numero && kg ? [{ numero, kg }] : [];
+        })
+      : [];
+    return [{ nome, pesos }];
+  });
+}
+
 function lerProduto(value: unknown): ProdutoCatalogo | null {
   if (!value || typeof value !== "object") return null;
-  const item = value as { id?: unknown; codigo?: unknown; em?: unknown; valores?: unknown; caixas?: unknown };
+  const item = value as { id?: unknown; codigo?: unknown; em?: unknown; valores?: unknown; caixas?: unknown; cores?: unknown };
   const id = texto(item.id);
   const codigo = texto(item.codigo).trim();
   if (!id || !codigo) return null;
-  return { id, codigo, em: emDe(item.em), valores: lerValores(item.valores), caixas: lerCaixas(item.caixas) };
+  return { id, codigo, em: emDe(item.em), valores: lerValores(item.valores), caixas: lerCaixas(item.caixas), cores: lerCores(item.cores) };
 }
 
 function lerApagados(value: unknown): CatalogoSync["apagados"] {

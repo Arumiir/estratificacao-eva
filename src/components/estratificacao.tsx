@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { cx, Girando, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { InstallPrompt } from "@/components/install-prompt";
 import { UpdateNotice } from "@/components/update-notice";
-import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, Layers, LayoutDashboard, Menu, Moon, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronDown, ClipboardList, Clock, Columns2, House, Layers, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Sunset, TriangleAlert } from "lucide-react";
 import {
   MAQUINAS_PISO,
   ladosAtivos,
@@ -66,6 +66,7 @@ type Papel = "preparador" | "lider";
 const SheetScreen = lazy(() => import("@/components/painel").then((mod) => ({ default: mod.SheetScreen })));
 const FechamentoTurno = lazy(() => import("@/components/fechamento").then((mod) => ({ default: mod.FechamentoTurno })));
 const AcompanhamentoHoras = lazy(() => import("@/components/AcompanhamentoHoras").then((mod) => ({ default: mod.AcompanhamentoHoras })));
+const Complemento = lazy(() => import("@/components/complemento").then((mod) => ({ default: mod.Complemento })));
 const telasApontamento = () => import("@/components/telas-apontamento");
 const ProducaoScreen = lazy(() => telasApontamento().then((mod) => ({ default: mod.ProducaoScreen })));
 const AskScreen = lazy(() => telasApontamento().then((mod) => ({ default: mod.AskScreen })));
@@ -119,6 +120,7 @@ type Screen =
   | { kind: "sheet"; machine: MachineId | null }
   | { kind: "fechamento" }
   | { kind: "horas" }
+  | { kind: "complemento" }
   | { kind: "config" };
 
 type Banner = {
@@ -665,6 +667,8 @@ function screenKey(screen: Screen): string {
       return "fechamento";
     case "horas":
       return "horas";
+    case "complemento":
+      return "complemento";
     case "config":
       return "config";
   }
@@ -676,6 +680,7 @@ function machineFrom(screen: Screen): MachineId | null {
     screen.kind === "machines" ||
     screen.kind === "fechamento" ||
     screen.kind === "horas" ||
+    screen.kind === "complemento" ||
     screen.kind === "config"
   ) {
     return null;
@@ -702,6 +707,7 @@ export function EstratificacaoApp() {
   const desfazerRef = useRef<(() => void) | null>(null);
   const voltarTelaRef = useRef<() => void>(() => {});
   const horasDentro = useRef<(() => boolean) | null>(null);
+  const complementoDentro = useRef<(() => boolean) | null>(null);
   const [pelasHoras, setPelasHoras] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const [maisAberto, setMaisAberto] = useState(false);
@@ -760,7 +766,7 @@ export function EstratificacaoApp() {
   }, [state?.date]);
 
   useEffect(() => {
-    if (!state || (screen.kind !== "fechamento" && screen.kind !== "horas" && screen.kind !== "sheet")) return;
+    if (!state || (screen.kind !== "fechamento" && screen.kind !== "horas" && screen.kind !== "complemento" && screen.kind !== "sheet")) return;
     let vivo = true;
     async function buscar() {
       if (puxandoTudo.current) return;
@@ -788,7 +794,7 @@ export function EstratificacaoApp() {
   }, [screen.kind, state?.date]);
 
   useEffect(() => {
-    if (screen.kind !== "horas" && screen.kind !== "matrices" && painelConfig !== "produtos") return;
+    if (screen.kind !== "horas" && screen.kind !== "complemento" && screen.kind !== "matrices" && painelConfig !== "produtos") return;
     let vivo = true;
     const buscar = () => {
       void trazerCatalogo().catch(() => undefined);
@@ -1042,6 +1048,7 @@ export function EstratificacaoApp() {
       return;
     }
     if (stackRef.current.at(-1)?.kind === "horas" && horasDentro.current?.()) return;
+    if (stackRef.current.at(-1)?.kind === "complemento" && complementoDentro.current?.()) return;
     if (stackRef.current.length <= 1) {
       if (stackRef.current[0]?.kind !== "papel") leavePapel();
       return;
@@ -1698,7 +1705,7 @@ export function EstratificacaoApp() {
   const telaMatrizes = screen.kind === "matrices";
   const telaCentral = telaProducao || telaEstacoes || telaMatrizes;
   const telaProblemas = screen.kind === "problems";
-  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config" || screen.kind === "sheet" || telaCentral || telaProblemas;
+  const telaBloco = screen.kind === "machines" || screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "complemento" || screen.kind === "config" || screen.kind === "sheet" || telaCentral || telaProblemas;
 
   return (
     <div className="relative flex h-dvh flex-col bg-bg text-fg">
@@ -1732,7 +1739,7 @@ export function EstratificacaoApp() {
                 type="button"
                 className={cx(
                   "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
-                  screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config"
+                  screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "complemento" || screen.kind === "config"
                     ? "bg-accent text-accent-ink"
                     : "border border-line bg-surface hover:bg-miolo",
                 )}
@@ -1746,6 +1753,7 @@ export function EstratificacaoApp() {
                       [
                         { kind: "fechamento" as const, nome: "Fechamento" },
                         { kind: "horas" as const, nome: "Horas" },
+                        { kind: "complemento" as const, nome: "Complemento" },
                         { kind: "config" as const, nome: "Configurações" },
                       ]
                     ).map((item) => {
@@ -1791,6 +1799,7 @@ export function EstratificacaoApp() {
                   [
                     { kind: "fechamento" as const, nome: "Fechamento", icone: ClipboardList },
                     { kind: "horas" as const, nome: "Horas", icone: Clock },
+                    { kind: "complemento" as const, nome: "Complemento", icone: Scale },
                     { kind: "config" as const, nome: "Configurações", icone: Settings },
                   ]
                 ).map((item) => {
@@ -1925,6 +1934,12 @@ export function EstratificacaoApp() {
                 void pushApontamentos({ data: { catalogo: pacote } }).catch(() => undefined);
               }}
             />
+            </Suspense>
+          ) : null}
+
+          {screen.kind === "complemento" ? (
+            <Suspense fallback={<Girando />}>
+              <Complemento horas={horasDia} aoVoltar={complementoDentro} />
             </Suspense>
           ) : null}
 
