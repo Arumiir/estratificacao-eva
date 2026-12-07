@@ -884,9 +884,7 @@ export function ProblemsScreen({
                   type="button"
                   aria-expanded={aberto}
                   onClick={() =>
-                    setAbertos((atual) =>
-                      atual.includes(grupo.titulo) ? atual.filter((item) => item !== grupo.titulo) : [...atual, grupo.titulo],
-                    )
+                    setAbertos((atual) => (atual.includes(grupo.titulo) ? [] : [grupo.titulo]))
                   }
                   className="relative w-full px-3 py-3"
                 >

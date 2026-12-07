@@ -625,6 +625,7 @@ export function AcompanhamentoHoras({
       return true;
     }
     if (screen === "prog") {
+      setOpenNums(new Set());
       setScreen("maq");
       return true;
     }
@@ -1175,6 +1176,7 @@ export function AcompanhamentoHoras({
                   type="button"
                   onClick={() => {
                     setCurrentProgId(p.id);
+                    setOpenNums(new Set());
                     setScreen("prog");
                   }}
                   className={`overflow-hidden rounded-2xl border text-left shadow-sm ${c.concluido ? "border-rule bg-surface-2 opacity-90" : "border-line bg-surface"}`}
@@ -1285,11 +1287,7 @@ export function AcompanhamentoHoras({
                 <div key={n.id} className={`overflow-hidden rounded-2xl border shadow-sm ${concluido ? "border-rule bg-surface-2 opacity-90" : "border-line bg-surface"}`}>
                   <button
                     type="button"
-                    onClick={() => setOpenNums((s) => {
-                      const next = new Set(s);
-                      if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
-                      return next;
-                    })}
+                    onClick={() => setOpenNums((s) => (s.has(n.id) ? new Set() : new Set([n.id])))}
                     className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
                   >
                     <span className={`font-display text-2xl leading-none ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
@@ -1657,7 +1655,7 @@ export function AcompanhamentoHoras({
                       : p
                   ),
                 }));
-                setOpenNums((s) => new Set(s).add(id));
+                setOpenNums(new Set([id]));
               }
               setAviso("");
               setModalNum(null);
