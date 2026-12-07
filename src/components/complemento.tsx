@@ -62,11 +62,46 @@ function maquinasVisiveis(modelos: readonly MachineId[]) {
     if (!bruto) return todas;
     const lista = JSON.parse(bruto);
     if (!Array.isArray(lista)) return todas;
-    const grade = todas.filter((id) => lista.includes(id));
-    return grade;
+    return todas.filter((id) => lista.includes(id));
   } catch {
     return todas;
   }
+}
+
+function irmaosDo(horas: HorasDia | null, grade: MachineId[], programa: ProgramaSync) {
+  if (!programa.produtoId || !programa.cor.trim()) return [];
+  const cor = chave(programa.cor);
+  const lista: { id: string; maquina: string; nome: string; documento: string; pares: number }[] = [];
+  for (const id of grade) {
+    const maquina = horas?.maquinas.find((item) => item.id === id);
+    for (const item of maquina?.programas ?? []) {
+      if (item.id === programa.id || item.produtoId !== programa.produtoId || chave(item.cor) !== cor) continue;
+      lista.push({
+        id: item.id,
+        maquina: id,
+        nome: item.nome,
+        documento: item.documento,
+        pares: paresDoPrograma(item),
+      });
+    }
+  }
+  return lista;
+}
+
+function linhasDos(programas: ProgramaSync[], produto: ProdutoCatalogo | undefined, cor: string) {
+  const pares = new Map<string, number>();
+  for (const programa of programas) {
+    for (const numero of programa.numeros) {
+      const falta = paresAInjetar(numero);
+      if (falta > 0) pares.set(numero.numero, (pares.get(numero.numero) ?? 0) + falta);
+    }
+  }
+  return [...pares.entries()]
+    .map(([numero, quantidade]) => {
+      const kgPar = produto && cor ? pesoDaCor(produto, cor, numero) : null;
+      return { numero, pares: quantidade, kgPar, kg: kgPar != null ? quilos(quantidade, kgPar) : null };
+    })
+    .sort((a, b) => ordemNumero(a.numero) - ordemNumero(b.numero));
 }
 
 export function Complemento({
@@ -81,6 +116,7 @@ export function Complemento({
   const [maquinaId, setMaquinaId] = useState<string | null>(null);
   const [programaId, setProgramaId] = useState<string | null>(null);
   const [percentual, setPercentual] = useState("");
+  const [juntos, setJuntos] = useState<string[]>([]);
   const catalogo = lerCatalogoLocal();
   const grade = maquinasVisiveis(modelos);
   const maquina = (horas?.maquinas ?? []).find((item) => item.id === maquinaId) ?? null;
@@ -90,6 +126,7 @@ export function Complemento({
     if (programaId) {
       setProgramaId(null);
       setPercentual("");
+      setJuntos([]);
       return true;
     }
     if (maquinaId) {
@@ -127,6 +164,7 @@ export function Complemento({
                       onClick={() => {
                         setProgramaId(null);
                         setPercentual("");
+                        setJuntos([]);
                         setMaquinaId(id);
                       }}
                       className="rounded-2xl border border-rule bg-miolo px-2 py-3 text-left shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
@@ -163,6 +201,7 @@ export function Complemento({
                       type="button"
                       onClick={() => {
                         setPercentual("");
+                        setJuntos([]);
                         setProgramaId(item.id);
                       }}
                       className="rounded-2xl border border-line bg-surface px-3 py-3 text-left shadow-sm"
@@ -179,7 +218,16 @@ export function Complemento({
           </div>
         </>
       ) : (
-        <Detalhe programa={programa} produtos={catalogo.produtos} percentual={percentual} onPercentual={setPercentual} />
+        <Detalhe
+          programa={programa}
+          horas={horas}
+          grade={grade}
+          produtos={catalogo.produtos}
+          percentual={percentual}
+          onPercentual={setPercentual}
+          juntos={juntos}
+          onJuntos={setJuntos}
+        />
       )}
     </div>
   );
@@ -187,25 +235,34 @@ export function Complemento({
 
 function Detalhe({
   programa,
+  horas,
+  grade,
   produtos,
   percentual,
   onPercentual,
+  juntos,
+  onJuntos,
 }: {
   programa: ProgramaSync;
+  horas: HorasDia | null;
+  grade: MachineId[];
   produtos: ProdutoCatalogo[];
   percentual: string;
   onPercentual: (valor: string) => void;
+  juntos: string[];
+  onJuntos: (ids: string[]) => void;
 }) {
   const produto = produtos.find((item) => item.id === programa.produtoId);
   const corCadastrada = produto?.cores.some((item) => chave(item.nome) === chave(programa.cor)) ?? false;
-  const linhas = programa.numeros
-    .map((numero) => {
-      const pares = paresAInjetar(numero);
-      const kgPar = produto && programa.cor ? pesoDaCor(produto, programa.cor, numero.numero) : null;
-      return { numero: numero.numero, pares, kgPar, kg: kgPar != null ? quilos(pares, kgPar) : null };
-    })
-    .filter((linha) => linha.pares > 0)
-    .sort((a, b) => ordemNumero(a.numero) - ordemNumero(b.numero));
+  const irmaos = irmaosDo(horas, grade, programa);
+  const escolhidos = [programa];
+  for (const id of grade) {
+    const maquina = horas?.maquinas.find((item) => item.id === id);
+    for (const item of maquina?.programas ?? []) {
+      if (juntos.includes(item.id)) escolhidos.push(item);
+    }
+  }
+  const linhas = linhasDos(escolhidos, produto, programa.cor);
   const faltando = linhas.filter((linha) => linha.kg == null);
   const total = linhas.reduce((soma, linha) => soma + (linha.kg ?? 0), 0);
   const taxa = parseNum(percentual);
@@ -223,6 +280,32 @@ function Detalhe({
         <p className="mt-2 text-center font-display text-2xl leading-none">{programa.cor || "—"}</p>
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        {irmaos.length > 0 ? (
+          <div className="mb-3 grid gap-2">
+            <p className="px-1 text-sm font-semibold text-muted">Somar</p>
+            {irmaos.map((item) => {
+              const ligado = juntos.includes(item.id);
+              return (
+                <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-line bg-miolo px-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-xl leading-none">{item.nome}{item.documento ? ` · ${item.documento}` : ""}</p>
+                    <p className="mt-1 text-sm text-muted">{item.maquina} · {item.pares} pares</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={ligado}
+                    aria-label={`Somar ${item.nome}`}
+                    onClick={() => onJuntos(ligado ? juntos.filter((id) => id !== item.id) : [...juntos, item.id])}
+                    className={`relative h-7 w-12 shrink-0 rounded-full ${ligado ? "bg-accent" : "bg-rule"}`}
+                  >
+                    <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${ligado ? "left-6" : "left-1"}`} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
         {!programa.produtoId || !produto ? <p className="text-sm font-semibold text-no">Este programa está sem produto.</p> : null}
         {produto && !programa.cor ? <p className="text-sm font-semibold text-no">O programa está sem cor.</p> : null}
         {produto && programa.cor && !corCadastrada ? <p className="text-sm font-semibold text-no">Cadastre a cor {programa.cor} no produto {produto.codigo}.</p> : null}
