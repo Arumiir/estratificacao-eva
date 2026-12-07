@@ -68,24 +68,22 @@ function maquinasVisiveis(modelos: readonly MachineId[]) {
   }
 }
 
-function irmaosDo(horas: HorasDia | null, grade: MachineId[], programa: ProgramaSync) {
-  if (!programa.produtoId || !programa.cor.trim()) return [];
-  const cor = chave(programa.cor);
-  const lista: { id: string; maquina: string; nome: string; documento: string; pares: number }[] = [];
+type ItemProg = { chave: string; maquina: string; programa: ProgramaSync };
+
+function listaProgramas(horas: HorasDia | null, grade: MachineId[]) {
+  const lista: ItemProg[] = [];
   for (const id of grade) {
     const maquina = horas?.maquinas.find((item) => item.id === id);
-    for (const item of maquina?.programas ?? []) {
-      if (item.id === programa.id || item.produtoId !== programa.produtoId || chave(item.cor) !== cor) continue;
-      lista.push({
-        id: item.id,
-        maquina: id,
-        nome: item.nome,
-        documento: item.documento,
-        pares: paresDoPrograma(item),
-      });
+    for (const programa of maquina?.programas ?? []) {
+      lista.push({ chave: `${id}:${programa.id}`, maquina: id, programa });
     }
   }
   return lista;
+}
+
+function grupoDe(item: ItemProg) {
+  if (!item.programa.produtoId || !item.programa.cor.trim()) return "";
+  return `${item.programa.produtoId}|${chave(item.programa.cor)}`;
 }
 
 function linhasDos(programas: ProgramaSync[], produto: ProdutoCatalogo | undefined, cor: string) {
@@ -104,6 +102,16 @@ function linhasDos(programas: ProgramaSync[], produto: ProdutoCatalogo | undefin
     .sort((a, b) => ordemNumero(a.numero) - ordemNumero(b.numero));
 }
 
+function IconeJuncao({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h6.2a3 3 0 0 1 2.4 1.2L16 12" />
+      <path d="M4 17h6.2a3 3 0 0 0 2.4-1.2L16 12" />
+      <path d="M16 12h4" />
+    </svg>
+  );
+}
+
 export function Complemento({
   horas,
   modelos,
@@ -116,17 +124,31 @@ export function Complemento({
   const [maquinaId, setMaquinaId] = useState<string | null>(null);
   const [programaId, setProgramaId] = useState<string | null>(null);
   const [percentual, setPercentual] = useState("");
+  const [juncao, setJuncao] = useState<"off" | "escolher" | "calculo">("off");
   const [juntos, setJuntos] = useState<string[]>([]);
+  const [aviso, setAviso] = useState("");
   const catalogo = lerCatalogoLocal();
   const grade = maquinasVisiveis(modelos);
+  const programas = listaProgramas(horas, grade);
   const maquina = (horas?.maquinas ?? []).find((item) => item.id === maquinaId) ?? null;
   const programa = maquina?.programas.find((item) => item.id === programaId) ?? null;
+  const escolhidos = programas.filter((item) => juntos.includes(item.chave));
 
   aoVoltar.current = () => {
+    if (juncao === "calculo") {
+      setJuncao("escolher");
+      setPercentual("");
+      return true;
+    }
+    if (juncao === "escolher") {
+      setJuncao("off");
+      setJuntos([]);
+      setAviso("");
+      return true;
+    }
     if (programaId) {
       setProgramaId(null);
       setPercentual("");
-      setJuntos([]);
       return true;
     }
     if (maquinaId) {
@@ -141,13 +163,91 @@ export function Complemento({
     };
   }, [aoVoltar]);
 
+  const referencia = escolhidos[0] ? grupoDe(escolhidos[0]) : "";
+
   return (
     <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
-      {!maquinaId ? (
+      {juncao === "calculo" && escolhidos.length > 0 ? (
+        <Detalhe
+          titulo={escolhidos[0]?.programa.cor || "Junção"}
+          subtitulo={escolhidos.map((item) => `${item.maquina} ${item.programa.nome}`).join(" · ")}
+          programas={escolhidos.map((item) => item.programa)}
+          produto={catalogo.produtos.find((item) => item.id === escolhidos[0]?.programa.produtoId)}
+          cor={escolhidos[0]?.programa.cor || ""}
+          percentual={percentual}
+          onPercentual={setPercentual}
+        />
+      ) : juncao === "escolher" ? (
         <>
           <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">Complemento</h2>
+            <h2 className="text-center font-display text-4xl leading-none text-accent">Juntar</h2>
             <div className="mt-2 h-px w-full bg-hair" />
+          </div>
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+            {programas.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted">Nenhum programa nas horas.</p>
+            ) : (
+              <div className="grid gap-2">
+                {programas.map((item) => {
+                  const grupo = grupoDe(item);
+                  const ligado = juntos.includes(item.chave);
+                  const pode = Boolean(grupo) && (!referencia || grupo === referencia);
+                  return (
+                    <button
+                      key={item.chave}
+                      type="button"
+                      disabled={!pode}
+                      onClick={() => {
+                        setAviso("");
+                        setJuntos(ligado ? juntos.filter((id) => id !== item.chave) : [...juntos, item.chave]);
+                      }}
+                      className={`rounded-2xl border px-3 py-3 text-left ${ligado ? "border-accent bg-accent-soft" : "border-line bg-surface"} ${pode ? "" : "opacity-40"}`}
+                    >
+                      <span className="block font-display text-2xl leading-none">{item.programa.nome}{item.programa.documento ? ` · ${item.programa.documento}` : ""}</span>
+                      <span className="mt-1 block text-sm text-muted">{item.maquina} · {item.programa.cor || "sem cor"} · {paresDoPrograma(item.programa)} pares</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          {aviso ? <p className="mt-3 shrink-0 text-sm font-semibold text-no">{aviso}</p> : null}
+          <button
+            type="button"
+            onClick={() => {
+              if (escolhidos.length < 2) {
+                setAviso("Escolha pelo menos dois da mesma cor.");
+                return;
+              }
+              setAviso("");
+              setPercentual("");
+              setJuncao("calculo");
+            }}
+            className="mt-4 h-12 w-full shrink-0 rounded-2xl bg-ok font-semibold text-ok-ink"
+          >
+            Calcular
+          </button>
+        </>
+      ) : !maquinaId ? (
+        <>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-label="Juntar programas"
+              onClick={() => {
+                setJuntos([]);
+                setAviso("");
+                setPercentual("");
+                setJuncao("escolher");
+              }}
+              className="absolute right-0 top-0 grid size-10 place-items-center rounded-xl text-accent"
+            >
+              <IconeJuncao className="size-6" />
+            </button>
+            <div className="mx-auto w-fit">
+              <h2 className="text-center font-display text-4xl leading-none text-accent">Complemento</h2>
+              <div className="mt-2 h-px w-full bg-hair" />
+            </div>
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
             {grade.length === 0 ? (
@@ -164,7 +264,6 @@ export function Complemento({
                       onClick={() => {
                         setProgramaId(null);
                         setPercentual("");
-                        setJuntos([]);
                         setMaquinaId(id);
                       }}
                       className="rounded-2xl border border-rule bg-miolo px-2 py-3 text-left shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
@@ -201,7 +300,6 @@ export function Complemento({
                       type="button"
                       onClick={() => {
                         setPercentual("");
-                        setJuntos([]);
                         setProgramaId(item.id);
                       }}
                       className="rounded-2xl border border-line bg-surface px-3 py-3 text-left shadow-sm"
@@ -219,14 +317,13 @@ export function Complemento({
         </>
       ) : (
         <Detalhe
-          programa={programa}
-          horas={horas}
-          grade={grade}
-          produtos={catalogo.produtos}
+          titulo={`${programa.nome}${programa.documento ? ` · ${programa.documento}` : ""}`}
+          subtitulo={programa.cor || "—"}
+          programas={[programa]}
+          produto={catalogo.produtos.find((item) => item.id === programa.produtoId)}
+          cor={programa.cor}
           percentual={percentual}
           onPercentual={setPercentual}
-          juntos={juntos}
-          onJuntos={setJuntos}
         />
       )}
     </div>
@@ -234,90 +331,63 @@ export function Complemento({
 }
 
 function Detalhe({
-  programa,
-  horas,
-  grade,
-  produtos,
+  titulo,
+  subtitulo,
+  programas,
+  produto,
+  cor,
   percentual,
   onPercentual,
-  juntos,
-  onJuntos,
 }: {
-  programa: ProgramaSync;
-  horas: HorasDia | null;
-  grade: MachineId[];
-  produtos: ProdutoCatalogo[];
+  titulo: string;
+  subtitulo: string;
+  programas: ProgramaSync[];
+  produto: ProdutoCatalogo | undefined;
+  cor: string;
   percentual: string;
   onPercentual: (valor: string) => void;
-  juntos: string[];
-  onJuntos: (ids: string[]) => void;
 }) {
-  const produto = produtos.find((item) => item.id === programa.produtoId);
-  const corCadastrada = produto?.cores.some((item) => chave(item.nome) === chave(programa.cor)) ?? false;
-  const irmaos = irmaosDo(horas, grade, programa);
-  const escolhidos = [programa];
-  for (const id of grade) {
-    const maquina = horas?.maquinas.find((item) => item.id === id);
-    for (const item of maquina?.programas ?? []) {
-      if (juntos.includes(item.id)) escolhidos.push(item);
-    }
-  }
-  const linhas = linhasDos(escolhidos, produto, programa.cor);
+  const corCadastrada = produto?.cores.some((item) => chave(item.nome) === chave(cor)) ?? false;
+  const linhas = linhasDos(programas, produto, cor);
   const faltando = linhas.filter((linha) => linha.kg == null);
   const total = linhas.reduce((soma, linha) => soma + (linha.kg ?? 0), 0);
   const taxa = parseNum(percentual);
   const base = taxa > 0 ? Math.round(total * (taxa / 100) * 1000) / 1000 : 0;
   const composto = taxa > 0 ? Math.round((total - base) * 1000) / 1000 : 0;
   const pronto = faltando.length === 0 && linhas.length > 0 && taxa > 0;
+  const unico = programas.length === 1 ? programas[0] : null;
 
   return (
     <>
       <div className="mx-auto w-fit max-w-full shrink-0">
-        <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">
-          {programa.nome}{programa.documento ? ` · ${programa.documento}` : ""}
-        </h2>
+        <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">{titulo}</h2>
         <div className="mt-2 h-px w-full bg-hair" />
-        <p className="mt-2 text-center font-display text-2xl leading-none">{programa.cor || "—"}</p>
+        <p className={programas.length > 1 ? "mt-2 text-center text-sm font-semibold leading-snug text-muted" : "mt-2 text-center font-display text-2xl leading-none"}>{subtitulo}</p>
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-        {irmaos.length > 0 ? (
-          <div className="mb-3 grid gap-2">
-            <p className="px-1 text-sm font-semibold text-muted">Somar</p>
-            {irmaos.map((item) => {
-              const ligado = juntos.includes(item.id);
-              return (
-                <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-line bg-miolo px-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-xl leading-none">{item.nome}{item.documento ? ` · ${item.documento}` : ""}</p>
-                    <p className="mt-1 text-sm text-muted">{item.maquina} · {item.pares} pares</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={ligado}
-                    aria-label={`Somar ${item.nome}`}
-                    onClick={() => onJuntos(ligado ? juntos.filter((id) => id !== item.id) : [...juntos, item.id])}
-                    className={`relative h-7 w-12 shrink-0 rounded-full ${ligado ? "bg-accent" : "bg-rule"}`}
-                  >
-                    <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${ligado ? "left-6" : "left-1"}`} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-        {!programa.produtoId || !produto ? <p className="text-sm font-semibold text-no">Este programa está sem produto.</p> : null}
-        {produto && !programa.cor ? <p className="text-sm font-semibold text-no">O programa está sem cor.</p> : null}
-        {produto && programa.cor && !corCadastrada ? <p className="text-sm font-semibold text-no">Cadastre a cor {programa.cor} no produto {produto.codigo}.</p> : null}
-        {linhas.length === 0 ? <p className="mt-3 text-sm text-muted">Nada para injetar.</p> : (
+        {unico && (!unico.produtoId || !produto) ? <p className="mb-3 text-sm font-semibold text-no">Este programa está sem produto.</p> : null}
+        {unico && produto && !unico.cor ? <p className="mb-3 text-sm font-semibold text-no">O programa está sem cor.</p> : null}
+        {produto && cor && !corCadastrada ? <p className="mb-3 text-sm font-semibold text-no">Cadastre a cor {cor} no produto {produto.codigo}.</p> : null}
+        {linhas.length === 0 ? <p className="text-sm text-muted">Nada para injetar.</p> : (
           <div className="grid gap-2">
             {linhas.map((linha) => (
-              <div key={linha.numero} className="rounded-2xl border border-line bg-miolo px-3 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-display text-2xl leading-none">Nº {linha.numero}</p>
-                  <p className="font-display text-2xl leading-none tabular-nums">{linha.kg == null ? "—" : `${textoKg(linha.kg)} kg`}</p>
+              <div key={linha.numero} className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-miolo px-2 py-3 text-center">
+                <div>
+                  <p className="text-xs font-semibold text-muted">Nº</p>
+                  <p className="mt-1 font-display text-xl leading-none">{linha.numero}</p>
                 </div>
-                <p className="mt-1 text-sm text-muted">{linha.pares} pares{linha.kgPar == null ? " · sem kg/par" : ` · ${textoKg(linha.kgPar)} kg/par`}</p>
+                <div>
+                  <p className="text-xs font-semibold text-muted">Pares</p>
+                  <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.pares}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted">kg/par</p>
+                  <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.kgPar == null ? "—" : textoKg(linha.kgPar)}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted">Total</p>
+                  <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.kg == null ? "—" : textoKg(linha.kg)}</p>
+                </div>
               </div>
             ))}
           </div>
