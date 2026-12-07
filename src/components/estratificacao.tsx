@@ -1939,7 +1939,7 @@ export function EstratificacaoApp() {
 
           {screen.kind === "complemento" ? (
             <Suspense fallback={<Girando />}>
-              <Complemento horas={horasDia} aoVoltar={complementoDentro} />
+              <Complemento horas={horasDia} modelos={state.modelos} aoVoltar={complementoDentro} />
             </Suspense>
           ) : null}
 
