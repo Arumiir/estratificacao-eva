@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Settings } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -479,6 +479,20 @@ function assinatura(dia: HorasDia) {
   return JSON.stringify({ maquinas: dia.maquinas, apagados: dia.apagados });
 }
 
+const CHAVE_VISIVEIS = "eva-horas-visiveis";
+
+function lerVisiveisHoras(): MachineId[] | null {
+  try {
+    const bruto = localStorage.getItem(CHAVE_VISIVEIS);
+    if (!bruto) return null;
+    const lista = JSON.parse(bruto) as unknown;
+    if (!Array.isArray(lista)) return null;
+    return lista.filter((item): item is MachineId => typeof item === "string");
+  } catch {
+    return null;
+  }
+}
+
 export function AcompanhamentoHoras({
   aoVoltar,
   onProducao,
@@ -539,6 +553,8 @@ export function AcompanhamentoHoras({
   const [apagarProduto, setApagarProduto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [folgaTeclado, setFolgaTeclado] = useState(0);
+  const [engrenagem, setEngrenagem] = useState(false);
+  const [visiveisHoras, setVisiveisHoras] = useState<MachineId[] | null>(() => lerVisiveisHoras());
   useEffect(() => {
     if (!modalProg && !modalNum) return;
     const vv = window.visualViewport;
@@ -777,6 +793,14 @@ export function AcompanhamentoHoras({
     publicarDiff(maq, depois);
   }
 
+  function alternarVisivel(id: MachineId) {
+    const todas = maquinasDoFiltro(modelos);
+    const base = visiveisHoras ?? todas;
+    const proxima = base.includes(id) ? base.filter((item) => item !== id) : [...base, id];
+    localStorage.setItem(CHAVE_VISIVEIS, JSON.stringify(proxima));
+    setVisiveisHoras(proxima);
+  }
+
   function entrarMaquina(id: MachineId) {
     setCurrentMaqId(id);
     setScreen("maq");
@@ -805,14 +829,31 @@ export function AcompanhamentoHoras({
     <div className={screen === "home" || screen === "maq" || screen === "prog" || screen === "produtos" || screen === "produto" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-          <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">Horas</h2>
-            <div className="mt-2 h-px w-full bg-hair" />
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-label="Máquinas visíveis"
+              onClick={() => setEngrenagem(true)}
+              className="absolute right-0 top-0 grid size-10 place-items-center rounded-xl text-accent"
+            >
+              <Settings className="size-5" strokeWidth={2} />
+            </button>
+            <div className="mx-auto w-fit">
+              <h2 className="text-center font-display text-4xl leading-none text-accent">Horas</h2>
+              <div className="mt-2 h-px w-full bg-hair" />
+            </div>
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(data.date || dia)}</p>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+            {(() => {
+              const todas = maquinasDoFiltro(modelos);
+              const grade = todas.filter((id) => !visiveisHoras || visiveisHoras.includes(id));
+              if (grade.length === 0) {
+                return <p className="py-8 text-center text-sm text-muted">Nenhuma máquina visível.</p>;
+              }
+              return (
             <div className="grid grid-cols-2 gap-2">
-              {maquinasDoFiltro(modelos).map((id) => {
+              {grade.map((id) => {
                 const m = data.maquinas.find((item) => item.id === id) ?? { id, nome: id, saldo: 0, obs: "", obsEm: 0, programas: [] };
                 const totais = totaisMaquina(m);
                 return (
@@ -843,9 +884,43 @@ export function AcompanhamentoHoras({
                 );
               })}
             </div>
+              );
+            })()}
           </div>
         </div>
       )}
+      {engrenagem && screen === "home" ? (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setEngrenagem(false);
+          }}
+        >
+          <div className="flex max-h-[80dvh] w-full max-w-sm flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+            <p className="shrink-0 text-center font-display text-3xl leading-none text-accent">Máquinas</p>
+            <div className="mt-4 grid min-h-0 gap-2 overflow-y-auto">
+              {maquinasDoFiltro(modelos).map((id) => {
+                const ligado = !visiveisHoras || visiveisHoras.includes(id);
+                return (
+                  <div key={id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-3 py-3">
+                    <span className="font-display text-2xl leading-none">{id}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={ligado}
+                      aria-label={id}
+                      onClick={() => alternarVisivel(id)}
+                      className={`relative h-7 w-12 shrink-0 rounded-full ${ligado ? "bg-accent" : "bg-rule"}`}
+                    >
+                      <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm ${ligado ? "left-6" : "left-1"}`} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {screen === "produtos" && (
         <div className="flex h-full min-h-0 flex-col">

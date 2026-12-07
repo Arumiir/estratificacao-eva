@@ -2963,13 +2963,18 @@ function AcompanhamentoDiario({
   const [pedir, setPedir] = useState(false);
   const [edicao, setEdicao] = useState<{ machine: MachineId; passo: "escolha" | "producao" | "perdas" } | null>(null);
   const toque = useToque();
-  const visiveis = maquinasDoFiltro(state.modelos, [
-    ...state.entries.filter((entry) => entry.date === state.date && entry.turno === state.turno).map((entry) => entry.machine),
-    ...(state.producao ?? [])
-      .filter((item) => diaDoApontamento(item) === state.date && item.turno === state.turno)
-      .map((item) => item.machine),
-  ]);
   const horasTurno = lerHorasTurno(state.date, state.turno);
+  const visiveis = maquinasDoFiltro(state.modelos).filter((machine) => {
+    const temPerda = state.entries.some(
+      (entry) => entry.date === state.date && entry.turno === state.turno && entry.machine === machine,
+    );
+    const temProducao = (state.producao ?? []).some(
+      (item) => diaDoApontamento(item) === state.date && item.turno === state.turno && item.machine === machine && item.pares > 0,
+    );
+    const info = horasTurno[machine];
+    const temHora = Boolean(info && (info.sd > 0 || info.hb > 0 || info.producao > 0));
+    return temPerda || temProducao || temHora;
+  });
   const aberta = painel ? visiveis.find((machine) => machine === painel.machine) ?? null : null;
   const linhas = aberta ? fichaLines(state, aberta) : [];
   const estacoes = aberta ? estacoesDoDia(state, aberta, linhas).filter((item) => item.pares > 0) : [];
