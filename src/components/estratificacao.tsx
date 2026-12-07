@@ -705,6 +705,7 @@ export function EstratificacaoApp() {
   const [pelasHoras, setPelasHoras] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const [maisAberto, setMaisAberto] = useState(false);
+  const [escolhaLado, setEscolhaLado] = useState<MachineId[] | null>(null);
   const [hubAlvo, setHubAlvo] = useState<MachineId | null>(null);
   const [painelConfig, setPainelConfig] = useState<null | "lados" | "produtos">(null);
   const [horasDia, setHorasDia] = useState<HorasDia | null>(null);
@@ -1334,6 +1335,16 @@ export function EstratificacaoApp() {
     }
   }
 
+  function seguirMaquina(machine: MachineId) {
+    const current = read();
+    if (!current) return;
+    if (sessao?.papel === "preparador") {
+      setHubAlvo(machine);
+      return;
+    }
+    push(destinoDaMaquina(current, machine));
+  }
+
   function openMachine(machine: MachineId) {
     const current = read();
     if (!current) return;
@@ -1341,16 +1352,12 @@ export function EstratificacaoApp() {
       const base = machine as MaquinaPiso;
       const opcoes = ladosAtivos(current.modelos, base);
       if (opcoes.length > 1) {
-        push({ kind: "modelo", machine: base });
+        setEscolhaLado(opcoes);
         return;
       }
       machine = opcoes[0] ?? base;
     }
-    if (sessao?.papel === "preparador") {
-      setHubAlvo(machine);
-      return;
-    }
-    push(destinoDaMaquina(current, machine));
+    seguirMaquina(machine);
   }
 
   function saveGrade(machine: MachineId, configs: StationConfig[], corId = "") {
@@ -1711,7 +1718,7 @@ export function EstratificacaoApp() {
             <button
               type="button"
               onClick={irParaCasa}
-              className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold"
+              className="inline-flex items-center gap-2 rounded-tile border border-line bg-surface px-3 py-2 text-sm font-semibold hover:bg-miolo"
             >
               <House className="size-4" />
               Início
@@ -1727,7 +1734,7 @@ export function EstratificacaoApp() {
                   "inline-flex items-center rounded-tile px-3 py-2 text-sm font-semibold",
                   screen.kind === "fechamento" || screen.kind === "horas" || screen.kind === "config"
                     ? "bg-accent text-accent-ink"
-                    : "border border-line bg-surface",
+                    : "border border-line bg-surface hover:bg-miolo",
                 )}
               >
                 Mais
@@ -1753,7 +1760,7 @@ export function EstratificacaoApp() {
                           }}
                           className={cx(
                             "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
-                            ativo ? "bg-accent text-accent-ink" : "text-fg",
+                            ativo ? "bg-accent text-accent-ink" : "text-fg hover:bg-miolo",
                           )}
                         >
                           {item.nome}
@@ -2191,6 +2198,33 @@ export function EstratificacaoApp() {
           </button>
         </div>
       )}
+      {escolhaLado ? (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setEscolhaLado(null);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-[1.75rem] border border-line bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+            <p className="text-center font-display text-3xl leading-none text-accent">Selecione</p>
+            <div className="mt-4 grid gap-2">
+              {escolhaLado.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setEscolhaLado(null);
+                    seguirMaquina(id);
+                  }}
+                  className="rounded-2xl border border-line bg-white py-4 text-center font-display text-3xl leading-none hover:bg-miolo"
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

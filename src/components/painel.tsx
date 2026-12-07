@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, ImageDown, LayoutList, LineChart, Trophy, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ImageDown, LayoutList, LineChart, Trophy, X } from "lucide-react";
 import { formatHours, lerHorasTurno } from "@/components/AcompanhamentoHoras";
 import {
   MACHINES,
@@ -256,6 +256,8 @@ export function SheetScreen({
   const [menuDash, setMenuDash] = useState(false);
   const botaoSecao = useRef<HTMLButtonElement>(null);
   const [menuTopo, setMenuTopo] = useState(0);
+  const mioloRef = useRef<HTMLDivElement>(null);
+  const [secoesVisiveis, setSecoesVisiveis] = useState(true);
   const [escolherFoto, setEscolherFoto] = useState(false);
   const [escolhidas, setEscolhidas] = useState<MachineId[]>([]);
   const view = state;
@@ -303,39 +305,38 @@ export function SheetScreen({
   const secoes: { id: SecaoDash; nome: string; icone: typeof LayoutList }[] = [
     { id: "resumo", nome: "Resumo", icone: LayoutList },
     { id: "ranking", nome: "Ranking", icone: Trophy },
-    { id: "producao", nome: "Produção", icone: BarChart3 },
     { id: "graficos", nome: "Gráficos", icone: LineChart },
   ];
 
   return (
     <>
     <div className="m-auto flex h-full min-h-0 w-full max-w-6xl flex-col lg:max-w-none">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-        <div className="mx-auto w-fit shrink-0">
-          <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">Dashboard</h2>
+      <div className="flex h-full min-h-0 flex-col rounded-[1.5rem] border border-line bg-surface px-3 py-3 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+        <h2 className="shrink-0 text-center font-display text-3xl leading-none tracking-wide text-accent">Dashboard</h2>
+        <div className="mt-3 flex shrink-0 items-center gap-2">
+          <div className="grid h-11 w-[15.5rem] shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule">
+            {(
+              [
+                ["geral", "Painel Geral"],
+                ["diario", "Produção"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setAbaLider(id)}
+                className={cx("px-2 text-sm font-semibold", abaLider === id ? "bg-accent text-accent-ink" : "bg-white text-fg")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1">
+            <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
+          </div>
         </div>
-        <div className="mx-auto mt-4 grid h-12 w-full max-w-md shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule">
-          {(
-            [
-              ["geral", "Painel Geral"],
-              ["diario", "Produção"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setAbaLider(id)}
-              className={cx("px-3 text-sm font-semibold", abaLider === id ? "bg-accent text-accent-ink" : "bg-white text-fg")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 shrink-0">
-          <SeletorDia date={state.date} today={today} teto={todayISO()} onDate={onDate} />
-        </div>
-        {abaLider === "geral" ? (
-          <nav className="mt-3 hidden shrink-0 grid-cols-4 gap-2 lg:grid">
+        {abaLider === "geral" && secoesVisiveis ? (
+          <nav className="mt-2 hidden shrink-0 grid-cols-3 gap-2 lg:grid">
             {secoes.map((item) => {
               const Icone = item.icone;
               const ativo = secao === item.id;
@@ -343,10 +344,13 @@ export function SheetScreen({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSecao(item.id)}
+                  onClick={() => {
+                    setSecao(item.id);
+                    if (mioloRef.current) mioloRef.current.scrollTop = 0;
+                  }}
                   className={cx(
-                    "inline-flex h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold",
-                    ativo ? "bg-accent text-accent-ink" : "border border-rule bg-white text-fg",
+                    "inline-flex h-10 items-center justify-center gap-2 rounded-2xl text-sm font-semibold",
+                    ativo ? "bg-accent text-accent-ink" : "border border-rule bg-white text-fg hover:bg-miolo",
                   )}
                 >
                   <Icone className="size-4" strokeWidth={2} />
@@ -356,7 +360,7 @@ export function SheetScreen({
             })}
           </nav>
         ) : null}
-        <div className="relative mt-4 min-h-0 flex-1">
+        <div className="relative mt-3 min-h-0 flex-1">
           {abaLider === "geral" ? (
             <button
               ref={botaoSecao}
@@ -374,7 +378,11 @@ export function SheetScreen({
               <ChevronLeft className="size-5" />
             </button>
           ) : null}
-          <div className="h-full overflow-y-auto">
+          <div
+            ref={mioloRef}
+            className="h-full overflow-y-auto"
+            onScroll={() => setSecoesVisiveis((mioloRef.current?.scrollTop ?? 0) < 16)}
+          >
             {abaLider === "geral" ? (
               <PainelHistorico state={state} secao={secao} />
             ) : (
@@ -682,7 +690,7 @@ function lerFiltros(): FiltrosDash {
 
 type PeriodoBloco = "dia" | "semana" | "mes" | "ano";
 type RecorteBloco = { periodo: PeriodoBloco; turno: Turno | null };
-type SecaoDash = "resumo" | "ranking" | "producao" | "graficos";
+type SecaoDash = "resumo" | "ranking" | "graficos";
 
 const PERIODOS_BLOCO: { id: PeriodoBloco; nome: string }[] = [
   { id: "dia", nome: "Dia" },
@@ -958,7 +966,6 @@ function PainelHistorico({
   const resumoLinhas = [
     { nome: "Dia", producao: totaisProducao["resumo-dia"] ?? 0, perdas: calculo.pares.dia[turnoResumo] },
     { nome: "Semana", producao: totaisProducao["resumo-semana"] ?? 0, perdas: calculo.pares.semana[turnoResumo] },
-    { nome: nomeDoMes, producao: totaisProducao["resumo-mes"] ?? 0, perdas: calculo.pares.mes[turnoResumo] },
   ];
 
   return (
@@ -972,7 +979,7 @@ function PainelHistorico({
           unidade="pares"
           valor={avisoIndicador ? valorOculto : producaoResumo}
           periodo={tituloResumo}
-          tom="azul"
+          cor="azul"
           aviso={avisoIndicador}
           linhas={resumoLinhas.map((item) => ({ nome: item.nome, valor: avisoIndicador ? valorOculto : item.producao }))}
         />
@@ -981,7 +988,7 @@ function PainelHistorico({
           unidade="pares"
           valor={avisoIndicador ? valorOculto : perdasResumo}
           periodo={tituloResumo}
-          tom="escuro"
+          cor="vermelho"
           aviso={avisoIndicador}
           linhas={resumoLinhas.map((item) => ({ nome: item.nome, valor: avisoIndicador ? valorOculto : item.perdas }))}
         />
@@ -990,45 +997,11 @@ function PainelHistorico({
           unidade=""
           valor={avisoIndicador ? valorOculto : textoPercentual(percentualPerda(perdasResumo, producaoResumo))}
           periodo={tituloResumo}
-          tom="claro"
+          cor="ambar"
           aviso={avisoIndicador}
           linhas={resumoLinhas.map((item) => ({
             nome: item.nome,
             valor: avisoIndicador ? valorOculto : textoPercentual(percentualPerda(item.perdas, item.producao)),
-          }))}
-        />
-        </div>
-      </BlocoDash>
-      ) : null}
-      {secao === "producao" ? (
-      <BlocoDash id="producao" titulo="Produção">
-        <FiltroBloco recorte={producaoRecorte} onChange={setProducaoRecorte} />
-        <div className="grid items-stretch gap-3 lg:grid-cols-2">
-        <BarrasDuplas
-          titulo="Produção e perdas"
-          aviso={avisoIndicador}
-          grupos={(
-            [
-              ["dia", "Dia"],
-              ["semana", "Semana"],
-              ["mes", nomeDoMes],
-              ["ano", "Ano"],
-            ] as const
-          ).map(([id, nome]) => ({
-            id,
-            nome,
-            producao: totaisProducao[`barra-${id}`] ?? 0,
-            perdas: calculo.pares[id][producaoRecorte.turno ?? "todos"],
-          }))}
-        />
-        <BarrasDuplas
-          titulo="Por turno"
-          aviso={avisoIndicador}
-          grupos={(["1", "2", "3"] as const).map((turno) => ({
-            id: turno,
-            nome: TURNO_LABEL[turno].replace(" TURNO", ""),
-            producao: totaisProducao[`turno-${turno}`] ?? 0,
-            perdas: calculo.pares[producaoRecorte.periodo][turno],
           }))}
         />
         </div>
@@ -1054,7 +1027,7 @@ function PainelHistorico({
       <BlocoDash id="graficos" titulo="Gráficos">
       <FiltroBloco recorte={graficoRecorte} onChange={setGraficoRecorte} />
       <div className="grid items-stretch gap-3 lg:grid-cols-2">
-        <GraficoCircular
+        <RankingBarras
           titulo="Piores máquinas"
           aviso={avisoIndicador}
           itens={porMaquina.map((item) => ({
@@ -1065,7 +1038,7 @@ function PainelHistorico({
           }))}
           onPick={(id) => setMaquina((atual) => (atual === id ? null : (id as MachineId)))}
         />
-        <GraficoCircular
+        <RankingBarras
           titulo="Piores turnos"
           aviso={avisoIndicador}
           itens={[...turnos]
@@ -1073,7 +1046,7 @@ function PainelHistorico({
             .filter((item) => item.pares > 0)
             .map((item) => ({
               id: item.turno,
-              nome: TURNO_LABEL[item.turno],
+              nome: TURNO_LABEL[item.turno].replace(" TURNO", "T"),
               valor: item.pares,
               ativo: graficoRecorte.turno === null ? undefined : graficoRecorte.turno === item.turno,
             }))}
@@ -1084,7 +1057,6 @@ function PainelHistorico({
       </div>
       <div className="grid items-stretch gap-3 lg:grid-cols-2">
         <RankingBarras
-          vertical
           titulo="Piores problemas"
           aviso={avisoIndicador}
           itens={porProblema.slice(0, 5).map((item) => ({
@@ -1096,12 +1068,11 @@ function PainelHistorico({
           onPick={(id) => setProblema((atual) => (atual === id ? null : id))}
         />
         <RankingBarras
-          vertical
           titulo="Piores números"
           aviso={avisoIndicador}
           itens={rankingNumeros.map((item) => ({
             id: item.chave,
-            nome: `${item.machine}\nNº ${item.numero}${item.referencia ? `\nRef. ${item.referencia}` : ""}`,
+            nome: `${item.machine} · Nº ${item.numero}${item.referencia ? ` · ${item.referencia}` : ""}`,
             valor: item.pares,
             extra: item.estacoes ? `Est. ${item.estacoes}` : undefined,
           }))}
@@ -1116,7 +1087,6 @@ function PainelHistorico({
       </div>
       {maquina ? (
         <RankingBarras
-          vertical
           titulo="Piores estações"
           aviso={avisoIndicador}
           itens={rankingEstacao}
@@ -1319,15 +1289,24 @@ function RankingDoDia({
         <div className="grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
           {maquinas.map((item) => (
             <article key={item.machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-              <header className="flex items-center justify-between gap-3 px-4 py-3">
+              <header className="flex items-end justify-between gap-3 px-4 py-3">
                 <h4 className="font-display text-3xl leading-none">{item.machine}</h4>
-                <p className="font-display text-2xl leading-none tabular-nums text-accent">{item.total}</p>
+                <p className="text-right">
+                  <span className="block text-[11px] font-semibold text-muted">Perdas</span>
+                  <span className="font-display text-2xl leading-none tabular-nums text-no">{item.total}</span>
+                </p>
               </header>
-              <ol className="border-t border-line">
+              <div className="grid grid-cols-[0.7rem_minmax(0,1fr)_3.2rem_2.6rem] gap-x-2 border-t border-line px-4 py-1.5 text-[11px] font-semibold text-muted">
+                <span />
+                <span>Número</span>
+                <span className="text-right">Perdas</span>
+                <span className="text-right">%</span>
+              </div>
+              <ol>
                 {item.linhas.map((linha) => (
                   <li
                     key={`${linha.numero}-${linha.referencia}`}
-                    className="grid min-h-11 grid-cols-[0.7rem_minmax(0,1fr)_2.8rem_3.2rem] items-center gap-x-2 border-b border-line px-4 last:border-b-0"
+                    className="grid min-h-11 grid-cols-[0.7rem_minmax(0,1fr)_3.2rem_2.6rem] items-center gap-x-2 border-t border-line px-4"
                   >
                     <span className="size-2.5 rounded-full" style={{ background: linha.cor }} />
                     <button
@@ -1440,16 +1419,6 @@ function serieDiaria(
   }));
 }
 
-function leituraLinha(pontos: PontoLinha[]): { texto: string; tom: "igual" | "melhor" | "pior" } | null {
-  if (pontos.length < 2) return null;
-  const agora = pontos[pontos.length - 1];
-  const antes = pontos[pontos.length - 2];
-  if (!agora || !antes) return null;
-  const delta = agora.pares - antes.pares;
-  if (delta === 0) return { texto: `${antes.nome}: ${antes.pares} pares. ${agora.nome}: ${agora.pares}. Igual.`, tom: "igual" };
-  if (delta < 0) return { texto: `${antes.nome}: ${antes.pares} pares. ${agora.nome}: ${agora.pares}. Caiu ${-delta}.`, tom: "melhor" };
-  return { texto: `${antes.nome}: ${antes.pares} pares. ${agora.nome}: ${agora.pares}. Subiu ${delta}.`, tom: "pior" };
-}
 
 function Rolagem({ children, chave }: { children: ReactNode; chave: string }) {
   const caixa = useRef<HTMLDivElement>(null);
@@ -1489,34 +1458,30 @@ function GraficoLinha({
   const x = (indice: number) => (n <= 1 ? largura / 2 : esquerda + (indice / (n - 1)) * (largura - esquerda - direita));
   const y = (valor: number) => base - (valor / maximo) * (base - topo);
   const caminho = pontos.map((ponto, indice) => `${indice === 0 ? "M" : "L"} ${x(indice).toFixed(1)} ${y(ponto.pares).toFixed(1)}`).join(" ");
+  const area = `${caminho} L ${x(n - 1).toFixed(1)} ${base} L ${x(0).toFixed(1)} ${base} Z`;
+  const escolhido = pontos.findIndex((ponto) => ponto.id === ativo);
 
   return (
-    <svg viewBox={`0 0 ${largura} ${altura}`} className="h-56" style={{ width: largura }} role="img">
-      {[0, 0.5, 1].map((marca) => {
-        const valor = Math.round(maximo * marca);
-        const yLinha = y(valor);
+    <svg viewBox={`0 0 ${largura} ${altura}`} className="h-52" style={{ width: largura }} role="img">
+      <path d={area} fill="#4682B4" opacity="0.12" />
+      <path d={caminho} fill="none" stroke="#4682B4" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {pontos.map((ponto, indice) => {
+        const ligado = indice === escolhido;
         return (
-          <g key={marca}>
-            <line x1={esquerda} x2={largura - direita} y1={yLinha} y2={yLinha} stroke="#e6ebf2" />
-            <text x={0} y={yLinha + 4} fill="#6b7280" fontSize="11">
-              {valor}
+          <g key={ponto.id} onClick={() => onAtivo(ponto.id)} className="cursor-pointer">
+            <circle cx={x(indice)} cy={y(ponto.pares)} r="14" fill="transparent" />
+            <circle cx={x(indice)} cy={y(ponto.pares)} r={ligado ? 5.5 : 3.5} fill={ligado ? "#1e3a5f" : "#4682B4"} />
+            {ligado ? (
+              <text x={x(indice)} y={y(ponto.pares) - 12} textAnchor="middle" fill="#1e3a5f" fontSize="12" fontWeight="700">
+                {ponto.pares}
+              </text>
+            ) : null}
+            <text x={x(indice)} y={208} textAnchor="middle" fill={ligado ? "#1e3a5f" : "#8b97a6"} fontSize="11" fontWeight={ligado ? 700 : 500}>
+              {ponto.rotulo}
             </text>
           </g>
         );
       })}
-      <path d={caminho} fill="none" stroke="#4682B4" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-      {pontos.map((ponto, indice) => (
-        <g key={ponto.id} onClick={() => onAtivo(ponto.id)}>
-          <circle cx={x(indice)} cy={y(ponto.pares)} r="16" fill="transparent" />
-          <text x={x(indice)} y={y(ponto.pares) - 10} textAnchor="middle" fill="#1e3a5f" fontSize="11" fontWeight="700">
-            {ponto.pares}
-          </text>
-          <circle cx={x(indice)} cy={y(ponto.pares)} r={ativo === ponto.id ? 6 : 4} fill={ativo === ponto.id ? "#1e3a5f" : "#4682B4"} />
-          <text x={x(indice)} y={208} textAnchor="middle" fill="#3d4a5c" fontSize="11">
-            {ponto.rotulo}
-          </text>
-        </g>
-      ))}
     </svg>
   );
 }
@@ -1582,7 +1547,6 @@ function EvolucaoMolde({
   }, [machine, numero, referencia, ate, turno, estacao, lado, problema]);
 
   const pontos = serieDiaria(remoto ?? [], historico, machine, numero, referencia, turno, ate);
-  const leitura = leituraLinha(pontos);
   const escolhido = pontos.find((ponto) => ponto.id === ativo) ?? pontos[pontos.length - 1];
   const inicioMes = diasDoMes(ate)[0] ?? ate;
   const motivos =
@@ -1594,29 +1558,25 @@ function EvolucaoMolde({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-3 sm:place-items-center"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-3"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-4 shadow-xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold">
-              {machine} · {rotuloNumero(numero, referencia)}
-            </h3>
-            <p className="text-sm text-muted">
-              {formatDateBR(INICIO_LINHA)} até {formatDateBR(ate)} · um ponto por dia
-            </p>
+            <h3 className="font-display text-3xl leading-none">{rotuloNumero(numero, referencia)}</h3>
+            <p className="mt-1 text-sm font-semibold text-muted">{machine}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-10 place-items-center rounded-xl text-fg">
             <X className="size-5" />
           </button>
         </div>
         {carregando ? <Girando /> : null}
-        {falha ? <p className="mt-3 text-sm text-[#9b2c2c]">Não carregou o histórico. O mês que já está no painel continua visível.</p> : null}
+        {falha ? <p className="mt-3 text-sm text-no">Não carregou o histórico.</p> : null}
         {!carregando && (pontos.length === 0 || pontos.every((ponto) => ponto.pares === 0)) ? (
-          <p className="mt-4 text-sm text-muted">Sem perda de {formatDateBR(INICIO_LINHA)} até {formatDateBR(ate)}.</p>
+          <p className="mt-4 text-sm text-muted">Sem perda neste período.</p>
         ) : null}
         {pontos.some((ponto) => ponto.pares > 0) && !carregando ? (
           <>
@@ -1624,39 +1584,27 @@ function EvolucaoMolde({
               <GraficoLinha pontos={pontos} ativo={escolhido?.id ?? null} onAtivo={setAtivo} />
             </Rolagem>
             {escolhido ? (
-              <div className="mt-3 rounded-2xl border border-rule bg-surface-2 p-3">
-                <p className="text-sm font-semibold">{escolhido.nome}</p>
-                <p className="mt-1 font-display text-3xl leading-none tabular-nums">
-                  {escolhido.pares} {escolhido.pares === 1 ? "par" : "pares"}
-                </p>
-                <p className="mt-3 text-xs font-bold uppercase tracking-wide text-fg">Perdas deste número</p>
+              <div className="mt-3 rounded-2xl border border-line bg-white p-4">
+                <div className="flex items-end justify-between gap-3">
+                  <p className="text-sm font-semibold text-muted">{escolhido.nome}</p>
+                  <p className="font-display text-3xl leading-none tabular-nums text-no">
+                    {escolhido.pares}
+                    <span className="ml-1 font-sans text-sm font-semibold text-muted">{escolhido.pares === 1 ? "par" : "pares"}</span>
+                  </p>
+                </div>
                 {motivos.length === 0 ? (
-                  <p className="mt-1 text-sm text-muted">Sem perda neste dia.</p>
+                  <p className="mt-3 text-sm text-muted">Sem perda neste dia.</p>
                 ) : (
-                  <ol className="mt-2 grid gap-1">
+                  <ol className="mt-3 grid gap-1.5">
                     {motivos.map((item) => (
-                      <li key={item.nome} className="flex items-baseline justify-between gap-3 text-sm">
+                      <li key={item.nome} className="flex items-center justify-between gap-3 rounded-xl bg-miolo px-3 py-2 text-sm">
                         <span className="font-semibold">{item.nome}</span>
-                        <span className="shrink-0 tabular-nums">
-                          {item.pares} {item.pares === 1 ? "par" : "pares"}
-                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums">{item.pares}</span>
                       </li>
                     ))}
                   </ol>
                 )}
               </div>
-            ) : null}
-            {leitura ? (
-              <p
-                className={cx(
-                  "mt-1 text-sm font-semibold",
-                  leitura.tom === "melhor" && "text-[#1d7a45]",
-                  leitura.tom === "pior" && "text-[#9b2c2c]",
-                  leitura.tom === "igual" && "text-muted",
-                )}
-              >
-                {leitura.texto}
-              </p>
             ) : null}
           </>
         ) : null}
@@ -1706,6 +1654,7 @@ function CartaoResumo({
   unidade,
   valor,
   periodo,
+  cor,
   linhas,
   aviso,
 }: {
@@ -1713,197 +1662,40 @@ function CartaoResumo({
   unidade: string;
   valor: number | string;
   periodo: string;
-  tom: "azul" | "escuro" | "claro";
+  cor: "azul" | "vermelho" | "ambar";
   linhas: { nome: string; valor: number | string }[];
   aviso?: string;
 }) {
+  const tinta =
+    cor === "azul"
+      ? { valor: "text-accent", faixa: "bg-accent", fundo: "bg-accent/10" }
+      : cor === "vermelho"
+        ? { valor: "text-no", faixa: "bg-no", fundo: "bg-no/10" }
+        : { valor: "text-[#9a6b00]", faixa: "bg-[#d4a017]", fundo: "bg-[#d4a017]/15" };
   return (
-    <article className="flex h-full flex-col rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <p className="text-sm font-semibold text-muted">{titulo}</p>
-      <p className="mt-3 font-display text-6xl leading-none tabular-nums">{valor}</p>
-      {aviso ? <p className="mt-2 text-sm text-muted">{aviso}</p> : null}
-      <p className="mt-2 text-sm text-muted">{unidade ? `${unidade} · ${periodo}` : periodo}</p>
-      <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-        {linhas.map((linha) => (
-          <div key={linha.nome} className="rounded-xl bg-miolo px-2 py-3 text-center">
-            <p className="text-xs font-semibold text-muted">{linha.nome}</p>
-            <p className="mt-2 font-display text-2xl leading-none tabular-nums">{linha.valor}</p>
-          </div>
-        ))}
+    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
+      <span className={cx("h-1.5", tinta.faixa)} />
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-sm font-semibold text-muted">{titulo}</p>
+        <p className={cx("mt-2 font-display text-5xl leading-none tabular-nums", tinta.valor)}>{valor}</p>
+        {aviso ? <p className="mt-2 text-sm text-muted">{aviso}</p> : null}
+        <p className="mt-2 text-sm text-muted">{unidade ? `${unidade} · ${periodo}` : periodo}</p>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+          {linhas.map((linha) => (
+            <div key={linha.nome} className={cx("rounded-xl px-2 py-3 text-center", tinta.fundo)}>
+              <p className="text-xs font-semibold text-muted">{linha.nome}</p>
+              <p className={cx("mt-2 font-display text-2xl leading-none tabular-nums", tinta.valor)}>{linha.valor}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </article>
   );
 }
 
-const COR_PRODUCAO = "#4682B4";
-const COR_PERDA = "#e23b3b";
-
-function BarrasDuplas({
-  titulo,
-  grupos,
-  aviso,
-}: {
-  titulo: string;
-  grupos: { id: string; nome: string; producao: number; perdas: number }[];
-  aviso?: string;
-}) {
-  const maximo = Math.max(1, ...grupos.flatMap((item) => [item.producao, item.perdas]));
-  const vazio = grupos.every((item) => item.producao === 0 && item.perdas === 0);
-  return (
-    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-2xl leading-none">{titulo}</h3>
-        <div className="flex gap-3 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm" style={{ background: COR_PRODUCAO }} />
-            Produção
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm" style={{ background: COR_PERDA }} />
-            Perdas
-          </span>
-        </div>
-      </div>
-      {aviso ? (
-        <p className="mt-3 text-sm text-muted">{aviso}</p>
-      ) : vazio ? (
-        <p className="mt-3 text-sm text-muted">Sem apontamento neste recorte.</p>
-      ) : (
-        <div className="mt-4">
-          <div className="mt-auto flex items-end gap-2 border-b border-line pt-4">
-            {grupos.map((item) => {
-              const alturaProducao = item.producao <= 0 ? 0 : Math.max(8, Math.round((item.producao / maximo) * 168));
-              const alturaPerdas = item.perdas <= 0 ? 0 : Math.max(8, Math.round((item.perdas / maximo) * 168));
-              return (
-                <div key={item.id} className="flex min-w-0 flex-1 items-end justify-center gap-1">
-                  <span className="flex min-w-0 flex-1 flex-col items-center justify-end">
-                    <span className="mb-1 text-xs font-semibold tabular-nums" style={{ color: COR_PRODUCAO }}>
-                      {item.producao}
-                    </span>
-                    <span className="block w-full max-w-10 rounded-t-xl" style={{ height: `${alturaProducao}px`, background: COR_PRODUCAO }} />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col items-center justify-end">
-                    <span className="mb-1 text-xs font-semibold tabular-nums" style={{ color: COR_PERDA }}>
-                      {item.perdas}
-                    </span>
-                    <span className="block w-full max-w-10 rounded-t-xl" style={{ height: `${alturaPerdas}px`, background: COR_PERDA }} />
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex gap-1">
-            {grupos.map((item) => (
-              <span key={item.id} className="min-w-0 flex-1 break-words text-center text-[11px] font-medium leading-tight text-[#3b4250]">
-                {item.nome}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
 
 const CORES_FATIA = ["#e23b3b", "#f08a24", "#e2b423", "#2f9e6b", "#2aa0c7", "#3b6fe0", "#7a4fd4", "#d4538a", "#6b7280", "#8b5a2b", "#1f7a4d"];
 
-function GraficoCircular({
-  titulo,
-  itens,
-  onPick,
-  aviso,
-}: {
-  titulo: string;
-  itens: { id: string; nome: string; valor: number; ativo?: boolean }[];
-  onPick?: (id: string) => void;
-  aviso?: string;
-}) {
-  const total = itens.reduce((soma, item) => soma + item.valor, 0);
-  const raio = 42;
-  const volta = 2 * Math.PI * raio;
-  let percorrido = 0;
-  const fatias = itens.map((item, index) => {
-    const parte = total > 0 ? item.valor / total : 0;
-    const comprimento = parte * volta;
-    const inicio = percorrido;
-    percorrido += comprimento;
-    return { ...item, index, parte, comprimento, inicio, cor: CORES_FATIA[index % CORES_FATIA.length] };
-  });
-  const frente = fatias.find((item) => item.ativo) ?? fatias[0];
-
-  return (
-    <section className="flex h-full min-w-0 flex-col rounded-[1.5rem] border border-line bg-white p-4 shadow-[0_8px_24px_rgba(29,42,58,0.06)]">
-      <h3 className="font-display text-2xl leading-none">{titulo}</h3>
-      {aviso ? (
-        <p className="mt-3 text-sm text-muted">{aviso}</p>
-      ) : fatias.length === 0 || !frente ? (
-        <p className="mt-3 text-sm text-muted">Sem apontamento neste recorte.</p>
-      ) : (
-        <>
-          <div className="relative mx-auto mt-3 size-56">
-            <svg viewBox="0 0 120 120" className="size-full -rotate-90" role="img" aria-label={titulo}>
-              {fatias.map((item) => (
-                <circle
-                  key={item.id}
-                  cx="60"
-                  cy="60"
-                  r={raio}
-                  fill="none"
-                  stroke={item.cor}
-                  strokeWidth="16"
-                  strokeDasharray={`${Math.max(item.comprimento - 1.5, 0)} ${volta}`}
-                  strokeDashoffset={-item.inicio}
-                  opacity={item.ativo === false ? 0.28 : 1}
-                  className={onPick ? "cursor-pointer" : undefined}
-                  onClick={() => onPick?.(item.id)}
-                />
-              ))}
-            </svg>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-              <p className="font-display text-4xl leading-none tabular-nums">{frente.valor}</p>
-              <p className="mt-1 text-[11px] font-semibold text-muted">{frente.valor === 1 ? "par" : "pares"}</p>
-              <p className="mt-2 text-sm font-semibold leading-tight">{frente.nome}</p>
-              <p className="text-xs font-semibold" style={{ color: frente.cor }}>
-                {Math.round(frente.parte * 100)}%
-              </p>
-            </div>
-          </div>
-          <ul className="mt-4 grid gap-2">
-            {fatias.map((item) => {
-              const linha = (
-                <>
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: item.cor }} />
-                  <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{item.nome}</span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">
-                    {item.valor} · {Math.round(item.parte * 100)}%
-                  </span>
-                </>
-              );
-              const classe = cx(
-                "flex min-h-11 items-center gap-2 rounded-xl bg-miolo px-3 text-left",
-                item.ativo === false && "opacity-45",
-              );
-              if (!onPick) {
-                return (
-                  <li key={item.id} className={classe}>
-                    {linha}
-                  </li>
-                );
-              }
-              return (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onPick(item.id)} className={cx(classe, "w-full")}>
-                    {linha}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-    </section>
-  );
-}
 
 function RankingBarras({
   titulo,
@@ -1970,36 +1762,24 @@ function RankingBarras({
           </div>
         </div>
       ) : (
-        <ol className="mt-3 grid gap-3">
+        <ol className="mt-3 grid gap-2">
           {itens.map((item, index) => {
             const largura = item.valor <= 0 ? 0 : Math.max(8, Math.round((item.valor / maximo) * 100));
             const percentual = total > 0 ? Math.round((item.valor / total) * 100) : 0;
             const corpo = (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 text-sm font-semibold leading-snug">
-                    <span className="mr-2 text-sm font-semibold tabular-nums" style={{ color: CORES_FATIA[index % CORES_FATIA.length] }}>
-                      {index + 1}
-                    </span>
-                    {item.nome}
-                  </p>
-                  <p className="shrink-0 text-right text-xs font-semibold tabular-nums">
-                    {item.valor} {item.valor === 1 ? "par" : "pares"}
-                    <span className="block text-muted">{percentual}%</span>
-                  </p>
-                </div>
-                <span className="mt-1.5 block h-2.5 overflow-hidden rounded-sm bg-inset">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: `${largura}%`,
-                      background: CORES_FATIA[index % CORES_FATIA.length],
-                      opacity: item.ativo === false ? 0.35 : 1,
-                    }}
-                  />
+              <span className={cx("block rounded-xl bg-miolo px-3 py-2", item.ativo === false && "opacity-45")}>
+                <span className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 text-sm font-semibold leading-snug">{item.nome}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {item.valor}
+                    <span className="ml-1 text-xs text-muted">{percentual}%</span>
+                  </span>
                 </span>
-                {item.extra ? <p className="mt-1 text-xs text-muted">{item.extra}</p> : null}
-              </>
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white">
+                  <span className="block h-full rounded-full bg-accent" style={{ width: `${largura}%` }} />
+                </span>
+                {item.extra ? <span className="mt-1 block text-xs text-muted">{item.extra}</span> : null}
+              </span>
             );
             if (!onPick) return <li key={item.id}>{corpo}</li>;
             return (

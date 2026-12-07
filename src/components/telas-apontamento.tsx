@@ -156,14 +156,14 @@ export function ProducaoScreen({
             Sem matrizaria.
           </p>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {numeros.map((item) => (
               <label
                 key={item.id}
                 data-bloco=""
-                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_8px_24px_rgba(29,42,58,0.06)]"
+                className="flex flex-col rounded-2xl border border-rule bg-miolo px-3 py-2 text-center"
               >
-                <span className="font-display text-4xl leading-none">Nº {item.numero}</span>
+                <span className="font-display text-2xl leading-none">Nº {item.numero}</span>
                 <input
                   inputMode="numeric"
                   value={valores[item.id] ?? ""}
@@ -194,7 +194,7 @@ export function ProducaoScreen({
                     setValores((atual) => ({ ...atual, [item.id]: limpo }));
                   }}
                   className={cx(
-                    "mt-2 w-full rounded-xl border border-rule bg-white px-3 py-3 text-center font-display text-3xl leading-none tabular-nums",
+                    "mt-2 w-full rounded-xl border border-rule bg-white px-2 py-2 text-center font-display text-2xl leading-none tabular-nums placeholder:text-fg/25",
                     livre ? "" : "text-muted",
                   )}
                 />
@@ -215,7 +215,7 @@ export function ProducaoScreen({
               setEditando(false);
               onSave(gravar);
             }}
-            className="w-full rounded-2xl bg-ok py-4 font-display text-3xl leading-none text-ok-ink disabled:opacity-50"
+            className="w-full rounded-2xl bg-ok py-3 font-display text-2xl leading-none text-ok-ink disabled:opacity-50"
           >
             Salvar
           </button>
