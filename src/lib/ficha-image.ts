@@ -148,12 +148,20 @@ export type RankingImagem = {
 };
 
 const RANKING_MARGEM = 28;
-const RANKING_COL = 340;
-const RANKING_GAP = 14;
+const RANKING_COL = 360;
+const RANKING_GAP = 16;
 const RANKING_COLS = 3;
 
+function medidasRanking(quantidade: number) {
+  const n = Math.max(1, quantidade);
+  const cols = Math.min(RANKING_COLS, n);
+  const colW = n <= 1 ? 720 : n === 2 ? 480 : RANKING_COL;
+  const width = RANKING_MARGEM * 2 + cols * colW + (cols - 1) * RANKING_GAP;
+  return { cols, colW, width };
+}
+
 function alturaRanking(linhas: number) {
-  return 34 + 30 + Math.max(1, linhas) * 26 + 12 + 86;
+  return 44 + 28 + Math.max(1, linhas) * 28 + 16 + 88;
 }
 
 export async function renderRankingPng(ficha: RankingImagem): Promise<Blob> {
@@ -161,16 +169,15 @@ export async function renderRankingPng(ficha: RankingImagem): Promise<Blob> {
   await document.fonts.load("600 20px 'Source Sans 3'");
   await document.fonts.ready;
   const n = Math.max(1, ficha.maquinas.length);
-  const cols = Math.min(RANKING_COLS, n);
+  const { cols, width } = medidasRanking(n);
   const fileiras = Math.ceil(n / cols);
-  const width = RANKING_MARGEM * 2 + cols * RANKING_COL + (cols - 1) * RANKING_GAP;
   let blocos = 0;
   for (let fileira = 0; fileira < fileiras; fileira += 1) {
     const fatia = ficha.maquinas.slice(fileira * cols, fileira * cols + cols);
     blocos += fatia.length === 0 ? alturaRanking(1) : Math.max(...fatia.map((item) => alturaRanking(item.linhas.length)));
   }
-  const alturaFaixa = 118;
-  const height = 24 + alturaFaixa + 18 + blocos + Math.max(0, fileiras - 1) * RANKING_GAP + 24;
+  const alturaFaixa = 124;
+  const height = 20 + alturaFaixa + 18 + blocos + Math.max(0, fileiras - 1) * RANKING_GAP + 28;
   const surface = createSurfaceSized(width, height, [3, 2, 1]);
   if (!surface) throw new Error("Não foi possível gerar a ficha.");
   drawRanking(surface.ctx, ficha, width, height);
@@ -179,117 +186,151 @@ export async function renderRankingPng(ficha: RankingImagem): Promise<Blob> {
 
 function drawRanking(ctx: CanvasRenderingContext2D, ficha: RankingImagem, width: number, height: number) {
   const margin = RANKING_MARGEM;
-  const colW = RANKING_COL;
   const gap = RANKING_GAP;
-  const cols = Math.min(RANKING_COLS, Math.max(1, ficha.maquinas.length));
-  ctx.fillStyle = "#ffffff";
+  const { cols, colW } = medidasRanking(ficha.maquinas.length);
+  ctx.fillStyle = "#eef2f6";
   ctx.fillRect(0, 0, width, height);
+
+  const faixaY = 20;
+  const faixaH = 124;
   ctx.fillStyle = ficha.faixa;
-  ctx.fillRect(margin, 24, width - margin * 2, 118);
+  caixa(ctx, margin, faixaY, width - margin * 2, faixaH, 18);
+  ctx.fill();
+
+  const total = ficha.maquinas.reduce((soma, item) => soma + item.total, 0);
+  const valorTotal = `${total} ${total === 1 ? "par" : "pares"}`;
+  const esquerda = margin + 22;
+  const direita = width - margin - 22;
   ctx.fillStyle = "#fffaf7";
   ctx.textBaseline = "middle";
+  ctx.font = "700 30px 'Barlow Condensed', sans-serif";
+  const valorW = ctx.measureText(valorTotal).width;
+  let tituloSize = 40;
+  const folga = 24;
+  while (tituloSize > 22) {
+    ctx.font = `700 ${tituloSize}px 'Barlow Condensed', sans-serif`;
+    if (ctx.measureText("RANKING DAS PERDAS").width + folga + valorW <= direita - esquerda) break;
+    tituloSize -= 2;
+  }
+  const tituloCabe = ctx.measureText("RANKING DAS PERDAS").width + folga + valorW <= direita - esquerda;
   ctx.textAlign = "left";
-  ctx.font = "700 42px 'Barlow Condensed', sans-serif";
-  ctx.fillText("RANKING DAS PERDAS", margin + 20, 52);
-  ctx.font = "600 20px 'Source Sans 3', sans-serif";
-  ctx.fillText(`${ficha.data}     ${ficha.periodo}`, margin + 20, 84);
+  ctx.font = `700 ${tituloCabe ? tituloSize : 26}px 'Barlow Condensed', sans-serif`;
+  let titulo = "RANKING DAS PERDAS";
+  if (!tituloCabe) {
+    while (ctx.measureText(titulo).width > direita - esquerda && titulo.length > 8) titulo = `${titulo.slice(0, -2)}…`;
+  }
+  ctx.fillText(titulo, esquerda, faixaY + (tituloCabe ? 40 : 34));
+  if (tituloCabe) {
+    ctx.textAlign = "right";
+    ctx.font = "700 12px 'Source Sans 3', sans-serif";
+    ctx.fillText("TOTAL", direita, faixaY + 28);
+    ctx.font = "700 30px 'Barlow Condensed', sans-serif";
+    ctx.fillText(valorTotal, direita, faixaY + 52);
+  }
+  ctx.textAlign = "left";
+  ctx.font = "600 16px 'Source Sans 3', sans-serif";
+  const meta = `${ficha.data}   ·   ${ficha.periodo}`;
+  if (tituloCabe) {
+    ctx.fillText(meta, esquerda, faixaY + 78);
+  } else {
+    ctx.font = "700 24px 'Barlow Condensed', sans-serif";
+    const totalW = ctx.measureText(valorTotal).width;
+    ctx.font = "600 15px 'Source Sans 3', sans-serif";
+    let metaCurta = meta;
+    while (ctx.measureText(metaCurta).width > direita - esquerda - totalW - 16 && metaCurta.length > 6) metaCurta = `${metaCurta.slice(0, -2)}…`;
+    ctx.fillText(metaCurta, esquerda, faixaY + 68);
+    ctx.textAlign = "right";
+    ctx.font = "700 24px 'Barlow Condensed', sans-serif";
+    ctx.fillText(valorTotal, direita, faixaY + 68);
+    ctx.textAlign = "left";
+  }
+
   const legenda = [
     ["#8fe3b0", "Até 5%"],
     ["#ffe08a", "5% a 10%"],
     ["#ffb4b4", "Acima de 10%"],
   ] as const;
-  let legendaX = margin + 20;
-  ctx.font = "600 16px 'Source Sans 3', sans-serif";
+  let legendaX = esquerda;
+  ctx.font = "600 14px 'Source Sans 3', sans-serif";
   for (const [cor, texto] of legenda) {
     ctx.fillStyle = cor;
     ctx.beginPath();
-    ctx.arc(legendaX + 6, 112, 6, 0, Math.PI * 2);
+    ctx.arc(legendaX + 5, faixaY + 104, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#fffaf7";
-    ctx.fillText(texto, legendaX + 16, 112);
-    legendaX += ctx.measureText(texto).width + 36;
+    ctx.fillText(texto, legendaX + 14, faixaY + 104);
+    legendaX += ctx.measureText(texto).width + 30;
   }
 
-  const total = ficha.maquinas.reduce((soma, item) => soma + item.total, 0);
-  const direita = width - margin - 22;
-  const valorTotal = `${total} ${total === 1 ? "par" : "pares"}`;
-  ctx.font = "700 42px 'Barlow Condensed', sans-serif";
-  const tituloW = ctx.measureText("RANKING DAS PERDAS").width;
-  ctx.font = "700 40px 'Barlow Condensed', sans-serif";
-  const valorW = ctx.measureText(valorTotal).width;
-  const cabeNoTopo = margin + 20 + tituloW + 28 + valorW <= direita;
-  ctx.fillStyle = "#fffaf7";
-  ctx.textAlign = "right";
-  if (cabeNoTopo) {
-    ctx.font = "700 13px 'Source Sans 3', sans-serif";
-    ctx.fillText("TOTAL", direita, 48);
-    ctx.font = "700 40px 'Barlow Condensed', sans-serif";
-    ctx.fillText(valorTotal, direita, 84);
-  } else {
-    ctx.font = "700 22px 'Barlow Condensed', sans-serif";
-    ctx.fillText(`TOTAL  ${valorTotal}`, direita, 52);
-  }
-  ctx.textAlign = "left";
-
-  let yBase = 24 + 118 + 18;
+  let yBase = faixaY + faixaH + 18;
   for (let inicio = 0; inicio < ficha.maquinas.length; inicio += cols) {
     const fatia = ficha.maquinas.slice(inicio, inicio + cols);
     fatia.forEach((item, index) => {
       const x = margin + index * (colW + gap);
-      let y = yBase;
-      ctx.fillStyle = "#f4f7fb";
-      ctx.fillRect(x, y, colW, 34);
+      const cardH = alturaRanking(item.linhas.length);
+      ctx.save();
+      caixa(ctx, x, yBase, colW, cardH, 16);
+      ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, yBase, colW, cardH);
+      ctx.fillStyle = "#eef3f8";
+      ctx.fillRect(x, yBase, colW, 44);
       ctx.fillStyle = "#1e3a5f";
-      ctx.font = "700 22px 'Barlow Condensed', sans-serif";
+      ctx.font = "700 26px 'Barlow Condensed', sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(item.nome, x + 10, y + 17);
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.nome, x + 16, yBase + 22);
       ctx.textAlign = "right";
       ctx.font = "600 16px 'Source Sans 3', sans-serif";
-      ctx.fillText(`${item.total} pares`, x + colW - 10, y + 17);
-      y += 34;
-      ctx.fillStyle = "#1e3a5f";
-      ctx.font = "700 13px 'Source Sans 3', sans-serif";
+      ctx.fillText(`${item.total} pares`, x + colW - 16, yBase + 22);
+      let y = yBase + 44;
+      ctx.fillStyle = "#5c6b7c";
+      ctx.font = "700 12px 'Source Sans 3', sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("NÚMERO", x + 18, y + 15);
+      ctx.fillText("NÚMERO", x + 28, y + 14);
       ctx.textAlign = "right";
-      ctx.fillText("PARES", x + colW - 62, y + 15);
-      ctx.fillText("%", x + colW - 10, y + 15);
-      y += 30;
+      ctx.fillText("PARES", x + colW - 72, y + 14);
+      ctx.fillText("%", x + colW - 16, y + 14);
+      y += 28;
       item.linhas.forEach((linha, linhaIndex) => {
-        if (linhaIndex % 2 === 1) {
+        if (linhaIndex % 2 === 0) {
           ctx.fillStyle = "#f7f9fc";
-          ctx.fillRect(x, y - 12, colW, 26);
+          ctx.fillRect(x, y, colW, 28);
         }
         ctx.fillStyle = linha.cor || "#9aa8b5";
         ctx.beginPath();
-        ctx.arc(x + 10, y + 1, 4, 0, Math.PI * 2);
+        ctx.arc(x + 16, y + 14, 4.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#1c1c1c";
+        ctx.fillStyle = "#1d2a3a";
         ctx.textAlign = "left";
         ctx.font = "600 15px 'Source Sans 3', sans-serif";
         let rotulo = linha.rotulo;
-        while (ctx.measureText(rotulo).width > colW - 120 && rotulo.length > 4) rotulo = `${rotulo.slice(0, -2)}…`;
-        ctx.fillText(rotulo, x + 20, y + 1);
+        while (ctx.measureText(rotulo).width > colW - 140 && rotulo.length > 4) rotulo = `${rotulo.slice(0, -2)}…`;
+        ctx.fillText(rotulo, x + 28, y + 14);
         ctx.textAlign = "right";
-        ctx.font = "600 15px 'Source Sans 3', sans-serif";
-        ctx.fillText(String(linha.pares), x + colW - 62, y + 1);
+        ctx.fillText(String(linha.pares), x + colW - 72, y + 14);
         ctx.fillStyle = linha.cor || "#3d4a5c";
-        ctx.fillText(linha.percentual, x + colW - 10, y + 1);
-        y += 26;
+        ctx.fillText(linha.percentual, x + colW - 16, y + 14);
+        y += 28;
       });
-      y += 8;
+      y += 12;
       ctx.fillStyle = "#1e3a5f";
       ctx.textAlign = "left";
       ctx.font = "700 12px 'Source Sans 3', sans-serif";
-      ctx.fillText("PRINCIPAIS MOTIVOS", x + 10, y + 8);
-      ctx.fillStyle = "#1c1c1c";
+      ctx.fillText("PRINCIPAIS MOTIVOS", x + 16, y + 8);
+      ctx.fillStyle = "#1d2a3a";
       ctx.font = "600 14px 'Source Sans 3', sans-serif";
       const linhasMotivo = (item.motivos || "Sem motivo.").split("\n").map((linha) => linha.trim()).filter(Boolean).slice(0, 3);
       linhasMotivo.forEach((texto, motivoIndex) => {
         let linha = texto;
-        while (ctx.measureText(linha).width > colW - 20 && linha.length > 4) linha = `${linha.slice(0, -2)}…`;
-        ctx.fillText(linha, x + 10, y + 28 + motivoIndex * 18);
+        while (ctx.measureText(linha).width > colW - 32 && linha.length > 4) linha = `${linha.slice(0, -2)}…`;
+        ctx.fillText(linha, x + 16, y + 28 + motivoIndex * 18);
       });
+      ctx.restore();
+      ctx.strokeStyle = "#d5dee8";
+      ctx.lineWidth = 1;
+      caixa(ctx, x, yBase, colW, cardH, 16);
+      ctx.stroke();
     });
     yBase += Math.max(...fatia.map((item) => alturaRanking(item.linhas.length))) + gap;
   }
@@ -706,7 +747,7 @@ function drawFichaSecreta(
   const { largura, altura, blocos, problemas, colunas, probW, headH, nomes, grand, somas } = layout;
   const fixo = colunas.reduce((sum, coluna) => sum + coluna.w, 0);
   const tabela = fixo + probW * problemas.length;
-  ctx.fillStyle = "#e8eef5";
+  ctx.fillStyle = "#eef2f6";
   ctx.fillRect(0, 0, largura, altura);
 
   const cardX = 16;
