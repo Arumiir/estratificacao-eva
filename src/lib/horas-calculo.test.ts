@@ -47,7 +47,7 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("caixa verde do número do saldo vira hora e sai do aberto", () => {
+  it("a verde de quem tem mais aberto entra na hora e sai do saldo", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:51",
@@ -57,7 +57,7 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("outra caixa verde do saldo também vira hora", () => {
+  it("outra caixa verde de quem tem mais aberto também entra na hora", () => {
     const marcas = [...Array(13).fill("saldo"), "baixada", "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "01:43",
@@ -138,7 +138,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "04:02",
+      hb: "03:36",
       saldo: "05:00",
       atrasado: "41/42",
       falta: "00:09",
@@ -174,7 +174,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "01:19",
+      hb: "00:32",
       saldo: "03:27",
       atrasado: "38",
       falta: "04:36",
@@ -192,10 +192,106 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "01:19",
+      hb: "00:32",
       saldo: "03:27",
       atrasado: "39/40",
       falta: "04:36",
     });
+  });
+
+  it("situação 1: quem tem menos aberto não define a hora", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("X", 10, 1, 1),
+        numero("Y", 20, 1, 2, ["baixada"]),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "00:00",
+      saldo: "00:00",
+      atrasado: "X",
+      falta: "10:00",
+    });
+  });
+
+  it("situação 2: saldo é o aberto de A menos o aberto de B", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("A", 10, 1, 1, Array(5).fill("saldo")),
+        numero("B", 6, 1, 1),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "00:00",
+      saldo: "04:00",
+      atrasado: "B",
+      falta: "06:00",
+    });
+  });
+
+  it("situação 3: a hora é a verde de quem tem mais aberto e o saldo desconta", () => {
+    const base = calcProgram({
+      numeros: [
+        numero("C", 30, 1, 1, [...Array(2).fill("baixada"), ...Array(10).fill("saldo")]),
+        numero("D", 19, 1, 1),
+      ],
+    });
+    assert.deepEqual(relogio(base), {
+      hb: "02:00",
+      saldo: "09:00",
+      atrasado: "D",
+      falta: "19:00",
+    });
+    const maisUmaNoC = calcProgram({
+      numeros: [
+        numero("C", 30, 1, 1, [...Array(3).fill("baixada"), ...Array(10).fill("saldo")]),
+        numero("D", 19, 1, 1),
+      ],
+    });
+    assert.deepEqual(relogio(maisUmaNoC), {
+      hb: "03:00",
+      saldo: "08:00",
+      atrasado: "D",
+      falta: "19:00",
+    });
+    const marcaD = calcProgram({
+      numeros: [
+        numero("C", 30, 1, 1, [...Array(2).fill("baixada"), ...Array(10).fill("saldo")]),
+        numero("D", 19, 1, 1, ["baixada"]),
+      ],
+    });
+    assert.deepEqual(relogio(marcaD), {
+      hb: "02:00",
+      saldo: "10:00",
+      atrasado: null,
+      falta: null,
+    });
+    const cAtrasado = calcProgram({
+      numeros: [
+        numero("C", 30, 1, 1, [...Array(10).fill("saldo")]),
+        numero("D", 19, 1, 1),
+      ],
+    });
+    assert.equal(formatHours(cAtrasado.saldo), "10:00");
+    assert.equal(cAtrasado.atrasado?.numero, "C");
+    const cBaixou = calcProgram({
+      numeros: [
+        numero("C", 30, 1, 1, ["baixada", ...Array(10).fill("saldo")]),
+        numero("D", 19, 1, 1),
+      ],
+    });
+    assert.equal(formatHours(cBaixou.produzidas), "01:00");
+    assert.equal(formatHours(cBaixou.saldo), "10:00");
+  });
+
+  it("a máquina soma a hora e o saldo de cada programa", () => {
+    const programas = [
+      { hb: 1.5, sd: 2 },
+      { hb: 2, sd: 0 },
+      { hb: 5, sd: 3 },
+    ];
+    const total = programas.reduce((soma, item) => ({ hb: soma.hb + item.hb, sd: soma.sd + item.sd }), { hb: 0, sd: 0 });
+    assert.equal(formatHours(total.hb), "08:30");
+    assert.equal(formatHours(total.sd), "05:00");
   });
 });

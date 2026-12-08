@@ -61,16 +61,13 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
   return { totalHoras, horasProduzidas, horasSaldo, horasBaixadas, restante, restanteHora, totalCaixas, paresCheia, ultima, qtdCheias, totalPares };
 }
 
-// Regra única de todo o aplicativo. Todo programa passa por aqui.
-// Verde está fechada: conta só como hora e sai do aberto.
-// Âmbar e sem marca estão abertas.
-// O atraso é quem ainda tem mais hora sem marcar. Empate: ninguém.
-// Se outro número está atrasado, o saldo é o aberto de quem tem saldo menos o aberto de quem está atrasado.
-// Se não, o saldo é só o âmbar.
-// Com saldo e com atraso em outro número, a hora baixada é a verde de quem tem saldo
-// mais uma vez só o quanto o mais adiantado passou da verde de quem está atrasado.
-// A verde de quem está atrasado não entra. Sem essa diferença, a hora baixada é a verde de quem está atrasado,
-// ou a verde do número com mais hora no total quando ninguém está atrasado.
+// Cada programa calcula sozinho. A máquina soma os resultados.
+// Âmbar é saldo e continua aberto. Verde já foi produzida e sai do total. Sem marca também está aberto.
+// Em atraso fica quem tem mais hora sem marcar. Empate: ninguém.
+// Um programa tem um número de saldo, mesmo que ele não seja o atrasado.
+// Se outro número tem mais hora para produzir, o saldo é o aberto do saldo menos o aberto desse número.
+// Se o saldo é o atrasado, ou se empata, o saldo fica só o âmbar.
+// A hora baixada é a verde de quem tem mais aberto. O que os outros já baixaram não entra.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
@@ -97,30 +94,26 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
   }
   let saldo = 0;
   if (saldoItem) {
-    const outroSegura = Boolean(atrasado && atrasado.numero !== saldoItem.numero.numero);
-    if (!outroSegura) {
+    const saldoAberto = Math.round(saldoItem.conta.restante * 60);
+    const topo = atrasado ? Math.round(atrasado.restante * 60) : saldoAberto;
+    if (!atrasado || atrasado.numero === saldoItem.numero.numero || saldoAberto >= topo) {
       saldo = saldoItem.conta.horasSaldo;
     } else {
-      const base = contas.find((item) => item.numero.numero === atrasado!.numero);
+      const base = contas.find((item) => item.numero.numero === atrasado.numero);
       const abertasMin = Math.round(saldoItem.conta.restanteHora * 60);
       const baseMin = Math.round((base?.conta.restanteHora ?? 0) * 60);
       saldo = Math.max(0, abertasMin - baseMin) / 60;
     }
   }
-  const baseMin = atrasado ? Math.round(atrasado.restante * 60) : null;
-  const bases = baseMin === null ? [] : contas.filter((item) => Math.round(item.conta.restante * 60) === baseMin);
-  const verdeBase = bases.reduce((min, item) => Math.min(min, Math.round(item.conta.horasBaixadas * 60)), Number.POSITIVE_INFINITY);
-  const outroSeguraHora = Boolean(saldoItem && atrasado && atrasado.numero !== saldoItem.numero.numero);
-  const produzidasMin = outroSeguraHora
-    ? Math.round(saldoItem!.conta.horasBaixadas * 60) + contas.reduce((maior, item) => {
-        if (item.numero.numero === saldoItem!.numero.numero) return maior;
-        if (bases.some((base) => base.numero.numero === item.numero.numero)) return maior;
-        return Math.max(maior, Math.round(item.conta.horasBaixadas * 60) - verdeBase);
-      }, 0)
-    : atrasado
-      ? Math.round((contas.find((item) => item.numero.numero === atrasado.numero)?.conta.horasBaixadas ?? 0) * 60)
-      : Math.round((contas.reduce((max, item) => (item.conta.totalHoras > max.conta.totalHoras ? item : max), contas[0])?.conta.horasBaixadas ?? 0) * 60);
-  const produzidas = produzidasMin / 60;
+  let abertoLider: { aberto: number; verde: number } | null = null;
+  for (const item of contas) {
+    const aberto = Math.round(item.conta.restanteHora * 60);
+    const verde = Math.round(item.conta.horasBaixadas * 60);
+    if (!abertoLider || aberto > abertoLider.aberto || (aberto === abertoLider.aberto && verde < abertoLider.verde)) {
+      abertoLider = { aberto, verde };
+    }
+  }
+  const produzidas = (abertoLider?.verde ?? 0) / 60;
   return {
     produzidas,
     saldo,
