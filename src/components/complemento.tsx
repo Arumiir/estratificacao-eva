@@ -166,7 +166,7 @@ export function Complemento({
   const referencia = escolhidos[0] ? grupoDe(escolhidos[0]) : "";
 
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-5xl lg:py-4">
       {juncao === "calculo" && escolhidos.length > 0 ? (
         <Detalhe
           titulo={escolhidos[0]?.programa.cor || "Junção"}
@@ -180,7 +180,7 @@ export function Complemento({
       ) : juncao === "escolher" ? (
         <>
           <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">Juntar</h2>
+            <h2 className="text-center font-display text-4xl leading-none text-accent lg:text-3xl">Juntar</h2>
             <div className="mt-2 h-px w-full bg-hair" />
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
@@ -231,14 +231,14 @@ export function Complemento({
       ) : !maquinaId ? (
         <>
           <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">Complemento</h2>
+            <h2 className="text-center font-display text-4xl leading-none text-accent lg:text-3xl">Complemento</h2>
             <div className="mt-2 h-px w-full bg-hair" />
           </div>
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
             {grade.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted">Nenhuma máquina visível.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                 {grade.map((id) => {
                   const item = horas?.maquinas.find((maquinaItem) => maquinaItem.id === id);
                   const pares = (item?.programas ?? []).reduce((total, atual) => total + paresDoPrograma(atual), 0);
@@ -283,7 +283,7 @@ export function Complemento({
               <IconeJuncao className="size-6" />
             </button>
             <div className="mx-auto w-fit">
-              <h2 className="text-center font-display text-4xl leading-none text-accent">{maquinaId}</h2>
+              <h2 className="text-center font-display text-4xl leading-none text-accent lg:text-3xl">{maquinaId}</h2>
               <div className="mt-2 h-px w-full bg-hair" />
             </div>
           </div>
@@ -360,7 +360,7 @@ function Detalhe({
   return (
     <>
       <div className="mx-auto w-fit max-w-full shrink-0">
-        <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">{titulo}</h2>
+        <h2 className="text-center font-display text-3xl leading-none text-accent lg:text-2xl">{titulo}</h2>
         <div className="mt-2 h-px w-full bg-hair" />
         <p className={programas.length > 1 ? "mt-2 text-center text-sm font-semibold leading-snug text-muted" : "mt-2 text-center font-display text-2xl leading-none"}>{subtitulo}</p>
       </div>

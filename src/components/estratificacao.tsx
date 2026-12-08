@@ -2282,32 +2282,32 @@ function PortaScreen({ onPick }: { onPick: (sessao: Sessao) => void }) {
     { turno: "3" as const, icone: Moon },
   ];
   return (
-    <div className="mx-auto w-full max-w-md rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
-      <div className="grid gap-3">
+    <div className="mx-auto w-full max-w-md rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-3xl lg:py-4">
+      <div className="grid gap-3 lg:grid-cols-2">
         {turnos.map(({ turno, icone: Icone }) => (
           <button
             key={turno}
             type="button"
             onContextMenu={(event) => event.preventDefault()}
             onClick={() => onPick({ papel: "preparador", turno })}
-            className="flex items-center gap-4 rounded-2xl bg-accent px-5 py-5 text-accent-ink"
+            className="flex items-center gap-4 rounded-2xl bg-accent px-5 py-5 text-accent-ink lg:gap-3 lg:px-4 lg:py-3"
           >
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20">
               <Icone className="size-6" strokeWidth={2.1} />
             </span>
-            <span className="font-display text-4xl leading-none">{TURNO_LABEL[turno]}</span>
+            <span className="font-display text-4xl leading-none lg:text-2xl">{TURNO_LABEL[turno]}</span>
           </button>
         ))}
         <button
           type="button"
           onContextMenu={(event) => event.preventDefault()}
           onClick={() => onPick({ papel: "lider", turno: null })}
-          className="flex items-center gap-4 rounded-2xl border border-line bg-miolo px-5 py-5 text-fg"
+          className="flex items-center gap-4 rounded-2xl border border-line bg-miolo px-5 py-5 text-fg lg:gap-3 lg:px-4 lg:py-3"
         >
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
             <LayoutDashboard className="size-6" strokeWidth={2.1} />
           </span>
-          <span className="font-display text-3xl leading-none">Dashboard geral</span>
+          <span className="font-display text-3xl leading-none lg:text-2xl">Dashboard geral</span>
         </button>
       </div>
     </div>
@@ -2427,15 +2427,15 @@ function MachinesScreen({
   onOpen: (machine: MachineId) => void;
 }) {
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col lg:max-w-5xl">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:py-4">
         <div className="mx-auto w-fit shrink-0">
-          <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{TURNO_LABEL[state.turno]}</p>
+          <p className="text-center font-display text-5xl leading-none tracking-wide text-accent lg:text-3xl">{TURNO_LABEL[state.turno]}</p>
           <div className="mt-3 h-px w-full bg-hair" />
         </div>
         <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
-        <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto lg:mt-3">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {MAQUINAS_PISO.map((machine) => {
             const count = perdasNoCartao(state, machine);
             return (
@@ -2443,14 +2443,14 @@ function MachinesScreen({
                 key={machine}
                 type="button"
                 onClick={() => onOpen(machine)}
-                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
+                className="flex min-h-28 flex-col rounded-2xl border border-rule bg-miolo px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:min-h-0 lg:py-2"
               >
-                <span className="font-display text-4xl leading-none">{machine}</span>
+                <span className="font-display text-4xl leading-none lg:text-2xl">{machine}</span>
                 <span className="mx-1 mt-2 h-px bg-hair" />
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center">
                   {count > 0 ? (
                     <>
-                      <span className="font-display text-3xl leading-none tabular-nums text-accent">{count}</span>
+                      <span className="font-display text-3xl leading-none tabular-nums text-accent lg:text-xl">{count}</span>
                       <span className="mt-1 text-sm font-semibold text-muted">Perdas</span>
                     </>
                   ) : (

@@ -259,9 +259,9 @@ export function FechamentoTurno({
   }
 
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
-        <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent">Fechamento de turno</h2>
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col lg:max-w-5xl">
+      <div className="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:py-4">
+        <h2 className="shrink-0 text-center font-display text-4xl leading-none text-accent lg:text-3xl">Fechamento de turno</h2>
         <div className="mt-4 grid shrink-0 grid-cols-3 gap-2">
           {(
             [
@@ -287,7 +287,7 @@ export function FechamentoTurno({
             Nenhuma máquina com produção ou perda neste turno.
           </p>
         ) : (
-          <div className="mt-4 grid gap-2">
+          <div className="mt-4 grid gap-2 lg:grid-cols-2">
             {comDados.map((machine) => {
               const ligada = escolhidas.includes(machine);
               const conta = calcular(machine);
@@ -309,10 +309,10 @@ export function FechamentoTurno({
                     event.preventDefault();
                     abrir(machine);
                   }}
-                  className={`relative h-36 rounded-2xl border px-3 py-3 text-left ${ligada ? "border-accent bg-accent-soft" : "border-rule bg-miolo"}`}
+                  className={`relative h-36 rounded-2xl border px-3 py-3 text-left lg:h-auto ${ligada ? "border-accent bg-accent-soft" : "border-rule bg-miolo"}`}
                 >
                   <span className="flex items-center justify-between gap-2 pr-10">
-                    <span className="font-display text-3xl leading-none">{machine}</span>
+                    <span className="font-display text-3xl leading-none lg:text-2xl">{machine}</span>
                   </span>
                   <span className="mt-3 grid grid-cols-3 gap-2">
                     {fato("Produção", String(conta.producao))}

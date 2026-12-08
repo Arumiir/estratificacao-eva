@@ -834,7 +834,7 @@ export function AcompanhamentoHoras({
   return (
     <div className={screen === "home" || screen === "maq" || screen === "prog" || screen === "produtos" || screen === "produto" ? "flex h-full min-h-0 flex-col text-fg" : "h-full min-h-0 overflow-y-auto text-fg"}>
       {screen === "home" && (
-        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-6xl lg:py-4">
           <div className="relative shrink-0">
             <button
               type="button"
@@ -845,7 +845,7 @@ export function AcompanhamentoHoras({
               <Settings className="size-5" strokeWidth={2} />
             </button>
             <div className="mx-auto w-fit">
-              <h2 className="text-center font-display text-4xl leading-none text-accent">Horas</h2>
+              <h2 className="text-center font-display text-4xl leading-none text-accent lg:text-3xl">Horas</h2>
               <div className="mt-2 h-px w-full bg-hair" />
             </div>
           </div>
@@ -858,7 +858,7 @@ export function AcompanhamentoHoras({
                 return <p className="py-8 text-center text-sm text-muted">Nenhuma máquina visível.</p>;
               }
               return (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {grade.map((id) => {
                 const m = data.maquinas.find((item) => item.id === id) ?? { id, nome: id, saldo: 0, obs: "", obsEm: 0, programas: [] };
                 const totais = totaisMaquina(m);
@@ -870,20 +870,20 @@ export function AcompanhamentoHoras({
                     className="flex h-full flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-left shadow-[0_4px_14px_rgba(29,42,58,0.10)] sm:px-3"
                   >
                     <span className="mx-auto block w-fit shrink-0">
-                      <span className="block text-center font-display text-2xl leading-none sm:text-3xl">{id}</span>
+                      <span className="block text-center font-display text-2xl leading-none lg:text-xl">{id}</span>
                       <span className="mt-2 block h-px w-full bg-hair" />
                     </span>
                     <span className="mt-3 grid flex-1 grid-cols-2 items-start">
                       <span className="border-r border-hair pr-1.5 text-center sm:pr-3">
                         <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Horas Baixadas</span>
-                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(totais.hb)}</span>
+                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-emerald-800 lg:text-xl">{formatHours(totais.hb)}</span>
                         <span className="mt-2 block min-h-8 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">
                           {totais.atrasado ? `Nº${totais.atrasado.numero} (${formatHours(totais.atrasado.restante)})` : "—"}
                         </span>
                       </span>
                       <span className="pl-1.5 text-center sm:pl-3">
                         <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Saldo</span>
-                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-amber-800 sm:text-3xl">{formatHours(totais.sd)}</span>
+                        <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-amber-800 lg:text-xl">{formatHours(totais.sd)}</span>
                       </span>
                     </span>
                   </button>
@@ -1233,22 +1233,22 @@ export function AcompanhamentoHoras({
       )}
 
       {screen === "maq" && maq && (
-        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-6xl lg:py-4">
           <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-4xl leading-none text-accent">{maq.id}</h2>
+            <h2 className="text-center font-display text-4xl leading-none text-accent lg:text-3xl">{maq.id}</h2>
             <div className="mt-2 h-px w-full bg-hair" />
           </div>
           {(() => {
             const t = totaisMaquina(maq);
             return (
               <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
-                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+                <div className="rounded-2xl bg-emerald-50 px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:py-2">
                   <p className="text-sm font-semibold text-emerald-800">Horas baixadas</p>
-                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-emerald-800">{formatHours(t.hb)}</p>
+                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-emerald-800 lg:text-2xl">{formatHours(t.hb)}</p>
                 </div>
-                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+                <div className="rounded-2xl bg-amber-50 px-3 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:py-2">
                   <p className="text-sm font-semibold text-amber-800">Saldo</p>
-                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-amber-800">{formatHours(t.sd)}</p>
+                  <p className="mt-1 font-display text-3xl leading-none tabular-nums text-amber-800 lg:text-2xl">{formatHours(t.sd)}</p>
                 </div>
               </div>
             );
@@ -1265,7 +1265,7 @@ export function AcompanhamentoHoras({
               </button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-          <div className="grid gap-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {[...(maq.programas || [])]
               .sort((a, b) => {
                 const fim = Number(calcProgram(b).concluido) - Number(calcProgram(a).concluido);
@@ -1286,9 +1286,9 @@ export function AcompanhamentoHoras({
                   }}
                   className={`overflow-hidden rounded-2xl border text-left shadow-sm ${p.saldoAntes ? "border-amber-200 bg-amber-50" : c.concluido ? "border-rule bg-surface-2" : "border-line bg-surface"} ${c.concluido ? "opacity-90" : ""}`}
                 >
-                  <div className="flex items-center justify-between gap-3 px-3 py-3">
+                  <div className="flex items-center justify-between gap-3 px-3 py-3 lg:py-2">
                     <div className="min-w-0">
-                      <div className={`truncate font-display text-2xl leading-none ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
+                      <div className={`truncate font-display text-2xl leading-none lg:text-xl ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
                       <div className="mt-1 text-sm text-muted">({p.cor || "—"})</div>
                       {!c.concluido && c.falta > 0.01 ? (
                         <div className="mt-1 text-sm font-semibold tabular-nums">{c.atrasado ? `Nº ${c.atrasado.numero} · ${formatHours(c.falta)}` : formatHours(c.falta)}</div>
@@ -1316,12 +1316,12 @@ export function AcompanhamentoHoras({
       )}
 
       {screen === "prog" && prog && maq && (
-        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
+        <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-6xl lg:py-4">
           <div className="flex shrink-0 items-start gap-2">
             <div className="w-[5.75rem] shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="mx-auto w-fit max-w-full">
-                <h2 className="text-center font-display text-3xl leading-none text-accent sm:text-4xl">
+                <h2 className="text-center font-display text-3xl leading-none text-accent lg:text-2xl">
                   {nomeLimpo(prog.nome) || "Programa"} · {prog.documento || "—"}
                 </h2>
                 <div className="mt-2 h-px w-full bg-hair" />
@@ -1353,11 +1353,11 @@ export function AcompanhamentoHoras({
               <div className={`mt-4 grid shrink-0 gap-2 ${c.saldo > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
                 <div className="rounded-2xl bg-emerald-50 px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
                   <p className="text-[11px] font-semibold leading-tight text-emerald-800 sm:text-sm">Horas baixadas</p>
-                  <p className="mt-1 font-display text-2xl leading-none tabular-nums text-emerald-800 sm:text-3xl">{formatHours(c.produzidas)}</p>
+                  <p className="mt-1 font-display text-2xl leading-none tabular-nums text-emerald-800 lg:text-xl">{formatHours(c.produzidas)}</p>
                 </div>
                 <div className="rounded-2xl bg-miolo px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
                   <p className="text-[11px] font-semibold leading-tight text-muted sm:text-sm">Nº em atraso</p>
-                  <p className="mt-1 font-display text-2xl leading-none tabular-nums sm:text-3xl">
+                  <p className="mt-1 font-display text-2xl leading-none tabular-nums lg:text-xl">
                     {c.atrasado ? c.atrasado.numero : "—"}
                   </p>
                   <p className="mt-1 text-sm font-semibold leading-none tabular-nums text-muted">{c.atrasado ? formatHours(c.atrasado.restante) : "—"}</p>
@@ -1365,7 +1365,7 @@ export function AcompanhamentoHoras({
                 {c.saldo > 0 ? (
                   <div className="rounded-2xl bg-amber-50 px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
                     <p className="text-[11px] font-semibold leading-tight text-amber-800 sm:text-sm">Saldo</p>
-                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-amber-800 sm:text-3xl">{formatHours(c.saldo)}</p>
+                    <p className="mt-1 font-display text-2xl leading-none tabular-nums text-amber-800 lg:text-xl">{formatHours(c.saldo)}</p>
                   </div>
                 ) : null}
               </div>
@@ -1383,7 +1383,7 @@ export function AcompanhamentoHoras({
               </button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-          <div className="grid gap-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {[...ordenarNumeros(prog.numeros || [])]
               .sort((a, b) => Number(calcNumber(a).totalCaixas > 0 && calcNumber(a).restante <= 0.001) - Number(calcNumber(b).totalCaixas > 0 && calcNumber(b).restante <= 0.001))
               .map((n) => {
@@ -1399,9 +1399,9 @@ export function AcompanhamentoHoras({
                     onClick={() => setOpenNums((s) => (s.has(n.id) ? new Set() : new Set([n.id])))}
                     className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
                   >
-                    <span className={`font-display text-2xl leading-none ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
+                    <span className={`font-display text-2xl leading-none lg:text-xl ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
                     <span className="flex items-center gap-2">
-                      <span className={`font-display text-2xl leading-none tabular-nums ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
+                      <span className={`font-display text-2xl leading-none tabular-nums lg:text-xl ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
                       <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
                   </button>

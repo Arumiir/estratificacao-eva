@@ -311,7 +311,7 @@ export function SheetScreen({
     <>
     <div className="m-auto flex h-full min-h-0 w-full max-w-6xl flex-col lg:max-w-none">
       <div className="flex h-full min-h-0 flex-col rounded-[1.5rem] border border-line bg-surface px-3 py-3 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
-        <h2 className="shrink-0 text-center font-display text-3xl leading-none tracking-wide text-accent">Dashboard</h2>
+        <h2 className="shrink-0 text-center font-display text-3xl leading-none tracking-wide text-accent lg:text-2xl">Dashboard</h2>
         <div className="mt-3 flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center">
           <div className="grid h-11 w-full shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-rule bg-white shadow-[0_4px_12px_rgba(29,42,58,0.08)] lg:w-[15.5rem]">
             {(
@@ -1231,7 +1231,7 @@ function RankingDoDia({
           {maquinas.map((item) => (
             <article key={item.machine} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
               <header className="flex items-end justify-between gap-3 px-4 py-3">
-                <h4 className="font-display text-3xl leading-none">{item.machine}</h4>
+                <h4 className="font-display text-2xl leading-none lg:text-xl">{item.machine}</h4>
                 <p className="text-right">
                   <span className="block text-[11px] font-semibold text-muted">Perdas</span>
                   <span className="font-display text-2xl leading-none tabular-nums text-no">{item.total}</span>

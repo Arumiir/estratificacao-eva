@@ -126,10 +126,10 @@ export function ProducaoScreen({
   const toque = useToque();
 
   return (
-    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className={cx("flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_4px_14px_rgba(29,42,58,0.10)]", digitando ? "px-3 py-3" : "px-4 py-5")}>
+    <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col lg:max-w-5xl">
+      <div className={cx("flex h-full min-h-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_4px_14px_rgba(29,42,58,0.10)]", digitando ? "px-3 py-3" : "px-4 py-5 lg:py-4")}>
         <div className="mx-auto w-fit shrink-0">
-          <h2 className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-3xl" : "text-5xl")}>{machine}</h2>
+          <h2 className={cx("text-center font-display leading-none tracking-wide text-accent", digitando ? "text-3xl" : "text-5xl lg:text-3xl")}>{machine}</h2>
           <div className="mt-2 h-px w-full bg-hair" />
         </div>
         {digitando ? null : (
@@ -139,15 +139,15 @@ export function ProducaoScreen({
         <div className="mt-5 shrink-0 grid grid-cols-3 overflow-hidden rounded-2xl border border-rule bg-miolo text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">Produção</p>
-            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{producao}</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums lg:text-2xl">{producao}</p>
           </div>
           <div className="border-x border-rule px-2 py-3">
             <p className="text-xs font-semibold text-muted">Perdas</p>
-            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{perdas}</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums lg:text-2xl">{perdas}</p>
           </div>
           <div className="px-2 py-3">
             <p className="text-xs font-semibold text-muted">% perdas</p>
-            <p className="mt-1 font-display text-3xl leading-none tabular-nums">{textoPercentual(percentualPerda(perdas, producao))}</p>
+            <p className="mt-1 font-display text-3xl leading-none tabular-nums lg:text-2xl">{textoPercentual(percentualPerda(perdas, producao))}</p>
           </div>
         </div>
         )}
@@ -325,7 +325,7 @@ export function StationsScreen({
       <div className="m-auto flex h-full min-h-0 w-full max-w-5xl items-stretch gap-3">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
           <div className="mx-auto w-fit shrink-0">
-            <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</h2>
+            <h2 className="text-center font-display text-5xl leading-none tracking-wide text-accent lg:text-3xl">{machine}</h2>
             <div className="mt-3 h-px w-full bg-hair" />
           </div>
           <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none tabular-nums text-muted">{formatDateBR(state.date)}</p>
@@ -368,9 +368,9 @@ export function StationsScreen({
                 if (matrizUnicaNoDia(state.date, config?.ambos)) onOpen(station);
                 else setLadoEstacao(station);
               }}
-              className="flex min-h-32 flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
+              className="flex min-h-32 flex-col rounded-2xl border border-rule bg-miolo px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:min-h-0 lg:py-2"
             >
-              <span className="font-display text-4xl leading-none">{pad2(station)}</span>
+              <span className="font-display text-4xl leading-none lg:text-2xl">{pad2(station)}</span>
               <span className="mx-2 mt-2 h-px bg-hair" />
               {config?.ambos ? (
                 <span className="mt-2 flex flex-1 flex-col items-center justify-center px-1">
