@@ -44,7 +44,22 @@ function quilos(pares: number, kgPar: number) {
 }
 
 function textoKg(valor: number) {
-  return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  if (!Number.isFinite(valor)) return "—";
+  const abs = Math.abs(valor);
+  const casasDe = (numero: number) => (numero >= 1 ? Math.max(0, 4 - Math.floor(numero).toString().length) : 3);
+  let casas = casasDe(abs);
+  let arred = Math.round((abs + Number.EPSILON) * 10 ** casas) / 10 ** casas;
+  const casasNovas = casasDe(arred);
+  if (casasNovas !== casas) {
+    casas = casasNovas;
+    arred = Math.round((abs + Number.EPSILON) * 10 ** casas) / 10 ** casas;
+  }
+  const inteiro = Math.abs(arred - Math.round(arred)) < 1e-9;
+  const texto = arred.toLocaleString("pt-BR", {
+    minimumFractionDigits: inteiro ? 0 : casas,
+    maximumFractionDigits: inteiro ? 0 : casas,
+  });
+  return valor < 0 ? `-${texto}` : texto;
 }
 
 function pesoDaCor(produto: ProdutoCatalogo | undefined, cor: string, numero: string) {
