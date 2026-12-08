@@ -385,7 +385,7 @@ function Detalhe({
                   <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.kgPar == null ? "—" : textoKg(linha.kgPar)}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted">Total</p>
+                  <p className="text-xs font-semibold text-muted">Quilos</p>
                   <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.kg == null ? "—" : textoKg(linha.kg)}</p>
                 </div>
               </div>
@@ -395,7 +395,7 @@ function Detalhe({
         {linhas.length > 0 ? (
           <div className="mt-3 rounded-2xl border border-line bg-miolo px-3 py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm font-semibold">Total</p>
+              <p className="text-sm font-semibold">Quilos totais</p>
               <p className="font-display text-2xl leading-none tabular-nums">{faltando.length ? "—" : `${textoKg(total)} kg`}</p>
             </div>
             <label className="mt-3 block">
