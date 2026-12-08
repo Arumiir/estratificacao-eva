@@ -1341,28 +1341,30 @@ export function AcompanhamentoHoras({
                   <button
                     type="button"
                     onClick={() => setOpenNums((s) => (s.has(n.id) ? new Set() : new Set([n.id])))}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+                    className="w-full text-left"
                   >
-                    <span className={`font-display text-xl leading-none lg:text-lg ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
-                    <span className="flex items-center gap-2">
-                      <span className={`font-display text-xl leading-none tabular-nums lg:text-lg ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
-                      <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
+                    <span className="flex w-full items-center justify-between gap-2 px-3 py-2">
+                      <span className={`font-display text-xl leading-none lg:text-lg ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
+                      <span className="flex items-center gap-2">
+                        <span className={`font-display text-xl leading-none tabular-nums lg:text-lg ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
+                        <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
+                      </span>
+                    </span>
+                    {faixaDoNumero(n).length > 0 ? (
+                      <span className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-miolo px-2 py-1 text-[11px] font-semibold text-muted">
+                        {faixaDoNumero(n).map((parte) => (
+                          <span key={parte} className="min-w-0 truncate">{parte}</span>
+                        ))}
+                      </span>
+                    ) : null}
+                    <span className="flex items-center gap-2 px-3 pb-2">
+                      <span className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
+                        <span className="block h-full shrink-0 bg-emerald-500" style={{ width: `${verde}%` }} />
+                        <span className="block h-full shrink-0 bg-amber-500" style={{ width: `${ambar}%` }} />
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold tabular-nums">{Math.round(verde + ambar)}%</span>
                     </span>
                   </button>
-                  {faixaDoNumero(n).length > 0 ? (
-                    <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-miolo px-2 py-1 text-[11px] font-semibold text-muted">
-                      {faixaDoNumero(n).map((parte) => (
-                        <span key={parte} className="min-w-0 truncate">{parte}</span>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className="flex items-center gap-2 px-3 pb-2">
-                    <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
-                      <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
-                      <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold tabular-nums">{Math.round(verde + ambar)}%</span>
-                  </div>
                   {open && (
                     <>
                     <div className="bg-inset px-3 pb-3 pt-3">
