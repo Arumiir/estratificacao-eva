@@ -61,6 +61,14 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
   return { totalHoras, horasProduzidas, horasSaldo, horasBaixadas, restante, restanteHora, totalCaixas, paresCheia, ultima, qtdCheias, totalPares };
 }
 
+// Regra única de todo o aplicativo. Todo programa passa por aqui.
+// Verde está fechada: conta só como hora e sai do aberto.
+// Âmbar e sem marca estão abertas.
+// Atrasado é quem ainda tem mais hora para trabalhar. Empate: ninguém.
+// Se outro número está atrasado, o saldo é o aberto do número do saldo menos essa hora.
+// Se não, o saldo é só o âmbar.
+// Com atrasado, a hora baixada é só a verde dele.
+// Sem atrasado, a hora baixada é a verde do número com mais hora no total.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
