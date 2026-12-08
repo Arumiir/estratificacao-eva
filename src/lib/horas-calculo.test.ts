@@ -51,17 +51,17 @@ describe("hora baixada e saldo", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "10:35",
+      saldo: "10:26",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("outra caixa lida no saldo não mexe enquanto o atrasado não muda", () => {
+  it("outra caixa lida no saldo tira só essa hora do saldo e não mexe na hora baixada", () => {
     const marcas = [...Array(13).fill("saldo"), "baixada", "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "10:35",
+      saldo: "09:35",
       atrasado: "41/42",
       falta: "10:35",
     });
@@ -104,5 +104,22 @@ describe("hora baixada e saldo", () => {
       numeros: [numero("35", 120, 60, 60), numero("36", 120, 60, 60)],
     });
     assert.equal(conta.atrasado, null);
+  });
+
+  it("programa 654 tira a diferença do saldo e não copia o tempo do atrasado", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("37/38", 210, 26, 69.94, Array(9).fill("baixada")),
+        numero("39/40", 270, 26, 69.94, Array(11).fill("baixada")),
+        numero("41/42", 250, 20, 69.94, [...Array(12).fill("baixada")]),
+        numero("43/44", 204, 20, 23.31, [...Array(6).fill("saldo"), ...Array(5).fill("baixada")]),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "03:26",
+      saldo: "01:34",
+      atrasado: "41/42",
+      falta: "00:09",
+    });
   });
 });

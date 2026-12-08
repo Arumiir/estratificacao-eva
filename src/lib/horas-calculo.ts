@@ -90,11 +90,10 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
     const outroSegura = Boolean(atrasado && atrasado.numero !== saldoItem.numero.numero);
     if (!outroSegura) {
       saldo = saldoItem.conta.horasSaldo;
-    } else if (saldoItem.conta.horasBaixadas > 0) {
-      saldo = Math.min(atrasado!.restante, saldoItem.conta.horasSaldo);
     } else {
       const referencia = (lider?.restante ?? 0) + (lider?.horasBaixadas ?? 0);
-      saldo = Math.max(0, saldoItem.conta.totalHoras - referencia);
+      const desconto = Math.max(0, referencia - saldoItem.conta.restante);
+      saldo = Math.max(0, saldoItem.conta.horasSaldo - desconto);
     }
   }
   const produzidas = atrasado
