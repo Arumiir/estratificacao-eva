@@ -5,6 +5,9 @@ import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLoc
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
+import { calcNumber, calcProgram, formatHours } from "@/lib/horas-calculo";
+
+export { formatHours };
 
 type Destino = "saldo" | "baixada";
 type Caixa = { destino: Destino | null; date?: string; turno?: Turno; em?: number };
@@ -63,14 +66,19 @@ function IconeInjetora({ className }: { className?: string }) {
   );
 }
 
-export function formatHours(h: number): string {
-  if (isNaN(h) || h < 0) return "00:00";
-  const t = Math.round(h * 60);
-  return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
-}
-
 function parseNum(s: string): number {
   return s ? parseFloat(String(s).replace(",", ".")) || 0 : 0;
+}
+
+function faixaDoNumero(numero: Numero) {
+  const partes: string[] = [];
+  const pares = Math.round(parseNum(numero.paresCheia));
+  if (pares > 0) partes.push(`${pares}p`);
+  const padrao = numero.padrao?.trim();
+  if (padrao) partes.push(`padrão ${padrao.replace(".", ",")}`);
+  const matrizes = Math.round(parseNum(numero.ferra || ""));
+  if (matrizes > 0) partes.push(`${matrizes} mat`);
+  return partes;
 }
 
 function moldesDe(numero: { ferra?: string }): number {
@@ -134,80 +142,6 @@ function caixasDe(num: Numero): (Caixa | null)[] {
   const lista = num.caixas.slice(0, total).map((item) => lerCaixa(item));
   while (lista.length < total) lista.push(null);
   return lista;
-}
-
-function calcNumber(num: Numero, conta?: (caixa: Caixa | null) => boolean) {
-  const totalPares = parseNum(num.totalPares);
-  const paresCheia = parseNum(num.paresCheia);
-  const padrao = parseNum(num.padrao);
-  const qtdCheias = paresCheia > 0 ? Math.floor(totalPares / paresCheia) : 0;
-  const ultima = paresCheia > 0 ? totalPares % paresCheia : 0;
-  const totalCaixas = qtdCheias + (ultima > 0 ? 1 : 0);
-  const totalHoras = padrao > 0 ? totalPares / padrao : 0;
-  let paresSaldo = 0;
-  let paresBaixada = 0;
-  for (let i = 0; i < totalCaixas; i++) {
-    const caixa = lerCaixa(num.caixas?.[i], !num.caixas && Boolean(num.marcadas?.[i]));
-    if (conta && !conta(caixa)) continue;
-    const pares = i < qtdCheias ? paresCheia : ultima;
-    if (caixa?.destino === "saldo") paresSaldo += pares;
-    if (caixa?.destino === "baixada") paresBaixada += pares;
-  }
-  const horasSaldo = padrao > 0 ? paresSaldo / padrao : 0;
-  const horasBaixadas = padrao > 0 ? paresBaixada / padrao : 0;
-  const horasProduzidas = horasSaldo + horasBaixadas;
-  const restante = Math.max(0, totalHoras - horasProduzidas);
-  const restanteHora = Math.max(0, totalHoras - horasBaixadas);
-  return { totalHoras, horasProduzidas, horasSaldo, horasBaixadas, restante, restanteHora, totalCaixas, paresCheia, ultima, qtdCheias, totalPares };
-}
-
-function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
-  const numeros = prog.numeros || [];
-  const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
-  let lider: { numero: string; restante: number; horasBaixadas: number; totalHoras: number } | null = null;
-  for (const item of contas) {
-    if (!lider || item.conta.restante > lider.restante) {
-      lider = {
-        numero: item.numero.numero,
-        restante: item.conta.restante,
-        horasBaixadas: item.conta.horasBaixadas,
-        totalHoras: item.conta.totalHoras,
-      };
-    }
-  }
-  const falta = lider?.restante ?? 0;
-  let atrasado = lider ? { numero: lider.numero, restante: lider.restante } : null;
-  if (lider && contas.every((item) => Math.round(item.conta.restante * 60) === Math.round(lider.restante * 60))) {
-    atrasado = null;
-  }
-  let saldoItem: (typeof contas)[number] | null = null;
-  for (const item of contas) {
-    if (item.conta.horasSaldo <= 0) continue;
-    if (!saldoItem || item.conta.horasSaldo > saldoItem.conta.horasSaldo) saldoItem = item;
-  }
-  let saldo = 0;
-  if (saldoItem) {
-    const outroSegura = Boolean(atrasado && atrasado.numero !== saldoItem.numero.numero);
-    if (!outroSegura) {
-      saldo = saldoItem.conta.horasSaldo;
-    } else if (saldoItem.conta.horasBaixadas > 0) {
-      saldo = Math.min(atrasado!.restante, saldoItem.conta.horasSaldo);
-    } else {
-      const referencia = (lider?.restante ?? 0) + (lider?.horasBaixadas ?? 0);
-      saldo = Math.max(0, saldoItem.conta.totalHoras - referencia);
-    }
-  }
-  const produzidas = atrasado
-    ? contas.find((item) => item.numero.numero === atrasado.numero)?.conta.horasBaixadas ?? 0
-    : contas.reduce((max, item) => Math.max(max, item.conta.horasBaixadas), 0);
-  return {
-    produzidas,
-    saldo,
-    segurando: saldoItem ? { numero: saldoItem.numero.numero, restante: saldo } : null,
-    atrasado,
-    falta,
-    concluido: numeros.length > 0 && numeros.every((numero) => calcNumber(numero).restante <= 0.01),
-  };
 }
 
 function totaisMaquina(m: Maquina) {
@@ -1296,20 +1230,20 @@ export function AcompanhamentoHoras({
                   }}
                   className={`overflow-hidden rounded-2xl border text-left shadow-sm ${p.saldoAntes ? "border-amber-200 bg-amber-50" : c.concluido ? "border-rule bg-surface-2" : "border-line bg-surface"} ${c.concluido ? "opacity-90" : ""}`}
                 >
-                  <div className="flex items-center justify-between gap-3 px-3 py-3 lg:py-2">
+                  <div className="flex items-center justify-between gap-3 px-3 py-2">
                     <div className="min-w-0">
-                      <div className={`truncate font-display text-2xl leading-none lg:text-xl ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
-                      <div className="mt-1 text-sm text-muted">({p.cor || "—"})</div>
+                      <div className={`truncate font-display text-xl leading-none lg:text-lg ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
+                      <div className="mt-0.5 text-xs text-muted">({p.cor || "—"})</div>
                       {!c.concluido && c.falta > 0.01 ? (
-                        <div className="mt-1 text-sm font-semibold tabular-nums">{c.atrasado ? `Nº ${c.atrasado.numero} · ${formatHours(c.falta)}` : formatHours(c.falta)}</div>
+                        <div className="mt-0.5 text-xs font-semibold tabular-nums">{c.atrasado ? `Nº ${c.atrasado.numero} · ${formatHours(c.falta)}` : formatHours(c.falta)}</div>
                       ) : null}
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="text-sm font-semibold tabular-nums text-emerald-800">HB - {formatHours(c.produzidas)}</div>
-                      <div className="mt-1 text-sm font-semibold tabular-nums text-amber-800">SD - {formatHours(c.saldo)}</div>
+                      <div className="text-xs font-semibold tabular-nums text-emerald-800">HB - {formatHours(c.produzidas)}</div>
+                      <div className="mt-0.5 text-xs font-semibold tabular-nums text-amber-800">SD - {formatHours(c.saldo)}</div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 px-3 pb-3">
+                  <div className="flex items-center gap-2 px-3 pb-2">
                     <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
                       <div className="h-full bg-emerald-500" style={{ width: `${barra.verde}%` }} />
                       <div className="h-full bg-amber-500" style={{ width: `${barra.ambar}%` }} />
@@ -1407,15 +1341,22 @@ export function AcompanhamentoHoras({
                   <button
                     type="button"
                     onClick={() => setOpenNums((s) => (s.has(n.id) ? new Set() : new Set([n.id])))}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
                   >
-                    <span className={`font-display text-2xl leading-none lg:text-xl ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
+                    <span className={`font-display text-xl leading-none lg:text-lg ${concluido ? "text-muted" : ""}`}>Nº {n.numero}</span>
                     <span className="flex items-center gap-2">
-                      <span className={`font-display text-2xl leading-none tabular-nums lg:text-xl ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
+                      <span className={`font-display text-xl leading-none tabular-nums lg:text-lg ${concluido ? "text-muted" : "text-accent"}`}>{formatHours(cn.restante)}</span>
                       <ChevronDown className={`size-4 shrink-0 text-muted transition ${open ? "rotate-180" : ""}`} />
                     </span>
                   </button>
-                  <div className="flex items-center gap-2 px-3 pb-3">
+                  {faixaDoNumero(n).length > 0 ? (
+                    <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-miolo px-2 py-1 text-[11px] font-semibold text-muted">
+                      {faixaDoNumero(n).map((parte) => (
+                        <span key={parte} className="min-w-0 truncate">{parte}</span>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="flex items-center gap-2 px-3 pb-2">
                     <div className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-inset">
                       <div className="h-full bg-emerald-500" style={{ width: `${verde}%` }} />
                       <div className="h-full bg-amber-500" style={{ width: `${ambar}%` }} />
