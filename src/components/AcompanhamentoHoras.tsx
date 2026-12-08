@@ -175,6 +175,7 @@ function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
     }
   }
   const lider = atrasado;
+  const falta = lider?.restante ?? 0;
   if (lider && contas.every((item) => Math.round(item.conta.restante * 60) === Math.round(lider.restante * 60))) {
     atrasado = null;
   }
@@ -194,6 +195,7 @@ function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
     saldo,
     segurando: saldoNumero ? { numero: saldoNumero.numero, restante: saldo } : null,
     atrasado,
+    falta,
     concluido: numeros.length > 0 && numeros.every((numero) => calcNumber(numero).restante <= 0.01),
   };
 }
@@ -1282,12 +1284,15 @@ export function AcompanhamentoHoras({
                     setOpenNums(new Set());
                     setScreen("prog");
                   }}
-                  className={`overflow-hidden rounded-2xl border text-left shadow-sm ${c.concluido ? "border-rule bg-surface-2 opacity-90" : "border-line bg-surface"}`}
+                  className={`overflow-hidden rounded-2xl border text-left shadow-sm ${p.saldoAntes ? "border-amber-200 bg-amber-50" : c.concluido ? "border-rule bg-surface-2" : "border-line bg-surface"} ${c.concluido ? "opacity-90" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-3 px-3 py-3">
                     <div className="min-w-0">
                       <div className={`truncate font-display text-2xl leading-none ${c.concluido ? "text-muted" : ""}`}>{tituloPrograma(p)} · {p.documento || "—"}</div>
                       <div className="mt-1 text-sm text-muted">({p.cor || "—"})</div>
+                      {!c.concluido && c.falta > 0.01 ? (
+                        <div className="mt-1 text-sm font-semibold tabular-nums">{c.atrasado ? `Nº ${c.atrasado.numero} · ${formatHours(c.falta)}` : formatHours(c.falta)}</div>
+                      ) : null}
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-sm font-semibold tabular-nums text-emerald-800">HB - {formatHours(c.produzidas)}</div>
@@ -1355,6 +1360,7 @@ export function AcompanhamentoHoras({
                   <p className="mt-1 font-display text-2xl leading-none tabular-nums sm:text-3xl">
                     {c.atrasado ? c.atrasado.numero : "—"}
                   </p>
+                  <p className="mt-1 text-sm font-semibold leading-none tabular-nums text-muted">{c.atrasado ? formatHours(c.atrasado.restante) : "—"}</p>
                 </div>
                 {c.saldo > 0 ? (
                   <div className="rounded-2xl bg-amber-50 px-2 py-3 text-center shadow-[0_4px_14px_rgba(29,42,58,0.10)]">
