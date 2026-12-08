@@ -165,17 +165,15 @@ function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
   let maxTotal = 0;
-  let maxRestanteHora = 0;
-  let atrasado: { numero: string; restante: number } | null = null;
+  let lider: { numero: string; restante: number; horasBaixadas: number } | null = null;
   for (const item of contas) {
     if (item.conta.totalHoras > maxTotal) maxTotal = item.conta.totalHoras;
-    if (item.conta.restanteHora > maxRestanteHora) maxRestanteHora = item.conta.restanteHora;
-    if (item.conta.restante > (atrasado?.restante ?? -1)) {
-      atrasado = { numero: item.numero.numero, restante: item.conta.restante };
+    if (!lider || item.conta.restante > lider.restante) {
+      lider = { numero: item.numero.numero, restante: item.conta.restante, horasBaixadas: item.conta.horasBaixadas };
     }
   }
-  const lider = atrasado;
   const falta = lider?.restante ?? 0;
+  let atrasado = lider ? { numero: lider.numero, restante: lider.restante } : null;
   if (lider && contas.every((item) => Math.round(item.conta.restante * 60) === Math.round(lider.restante * 60))) {
     atrasado = null;
   }
@@ -186,12 +184,14 @@ function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
       saldoNumero = { numero: item.numero.numero, horas: item.conta.horasSaldo, restante: item.conta.restante };
     }
   }
+  const referencia = lider ? lider.restante + lider.horasBaixadas : 0;
   const desconto = saldoNumero && atrasado && atrasado.numero !== saldoNumero.numero
-    ? Math.max(0, atrasado.restante - saldoNumero.restante)
+    ? Math.max(0, referencia - saldoNumero.restante)
     : 0;
   const saldo = saldoNumero ? Math.max(0, saldoNumero.horas - desconto) : 0;
+  const aberto = Math.max(0, maxTotal - falta);
   return {
-    produzidas: Math.max(0, maxTotal - maxRestanteHora),
+    produzidas: Math.max(0, aberto - saldo),
     saldo,
     segurando: saldoNumero ? { numero: saldoNumero.numero, restante: saldo } : null,
     atrasado,
