@@ -47,21 +47,21 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("caixa lida no número do saldo não muda o saldo nem vira hora baixada", () => {
+  it("caixa verde sai das abertas e não vira hora baixada do programa", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "11:18",
+      saldo: "10:26",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("outra caixa lida no saldo também não mexe enquanto o aberto do outro não muda", () => {
+  it("outra caixa verde também sai das abertas sem mexer na hora baixada", () => {
     const marcas = [...Array(13).fill("saldo"), "baixada", "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "11:18",
+      saldo: "09:35",
       atrasado: "41/42",
       falta: "10:35",
     });
@@ -76,7 +76,7 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("total de 10h menos 7h abertas do outro dá 3h de saldo", () => {
+  it("total aberto de 10h menos 7h ainda por trabalhar dá 3h de saldo", () => {
     const conta = calcProgram({
       numeros: [
         numero("35", 420, 60, 60),
@@ -84,6 +84,17 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.equal(formatHours(conta.saldo), "03:00");
+    assert.equal(conta.atrasado?.numero, "35");
+  });
+
+  it("caixa verde não entra no total aberto do saldo", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("35", 420, 60, 60),
+        numero("38", 600, 60, 60, [...Array(2).fill("baixada"), ...Array(8).fill("saldo")]),
+      ],
+    });
+    assert.equal(formatHours(conta.saldo), "01:00");
     assert.equal(conta.atrasado?.numero, "35");
   });
 
@@ -128,7 +139,7 @@ describe("hora baixada e saldo", () => {
     });
     assert.deepEqual(relogio(conta), {
       hb: "03:26",
-      saldo: "08:36",
+      saldo: "05:00",
       atrasado: "41/42",
       falta: "00:09",
     });

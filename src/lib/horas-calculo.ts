@@ -91,9 +91,9 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
     if (!outroSegura) {
       saldo = saldoItem.conta.horasSaldo;
     } else {
-      const totalMin = Math.round(saldoItem.conta.totalHoras * 60);
-      const abertoMin = Math.round(atrasado!.restante * 60);
-      saldo = Math.max(0, totalMin - abertoMin) / 60;
+      const abertasMin = Math.round(saldoItem.conta.restanteHora * 60);
+      const trabalharMin = Math.round(atrasado!.restante * 60);
+      saldo = Math.max(0, abertasMin - trabalharMin) / 60;
     }
   }
   const produzidas = atrasado
