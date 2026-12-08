@@ -47,29 +47,29 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("caixa verde sai das abertas e não vira hora baixada do programa", () => {
+  it("caixa verde do número do saldo vira hora e sai do aberto", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
-      hb: "00:00",
+      hb: "00:51",
       saldo: "10:26",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("outra caixa verde também sai das abertas sem mexer na hora baixada", () => {
+  it("outra caixa verde do saldo também vira hora", () => {
     const marcas = [...Array(13).fill("saldo"), "baixada", "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
-      hb: "00:00",
+      hb: "01:43",
       saldo: "09:35",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("baixar o número que segura aumenta o saldo na mesma diferença", () => {
+  it("a verde de quem está atrasado não entra na hora baixada", () => {
     assert.deepEqual(relogio(programa784(Array(15).fill("saldo"), ["baixada"])), {
-      hb: "00:17",
+      hb: "00:00",
       saldo: "11:35",
       atrasado: "41/42",
       falta: "10:18",
@@ -138,7 +138,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "03:26",
+      hb: "04:02",
       saldo: "05:00",
       atrasado: "41/42",
       falta: "00:09",
@@ -160,6 +160,24 @@ describe("hora baixada e saldo", () => {
       saldo: "09:17",
       atrasado: null,
       falta: null,
+    });
+  });
+
+  it("093 tira a diferença do 38 na hora e no saldo", () => {
+    const verde = (qtd: number) => Array(qtd).fill("baixada") as DestinoCaixa[];
+    const conta = calcProgram({
+      numeros: [
+        numero("36", 324, 20, 37.73, verde(9)),
+        numero("37", 324, 20, 37.73, ["baixada", ...Array(7).fill("saldo")]),
+        numero("38", 194, 18, 22.64, verde(5)),
+        numero("39/40", 194, 18, 22.64, verde(5)),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "01:19",
+      saldo: "03:27",
+      atrasado: "38",
+      falta: "04:36",
     });
   });
 });
