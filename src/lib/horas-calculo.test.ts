@@ -47,33 +47,44 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("caixa lida no número do saldo não vira hora baixada enquanto outro segura", () => {
+  it("caixa lida no número do saldo não muda o saldo nem vira hora baixada", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "10:26",
+      saldo: "11:18",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("outra caixa lida no saldo tira só essa hora do saldo e não mexe na hora baixada", () => {
+  it("outra caixa lida no saldo também não mexe enquanto o aberto do outro não muda", () => {
     const marcas = [...Array(13).fill("saldo"), "baixada", "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
       hb: "00:00",
-      saldo: "09:35",
+      saldo: "11:18",
       atrasado: "41/42",
       falta: "10:35",
     });
   });
 
-  it("marcar o número que segura não aumenta o saldo que ainda não foi lido", () => {
+  it("baixar o número que segura aumenta o saldo na mesma diferença", () => {
     assert.deepEqual(relogio(programa784(Array(15).fill("saldo"), ["baixada"])), {
       hb: "00:17",
-      saldo: "11:18",
+      saldo: "11:35",
       atrasado: "41/42",
       falta: "10:18",
     });
+  });
+
+  it("total de 10h menos 7h abertas do outro dá 3h de saldo", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("35", 420, 60, 60),
+        numero("38", 600, 60, 60, Array(6).fill("saldo")),
+      ],
+    });
+    assert.equal(formatHours(conta.saldo), "03:00");
+    assert.equal(conta.atrasado?.numero, "35");
   });
 
   it("desconta o aberto real quando o saldo não é quem segura", () => {
@@ -117,7 +128,7 @@ describe("hora baixada e saldo", () => {
     });
     assert.deepEqual(relogio(conta), {
       hb: "03:26",
-      saldo: "01:34",
+      saldo: "08:36",
       atrasado: "41/42",
       falta: "00:09",
     });
