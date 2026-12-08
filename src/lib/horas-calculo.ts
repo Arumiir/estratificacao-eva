@@ -98,7 +98,7 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
   }
   const produzidas = atrasado
     ? contas.find((item) => item.numero.numero === atrasado.numero)?.conta.horasBaixadas ?? 0
-    : contas.reduce((max, item) => Math.max(max, item.conta.horasBaixadas), 0);
+    : contas.reduce((max, item) => (item.conta.totalHoras > max.conta.totalHoras ? item : max), contas[0])?.conta.horasBaixadas ?? 0;
   return {
     produzidas,
     saldo,

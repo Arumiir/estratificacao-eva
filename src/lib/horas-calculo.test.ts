@@ -144,4 +144,22 @@ describe("hora baixada e saldo", () => {
       falta: "00:09",
     });
   });
+
+  it("número inteiro em saldo não puxa a hora verde de um número menor", () => {
+    const verde = (qtd: number) => Array(qtd).fill("baixada") as DestinoCaixa[];
+    const conta = calcProgram({
+      numeros: [
+        numero("36", 150, 20, 37.73, verde(8)),
+        numero("37", 150, 20, 37.73, verde(8)),
+        numero("38", 100, 18, 30.19, verde(6)),
+        numero("39/40", 140, 18, 15.09, Array(8).fill("saldo")),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "00:00",
+      saldo: "09:17",
+      atrasado: null,
+      falta: null,
+    });
+  });
 });
