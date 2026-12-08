@@ -164,12 +164,15 @@ function calcNumber(num: Numero, conta?: (caixa: Caixa | null) => boolean) {
 function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
-  let maxTotal = 0;
-  let lider: { numero: string; restante: number; horasBaixadas: number } | null = null;
+  let lider: { numero: string; restante: number; horasBaixadas: number; totalHoras: number } | null = null;
   for (const item of contas) {
-    if (item.conta.totalHoras > maxTotal) maxTotal = item.conta.totalHoras;
     if (!lider || item.conta.restante > lider.restante) {
-      lider = { numero: item.numero.numero, restante: item.conta.restante, horasBaixadas: item.conta.horasBaixadas };
+      lider = {
+        numero: item.numero.numero,
+        restante: item.conta.restante,
+        horasBaixadas: item.conta.horasBaixadas,
+        totalHoras: item.conta.totalHoras,
+      };
     }
   }
   const falta = lider?.restante ?? 0;
@@ -177,23 +180,30 @@ function calcProgram(prog: Programa, conta?: (caixa: Caixa | null) => boolean) {
   if (lider && contas.every((item) => Math.round(item.conta.restante * 60) === Math.round(lider.restante * 60))) {
     atrasado = null;
   }
-  let saldoNumero: { numero: string; horas: number; restante: number } | null = null;
+  let saldoItem: (typeof contas)[number] | null = null;
   for (const item of contas) {
     if (item.conta.horasSaldo <= 0) continue;
-    if (!saldoNumero || item.conta.horasSaldo > saldoNumero.horas) {
-      saldoNumero = { numero: item.numero.numero, horas: item.conta.horasSaldo, restante: item.conta.restante };
+    if (!saldoItem || item.conta.horasSaldo > saldoItem.conta.horasSaldo) saldoItem = item;
+  }
+  let saldo = 0;
+  if (saldoItem) {
+    const outroSegura = Boolean(atrasado && atrasado.numero !== saldoItem.numero.numero);
+    if (!outroSegura) {
+      saldo = saldoItem.conta.horasSaldo;
+    } else if (saldoItem.conta.horasBaixadas > 0) {
+      saldo = Math.min(atrasado!.restante, saldoItem.conta.horasSaldo);
+    } else {
+      const referencia = (lider?.restante ?? 0) + (lider?.horasBaixadas ?? 0);
+      saldo = Math.max(0, saldoItem.conta.totalHoras - referencia);
     }
   }
-  const referencia = lider ? lider.restante + lider.horasBaixadas : 0;
-  const desconto = saldoNumero && atrasado && atrasado.numero !== saldoNumero.numero
-    ? Math.max(0, referencia - saldoNumero.restante)
-    : 0;
-  const saldo = saldoNumero ? Math.max(0, saldoNumero.horas - desconto) : 0;
-  const aberto = Math.max(0, maxTotal - falta);
+  const produzidas = atrasado
+    ? contas.find((item) => item.numero.numero === atrasado.numero)?.conta.horasBaixadas ?? 0
+    : contas.reduce((max, item) => Math.max(max, item.conta.horasBaixadas), 0);
   return {
-    produzidas: Math.max(0, aberto - saldo),
+    produzidas,
     saldo,
-    segurando: saldoNumero ? { numero: saldoNumero.numero, restante: saldo } : null,
+    segurando: saldoItem ? { numero: saldoItem.numero.numero, restante: saldo } : null,
     atrasado,
     falta,
     concluido: numeros.length > 0 && numeros.every((numero) => calcNumber(numero).restante <= 0.01),
