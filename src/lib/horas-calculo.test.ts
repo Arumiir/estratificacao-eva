@@ -180,4 +180,22 @@ describe("hora baixada e saldo", () => {
       falta: "04:36",
     });
   });
+
+  it("dois números na mesma frente não dobram a hora baixada", () => {
+    const verde = (qtd: number) => Array(qtd).fill("baixada") as DestinoCaixa[];
+    const conta = calcProgram({
+      numeros: [
+        numero("36", 324, 20, 37.73, verde(9)),
+        numero("37", 324, 20, 37.73, ["baixada", ...Array(8).fill("saldo")]),
+        numero("38", 194, 18, 22.64, verde(6)),
+        numero("39/40", 194, 18, 22.64, verde(5)),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "01:19",
+      saldo: "03:27",
+      atrasado: "39/40",
+      falta: "04:36",
+    });
+  });
 });

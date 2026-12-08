@@ -68,7 +68,7 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
 // Se outro número está atrasado, o saldo é o aberto de quem tem saldo menos o aberto de quem está atrasado.
 // Se não, o saldo é só o âmbar.
 // Com saldo e com atraso em outro número, a hora baixada é a verde de quem tem saldo
-// mais o quanto os outros passaram da verde de quem está atrasado.
+// mais uma vez só o quanto o mais adiantado passou da verde de quem está atrasado.
 // A verde de quem está atrasado não entra. Sem essa diferença, a hora baixada é a verde de quem está atrasado,
 // ou a verde do número com mais hora no total quando ninguém está atrasado.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
@@ -112,10 +112,10 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
   const verdeBase = bases.reduce((min, item) => Math.min(min, Math.round(item.conta.horasBaixadas * 60)), Number.POSITIVE_INFINITY);
   const outroSeguraHora = Boolean(saldoItem && atrasado && atrasado.numero !== saldoItem.numero.numero);
   const produzidasMin = outroSeguraHora
-    ? contas.reduce((total, item) => {
-        if (item.numero.numero === saldoItem!.numero.numero) return total + Math.round(item.conta.horasBaixadas * 60);
-        if (bases.some((base) => base.numero.numero === item.numero.numero)) return total;
-        return total + Math.max(0, Math.round(item.conta.horasBaixadas * 60) - verdeBase);
+    ? Math.round(saldoItem!.conta.horasBaixadas * 60) + contas.reduce((maior, item) => {
+        if (item.numero.numero === saldoItem!.numero.numero) return maior;
+        if (bases.some((base) => base.numero.numero === item.numero.numero)) return maior;
+        return Math.max(maior, Math.round(item.conta.horasBaixadas * 60) - verdeBase);
       }, 0)
     : atrasado
       ? Math.round((contas.find((item) => item.numero.numero === atrasado.numero)?.conta.horasBaixadas ?? 0) * 60)
