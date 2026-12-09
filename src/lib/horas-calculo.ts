@@ -67,7 +67,8 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
 // Um programa tem um número de saldo, mesmo que ele não seja o atrasado.
 // Se outro número tem mais hora para produzir, o saldo é o aberto do saldo menos o aberto desse número.
 // Se o saldo é o atrasado, ou se empata, o saldo fica só o âmbar.
-// A hora baixada é a verde de quem tem mais aberto. O que os outros já baixaram não entra.
+// A hora baixada é a verde de quem tem mais aberto.
+// Se o aberto empata, vale quem fechou mais hora. Programa inteiro fechado: todos empatam em zero, então entra a maior hora.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
@@ -109,7 +110,7 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
   for (const item of contas) {
     const aberto = Math.round(item.conta.restanteHora * 60);
     const verde = Math.round(item.conta.horasBaixadas * 60);
-    if (!abertoLider || aberto > abertoLider.aberto || (aberto === abertoLider.aberto && verde < abertoLider.verde)) {
+    if (!abertoLider || aberto > abertoLider.aberto || (aberto === abertoLider.aberto && verde > abertoLider.verde)) {
       abertoLider = { aberto, verde };
     }
   }

@@ -284,6 +284,21 @@ describe("hora baixada e saldo", () => {
     assert.equal(formatHours(cBaixou.saldo), "10:00");
   });
 
+  it("programa fechado usa a maior hora, não a menor", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("X", 90, 20, 37.73, Array(5).fill("baixada")),
+        numero("Y", 30, 20, 37.73, Array(2).fill("baixada")),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "02:23",
+      saldo: "00:00",
+      atrasado: null,
+      falta: null,
+    });
+  });
+
   it("a máquina soma a hora e o saldo de cada programa", () => {
     const programas = [
       { hb: 1.5, sd: 2 },
