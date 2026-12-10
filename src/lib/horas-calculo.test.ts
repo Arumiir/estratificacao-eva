@@ -67,9 +67,9 @@ describe("hora baixada e saldo", () => {
     });
   });
 
-  it("a caixa fechada entra mesmo quando outro número ainda está aberto", () => {
+  it("a verde de quem está atrasado não entra na hora baixada", () => {
     assert.deepEqual(relogio(programa784(Array(15).fill("saldo"), ["baixada"])), {
-      hb: "00:17",
+      hb: "00:00",
       saldo: "11:35",
       atrasado: "41/42",
       falta: "10:18",
@@ -138,14 +138,14 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "03:52",
+      hb: "03:36",
       saldo: "05:00",
       atrasado: "41/42",
       falta: "00:09",
     });
   });
 
-  it("número inteiro em saldo não esconde a maior hora já fechada", () => {
+  it("número inteiro em saldo não puxa a hora verde de um número menor", () => {
     const verde = (qtd: number) => Array(qtd).fill("baixada") as DestinoCaixa[];
     const conta = calcProgram({
       numeros: [
@@ -156,7 +156,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "03:59",
+      hb: "00:00",
       saldo: "09:17",
       atrasado: null,
       falta: null,
@@ -174,7 +174,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "04:46",
+      hb: "00:32",
       saldo: "03:27",
       atrasado: "38",
       falta: "04:36",
@@ -192,14 +192,14 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "04:46",
+      hb: "00:32",
       saldo: "03:27",
       atrasado: "39/40",
       falta: "04:36",
     });
   });
 
-  it("situação 1: a hora é a caixa que já fechou", () => {
+  it("situação 1: quem tem menos aberto não define a hora", () => {
     const conta = calcProgram({
       numeros: [
         numero("X", 10, 1, 1),
@@ -207,7 +207,7 @@ describe("hora baixada e saldo", () => {
       ],
     });
     assert.deepEqual(relogio(conta), {
-      hb: "00:30",
+      hb: "00:00",
       saldo: "00:00",
       atrasado: "X",
       falta: "10:00",

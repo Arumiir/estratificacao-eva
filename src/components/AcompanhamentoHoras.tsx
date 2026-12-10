@@ -821,9 +821,6 @@ export function AcompanhamentoHoras({
                       <span className="border-r border-hair pr-1.5 text-center sm:pr-3">
                         <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Horas Baixadas</span>
                         <span className="mt-1 block font-display text-2xl leading-none tabular-nums text-emerald-800 lg:text-xl">{formatHours(totais.hb)}</span>
-                        <span className="mt-2 block min-h-8 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">
-                          {totais.atrasado ? `Nº${totais.atrasado.numero} (${formatHours(totais.atrasado.restante)})` : "—"}
-                        </span>
                       </span>
                       <span className="pl-1.5 text-center sm:pl-3">
                         <span className="flex h-8 items-start justify-center text-[11px] font-semibold leading-tight text-muted sm:h-9 sm:text-sm">Saldo</span>
