@@ -67,10 +67,9 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
 // Um programa tem um número de saldo, mesmo que ele não seja o atrasado.
 // Se outro número tem mais hora para produzir, o saldo é o aberto do saldo menos o aberto desse número.
 // Se o saldo é o atrasado, ou se empata, o saldo fica só o âmbar.
-// Cada programa calcula sozinho, com o número que segura aquele programa.
-// A máquina só soma o resultado de cada programa. Um número não segura o outro programa.
-// A hora baixada é a verde de quem tem mais aberto nesse programa.
-// Se o aberto empata, vale quem fechou mais hora.
+// Cada programa calcula sozinho. A máquina só soma.
+// A hora baixada é a maior hora do programa menos a maior hora ainda aberta.
+// Verde sai do aberto e só entra nessa diferença. Âmbar continua aberto e o saldo desconta à parte.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));
@@ -108,15 +107,9 @@ export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null
       saldo = Math.max(0, abertasMin - baseMin) / 60;
     }
   }
-  let abertoLider: { aberto: number; verde: number } | null = null;
-  for (const item of contas) {
-    const aberto = Math.round(item.conta.restanteHora * 60);
-    const verde = Math.round(item.conta.horasBaixadas * 60);
-    if (!abertoLider || aberto > abertoLider.aberto || (aberto === abertoLider.aberto && verde > abertoLider.verde)) {
-      abertoLider = { aberto, verde };
-    }
-  }
-  const produzidas = (abertoLider?.verde ?? 0) / 60;
+  const maiorTotal = contas.reduce((maior, item) => Math.max(maior, Math.round(item.conta.totalHoras * 60)), 0);
+  const maiorAberto = contas.reduce((maior, item) => Math.max(maior, Math.round(item.conta.restanteHora * 60)), 0);
+  const produzidas = Math.max(0, maiorTotal - maiorAberto) / 60;
   return {
     produzidas,
     saldo,

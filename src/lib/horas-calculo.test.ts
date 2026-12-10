@@ -50,7 +50,7 @@ describe("hora baixada e saldo", () => {
   it("a verde de quem tem mais aberto entra na hora e sai do saldo", () => {
     const marcas = [...Array(14).fill("saldo"), "baixada"] as DestinoCaixa[];
     assert.deepEqual(relogio(programa784(marcas)), {
-      hb: "00:51",
+      hb: "00:52",
       saldo: "10:26",
       atrasado: "41/42",
       falta: "10:35",
@@ -297,6 +297,33 @@ describe("hora baixada e saldo", () => {
       atrasado: null,
       falta: null,
     });
+  });
+
+  it("a hora baixada é a maior hora menos a maior hora ainda aberta", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("X", 10, 1, 1, Array(5).fill("baixada")),
+        numero("Y", 9, 1, 1),
+      ],
+    });
+    assert.deepEqual(relogio(conta), {
+      hb: "01:00",
+      saldo: "00:00",
+      atrasado: "Y",
+      falta: "09:00",
+    });
+  });
+
+  it("552 tira 02:59 do 37 pelos 01:28 do 38", () => {
+    const conta = calcProgram({
+      numeros: [
+        numero("35", 56, 30, 32.88, ["baixada"]),
+        numero("37", 98, 26, 32.88, Array(3).fill("baixada")),
+        numero("38", 48, 26, 32.88),
+      ],
+    });
+    assert.equal(formatHours(conta.produzidas), "01:31");
+    assert.equal(conta.atrasado?.numero, "38");
   });
 
   it("a máquina soma a hora e o saldo de cada programa", () => {
