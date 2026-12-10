@@ -61,15 +61,15 @@ export function calcNumber(num: NumeroHora, conta?: (caixa: CaixaHora | null) =>
   return { totalHoras, horasProduzidas, horasSaldo, horasBaixadas, restante, restanteHora, totalCaixas, paresCheia, ultima, qtdCheias, totalPares };
 }
 
-// Cada programa calcula sozinho. A máquina soma os resultados.
-// Âmbar é saldo e continua aberto. Verde já foi produzida e sai do total. Sem marca também está aberto.
+// REGRA FIXA. Não trocar por soma, por verde de um número só, nem por um número de outro programa.
+// Cada programa calcula sozinho. A máquina só soma o resultado de cada um.
+// Verde sai do aberto. Âmbar e caixa sem marca continuam abertos.
+// Hora baixada = maior hora do programa − maior hora ainda aberta.
+// Exemplo: quem segurava tinha 10:00 e quem segura agora tem 09:00. A hora é 01:00.
+// Exemplo: 552 tinha 02:59 no 37 e o 38 passou a segurar com 01:28. A hora é 01:31.
+// Saldo é outra conta: se outro número tem mais hora para produzir, desconta o aberto dele.
+// Se o saldo é quem está atrasado, ou se empata, o saldo fica só o âmbar.
 // Em atraso fica quem tem mais hora sem marcar. Empate: ninguém.
-// Um programa tem um número de saldo, mesmo que ele não seja o atrasado.
-// Se outro número tem mais hora para produzir, o saldo é o aberto do saldo menos o aberto desse número.
-// Se o saldo é o atrasado, ou se empata, o saldo fica só o âmbar.
-// Cada programa calcula sozinho. A máquina só soma.
-// A hora baixada é a maior hora do programa menos a maior hora ainda aberta.
-// Verde sai do aberto e só entra nessa diferença. Âmbar continua aberto e o saldo desconta à parte.
 export function calcProgram(prog: ProgramaHora, conta?: (caixa: CaixaHora | null) => boolean) {
   const numeros = prog.numeros || [];
   const contas = numeros.map((numero) => ({ numero, conta: calcNumber(numero, conta) }));

@@ -470,6 +470,7 @@ export function AcompanhamentoHoras({
   const [currentProgId, setCurrentProgId] = useState<string | null>(null);
   const [openNums, setOpenNums] = useState<Set<string>>(new Set());
   const [modalProg, setModalProg] = useState<{ editId: string | null } | null>(null);
+  const [ficha, setFicha] = useState(false);
   const [saldoCampo, setSaldoCampo] = useState(false);
   const [modalNum, setModalNum] = useState<{ editId: string | null } | null>(null);
   const [numeroEscolhido, setNumeroEscolhido] = useState("");
@@ -1222,6 +1223,7 @@ export function AcompanhamentoHoras({
                   type="button"
                   onClick={() => {
                     setCurrentProgId(p.id);
+                    setFicha(false);
                     setOpenNums(new Set());
                     setScreen("prog");
                   }}
@@ -1259,7 +1261,20 @@ export function AcompanhamentoHoras({
       {screen === "prog" && prog && maq && (
         <div className="m-auto flex h-full min-h-0 w-full max-w-3xl flex-col rounded-[1.75rem] border border-line bg-surface px-4 py-5 shadow-[0_4px_14px_rgba(29,42,58,0.10)] lg:max-w-6xl lg:py-4">
           <div className="flex shrink-0 items-start gap-2">
-            <div className="w-[5.75rem] shrink-0" />
+            <div className="flex w-[5.75rem] shrink-0 justify-start">
+              <button
+                type="button"
+                aria-label="Ficha do programa"
+                onClick={() => setFicha(true)}
+                className="grid size-11 place-items-center rounded-2xl border border-rule bg-miolo text-accent"
+              >
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v6" strokeLinecap="round" />
+                  <circle cx="12" cy="7.5" r="0.9" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+            </div>
             <div className="min-w-0 flex-1">
               <div className="mx-auto w-fit max-w-full">
                 <h2 className="text-center font-display text-3xl leading-none text-accent lg:text-2xl">
@@ -1509,6 +1524,48 @@ export function AcompanhamentoHoras({
                 Remover
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {screen === "prog" && ficha && prog ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setFicha(false)}>
+          <div className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-surface px-5 py-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]" onClick={(event) => event.stopPropagation()}>
+            {(() => {
+              const carga = ordenarNumeros(prog.numeros || []).map((numero) => ({ numero, conta: calcNumber({ ...numero, caixas: [], marcadas: [] }) }));
+              let segura = carga[0] ?? null;
+              for (const item of carga) {
+                if (!segura || item.conta.totalHoras > segura.conta.totalHoras) segura = item;
+              }
+              const empate = Boolean(segura) && carga.every((item) => Math.round(item.conta.totalHoras * 60) === Math.round(segura!.conta.totalHoras * 60));
+              return (
+                <>
+                  <p className="text-center font-display text-4xl leading-none text-accent">Ficha</p>
+                  <p className="mt-2 text-center text-sm font-semibold">{nomeLimpo(prog.nome) || "Programa"} · {prog.documento || "—"}</p>
+                  <p className="mt-1 text-center text-sm text-muted">{prog.cor || "—"}</p>
+                  <p className="mt-4 text-center text-sm font-semibold">
+                    {empate || !segura ? "Ninguém segurava a hora" : `Segurava Nº ${segura.numero.numero} · ${formatHours(segura.conta.totalHoras)}`}
+                  </p>
+                  <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto">
+                    {carga.map(({ numero, conta }) => (
+                      <div key={numero.id} className="rounded-2xl bg-miolo px-3 py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="font-display text-2xl leading-none">Nº {numero.numero}</p>
+                          <p className="font-display text-2xl leading-none tabular-nums text-accent">{formatHours(conta.totalHoras)}</p>
+                        </div>
+                        <p className="mt-2 text-sm font-semibold text-muted">
+                          {Math.round(conta.totalPares)} pares · {conta.totalCaixas} {conta.totalCaixas === 1 ? "caixa" : "caixas"} · {Math.round(conta.paresCheia)}p
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-muted">
+                          padrão {(numero.padrao || "—").replace(".", ",")}
+                          {Math.round(parseNum(numero.ferra || "")) > 0 ? ` · ${Math.round(parseNum(numero.ferra || ""))} mat` : ""}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       ) : null}
