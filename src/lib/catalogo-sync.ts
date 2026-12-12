@@ -1,8 +1,8 @@
-export type ValorMatriz = { qtd: number; padrao: string };
+export type ValorMatriz = { qtd: number; padrao: string; versao: number };
 export type CaixaProduto = { numero: string; pares: string };
 export type PesoCor = { numero: string; kg: string };
 export type CorProduto = { nome: string; pesos: PesoCor[] };
-export type ProdutoCatalogo = { id: string; codigo: string; em: number; valores: ValorMatriz[]; caixas: CaixaProduto[]; cores: CorProduto[] };
+export type ProdutoCatalogo = { id: string; codigo: string; nome: string; em: number; valores: ValorMatriz[]; caixas: CaixaProduto[]; cores: CorProduto[] };
 export type LigacaoProduto = { machine: string; produtoId: string; em: number };
 export type CatalogoSync = {
   v: 1;
@@ -24,12 +24,18 @@ function emDe(value: unknown) {
 
 function lerValores(bruto: unknown): ValorMatriz[] {
   if (!Array.isArray(bruto)) return [];
+  const vistas = new Set<string>();
   return bruto.flatMap((linha) => {
     if (!linha || typeof linha !== "object") return [];
     const qtd = Math.round(Number((linha as { qtd?: unknown }).qtd));
     const padrao = String((linha as { padrao?: unknown }).padrao || "").replace(",", ".");
-    return qtd > 0 && padrao ? [{ qtd, padrao }] : [];
-  }).sort((a, b) => a.qtd - b.qtd);
+    if (!(qtd > 0) || !padrao) return [];
+    let versao = Math.round(Number((linha as { versao?: unknown }).versao));
+    if (!(versao > 0)) versao = 1;
+    while (vistas.has(`${qtd}:${versao}`)) versao += 1;
+    vistas.add(`${qtd}:${versao}`);
+    return [{ qtd, padrao, versao }];
+  }).sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
 }
 
 function lerCaixas(bruto: unknown): CaixaProduto[] {
@@ -63,11 +69,11 @@ function lerCores(bruto: unknown): CorProduto[] {
 
 function lerProduto(value: unknown): ProdutoCatalogo | null {
   if (!value || typeof value !== "object") return null;
-  const item = value as { id?: unknown; codigo?: unknown; em?: unknown; valores?: unknown; caixas?: unknown; cores?: unknown };
+  const item = value as { id?: unknown; codigo?: unknown; nome?: unknown; em?: unknown; valores?: unknown; caixas?: unknown; cores?: unknown };
   const id = texto(item.id);
   const codigo = texto(item.codigo).trim();
   if (!id || !codigo) return null;
-  return { id, codigo, em: emDe(item.em), valores: lerValores(item.valores), caixas: lerCaixas(item.caixas), cores: lerCores(item.cores) };
+  return { id, codigo, nome: texto(item.nome).trim().slice(0, 40), em: emDe(item.em), valores: lerValores(item.valores), caixas: lerCaixas(item.caixas), cores: lerCores(item.cores) };
 }
 
 function lerApagados(value: unknown): CatalogoSync["apagados"] {
@@ -161,6 +167,11 @@ export function juntarCatalogo(esquerda: CatalogoSync | null, direita: CatalogoS
     apagados,
     ligacoes,
   };
+}
+
+export function rotuloProduto(produto: { codigo: string; nome?: string }) {
+  const nome = produto.nome?.trim();
+  return nome ? `${produto.codigo} · ${nome}` : produto.codigo;
 }
 
 export function lerCatalogoLocal(): CatalogoSync {

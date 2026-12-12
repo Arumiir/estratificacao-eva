@@ -3,7 +3,7 @@ import { ListaSelect } from "@/components/lista-select";
 import { AvisoSair, campoInicial, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { ChevronDown, ChevronLeft, ImageDown, Layers } from "lucide-react";
-import { definirProdutoDaMaquina, lerCatalogoLocal, salvarCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
+import { definirProdutoDaMaquina, lerCatalogoLocal, rotuloProduto, salvarCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
 import { pushApontamentos } from "@/lib/apontamentos.functions";
 import {
   NUMEROS_MATRIZ,
@@ -1126,7 +1126,7 @@ export function MatrixGradeScreen({
                     onClick={() => escolherProduto(item.id)}
                     className="rounded-2xl border border-rule bg-surface px-4 py-4 text-center font-display text-3xl leading-none shadow-[0_4px_14px_rgba(29,42,58,0.10)]"
                   >
-                    {item.codigo}
+                    {rotuloProduto(item)}
                   </button>
                 ))}
               </div>
@@ -1143,7 +1143,7 @@ export function MatrixGradeScreen({
         <p className="text-center font-display text-5xl leading-none tracking-wide text-accent">{machine}</p>
         <div className="mt-3 h-px w-full bg-hair" />
       </div>
-      <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none text-fg">{produto.codigo}</p>
+      <p className="mt-3 shrink-0 text-center font-display text-2xl leading-none text-fg">{rotuloProduto(produto)}</p>
       <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
       <div className="grid gap-2 md:grid-cols-2">
         {STATIONS.map((station, index) => {

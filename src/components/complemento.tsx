@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { maquinasDoFiltro, NUMEROS_MATRIZ, type MachineId } from "@/lib/perdas";
-import { lerCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
+import { lerCatalogoLocal, rotuloProduto, type ProdutoCatalogo } from "@/lib/catalogo-sync";
 import { type HorasDia, type NumeroSync, type ProgramaSync } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 
@@ -382,7 +382,7 @@ function Detalhe({
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {unico && (!unico.produtoId || !produto) ? <p className="mb-3 text-sm font-semibold text-no">Este programa está sem produto.</p> : null}
         {unico && produto && !unico.cor ? <p className="mb-3 text-sm font-semibold text-no">O programa está sem cor.</p> : null}
-        {produto && cor && !corCadastrada ? <p className="mb-3 text-sm font-semibold text-no">Cadastre a cor {cor} no produto {produto.codigo}.</p> : null}
+        {produto && cor && !corCadastrada ? <p className="mb-3 text-sm font-semibold text-no">Cadastre a cor {cor} no produto {rotuloProduto(produto)}.</p> : null}
         {linhas.length === 0 ? <p className="text-sm text-muted">Nada para injetar.</p> : (
           <div className="grid gap-2">
             {linhas.map((linha) => (

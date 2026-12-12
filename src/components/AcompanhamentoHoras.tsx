@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Settings } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
-import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
@@ -356,10 +356,24 @@ function carimbar(antes: Data, depois: Data, date = diaDasHoras()): Data {
   return { ...depois, date, maquinas, apagados };
 }
 
-function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
+function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string, versao = "") {
   const produto = produtos.find((item) => item.id === produtoId);
   const qtd = Math.max(0, Math.round(parseNum(quantidade)));
-  return produto?.valores.find((item) => item.qtd === qtd)?.padrao || "";
+  const linhas = produto?.valores.filter((item) => item.qtd === qtd) ?? [];
+  const escolhida = versao ? linhas.find((item) => String(item.versao || 1) === versao) : linhas.find((item) => (item.versao || 1) === 1) || linhas[0];
+  return escolhida?.padrao || "";
+}
+
+function versoesDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
+  const produto = produtos.find((item) => item.id === produtoId);
+  const qtd = Math.max(0, Math.round(parseNum(quantidade)));
+  return (produto?.valores ?? []).filter((item) => item.qtd === qtd).sort((a, b) => a.versao - b.versao);
+}
+
+function versaoSalva(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string, padrao: string) {
+  const linhas = versoesDaQuantidade(produtos, produtoId, quantidade);
+  const achada = linhas.find((item) => Math.abs(parseNum(item.padrao) - parseNum(padrao)) < 0.001);
+  return String(achada?.versao || linhas[0]?.versao || 1);
 }
 
 function paresDaCaixa(produtos: ProdutoCatalogo[], produtoId: string, numero: string) {
@@ -483,6 +497,8 @@ export function AcompanhamentoHoras({
   const apagadosCatalogo = useRef(lerCatalogoLocal().apagados);
   const catalogoEnviado = useRef("");
   const [novoProduto, setNovoProduto] = useState("");
+  const [nomeProduto, setNomeProduto] = useState("");
+  const [versaoCampo, setVersaoCampo] = useState("1");
   const [qtdLinha, setQtdLinha] = useState("1");
   const [padraoLinha, setPadraoLinha] = useState("");
   const [linhasPadrao, setLinhasPadrao] = useState<ValorMatriz[]>([]);
@@ -880,6 +896,7 @@ export function AcompanhamentoHoras({
                 onClick={() => {
                   setProdutoEditId(null);
                   setNovoProduto("");
+                  setNomeProduto("");
                   setLinhasPadrao([]);
                   setCaixasProduto([]);
                   setNumCaixa("");
@@ -911,6 +928,7 @@ export function AcompanhamentoHoras({
                       onClick={() => {
                         setProdutoEditId(item.id);
                         setNovoProduto(item.codigo);
+                        setNomeProduto(item.nome || "");
                         setLinhasPadrao(item.valores);
                         setCaixasProduto(item.caixas);
                         setNumCaixa("");
@@ -926,7 +944,10 @@ export function AcompanhamentoHoras({
                       }}
                       className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 text-left"
                     >
-                      <span className="min-w-0 truncate font-display text-2xl leading-none">{item.codigo}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-display text-2xl leading-none">{item.codigo}</span>
+                        {item.nome ? <span className="mt-1 block truncate text-sm font-semibold text-muted">{item.nome}</span> : null}
+                      </span>
                       <span
                         role="button"
                         aria-label={`Remover ${item.codigo}`}
@@ -950,10 +971,20 @@ export function AcompanhamentoHoras({
       {screen === "produto" && (
         <div className="flex h-full min-h-0 flex-col">
           <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{produtoEditId ? "Editar produto" : "Novo produto"}</p>
-          <label className="mb-1 mt-4 block shrink-0 text-sm font-semibold text-muted">Produto</label>
+          <label className="mb-1 mt-4 block shrink-0 text-sm font-semibold text-muted">Código</label>
           <div className="shrink-0" data-bloco="">
             <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" />
           </div>
+          <label className="mb-1 mt-3 block shrink-0 text-sm font-semibold text-muted">Nome</label>
+          <input
+            value={nomeProduto}
+            placeholder="Ex: Chinelo"
+            autoCapitalize="words"
+            autoCorrect="off"
+            enterKeyHint="done"
+            onChange={(event) => setNomeProduto(event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 40))}
+            className="h-11 w-full shrink-0 rounded-xl border border-line bg-surface px-3"
+          />
           <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
             <div className="grid shrink-0 grid-cols-3 gap-2">
               <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
@@ -1034,7 +1065,10 @@ export function AcompanhamentoHoras({
                     setAviso("Coloque a quantidade e o padrão.");
                     return;
                   }
-                  setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao }].sort((a, b) => a.qtd - b.qtd));
+                  setLinhasPadrao((atual) => {
+                    const versao = atual.filter((item) => item.qtd === qtd).reduce((maior, item) => Math.max(maior, item.versao || 1), 0) + 1;
+                    return [...atual, { qtd, padrao, versao }].sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
+                  });
                   setPadraoLinha("");
                   setAviso("");
                 }}
@@ -1046,10 +1080,11 @@ export function AcompanhamentoHoras({
             {linhasPadrao.length > 0 ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {linhasPadrao.map((linha) => (
-                  <div key={linha.qtd} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
+                  <div key={`${linha.qtd}-${linha.versao}`} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
                     <p className="pr-6 text-sm font-semibold leading-none">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</p>
+                    <p className="mt-1 text-xs font-semibold text-muted">Versão {linha.versao || 1}</p>
                     <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.padrao.replace(".", ",")}</p>
-                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => item.qtd !== linha.qtd))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-no">
+                    <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => !(item.qtd === linha.qtd && (item.versao || 1) === (linha.versao || 1))))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-no">
                       <Trash2 className="size-3.5" />
                     </button>
                   </div>
@@ -1162,7 +1197,7 @@ export function AcompanhamentoHoras({
                   setAviso("Coloque o produto e ao menos um padrão.");
                   return;
                 }
-                const salvo = { id: produtoEditId || Date.now().toString(), codigo, em: Date.now(), valores: linhasPadrao, caixas: caixasProduto, cores: coresProduto };
+                const salvo = { id: produtoEditId || Date.now().toString(), codigo, nome: nomeProduto.trim(), em: Date.now(), valores: linhasPadrao, caixas: caixasProduto, cores: coresProduto };
                 setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
                 setAviso("");
                 setScreen("produtos");
@@ -1331,7 +1366,7 @@ export function AcompanhamentoHoras({
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
+                onClick={() => { setAviso(""); setNumeroEscolhido(""); setMoldesCampo(""); setVersaoCampo("1"); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
               >
                 <Plus className="size-5" strokeWidth={2.4} />
@@ -1434,7 +1469,7 @@ export function AcompanhamentoHoras({
                       <button
                         type="button"
                         aria-label="Editar número"
-                        onClick={() => { setAviso(""); setNumeroEscolhido(n.numero); setMoldesCampo(matrizesEstabelecidas(produtos, prog.produtoId || "", n)); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                        onClick={() => { const qtd = matrizesEstabelecidas(produtos, prog.produtoId || "", n); setAviso(""); setNumeroEscolhido(n.numero); setMoldesCampo(qtd); setVersaoCampo(versaoSalva(produtos, prog.produtoId || "", qtd, n.padrao || "")); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
                         className="grid size-9 place-items-center rounded-lg border border-rule bg-transparent text-accent"
                       >
                         <Pencil className="size-4.5" />
@@ -1696,7 +1731,7 @@ export function AcompanhamentoHoras({
                   <ListaSelect
                     value={produtoCampo}
                     onChange={setProdutoCampo}
-                    options={[{ value: "", label: "—" }, ...produtos.map((item) => ({ value: item.id, label: item.codigo }))]}
+                    options={[{ value: "", label: "—" }, ...produtos.map((item) => ({ value: item.id, label: rotuloProduto(item) }))]}
                   />
                 </label>
               </div>
@@ -1724,7 +1759,7 @@ export function AcompanhamentoHoras({
               const produto = produtos.find((item) => item.id === prog.produtoId);
               const daCaixa = paresDaCaixa(produtos, prog.produtoId || "", numero);
               const paresCheia = produto ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : daCaixa) : caixaCampo.trim();
-              const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
+              const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo, versaoCampo);
               const ferra = String(Math.max(0, Math.round(parseNum(moldesCampo))) || "");
               if (produto) {
                 if (!numero || !totalPares || !paresCheia || !(parseNum(padraoAuto) > 0)) {
@@ -1785,7 +1820,7 @@ export function AcompanhamentoHoras({
                 ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : paresDaCaixa(produtos, prog.produtoId, numeroEscolhido))
                 : "";
               const padrao = prog.produtoId
-                ? padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",")
+                ? padraoDaQuantidade(produtos, prog.produtoId, moldesCampo, versaoCampo).replace(".", ",")
                 : parseNum(prog.padraoBase || "") > 0
                   ? (() => {
                       const base = parseNum(prog.padraoBase || "");
@@ -1852,15 +1887,24 @@ export function AcompanhamentoHoras({
                       ) : (
                         <ListaSelect
                           value={moldesCampo}
-                          onChange={setMoldesCampo}
+                          onChange={(valor) => {
+                            setMoldesCampo(valor);
+                            const linhas = versoesDaQuantidade(produtos, prog.produtoId || "", valor);
+                            if (!linhas.some((item) => String(item.versao) === versaoCampo)) setVersaoCampo(String(linhas[0]?.versao || 1));
+                          }}
                           options={[
                             { value: "", label: "—" },
                             ...(() => {
                               const atual = modalNum.editId ? prog.numeros.find((item) => item.id === modalNum.editId) : undefined;
                               const base = valoresVisiveis(produtos, prog.produtoId || "", atual?.padrao || padraoCampo);
                               const qtd = Math.round(parseNum(moldesCampo));
-                              const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "" }] : base;
-                              return [...lista].sort((a, b) => a.qtd - b.qtd).map((linha) => ({ value: String(linha.qtd), label: String(linha.qtd) }));
+                              const lista = qtd > 0 && !base.some((linha) => linha.qtd === qtd) ? [...base, { qtd, padrao: atual?.padrao || "", versao: 1 }] : base;
+                              const vistas = new Set<number>();
+                              return [...lista].sort((a, b) => a.qtd - b.qtd).flatMap((linha) => {
+                                if (vistas.has(linha.qtd)) return [];
+                                vistas.add(linha.qtd);
+                                return [{ value: String(linha.qtd), label: String(linha.qtd) }];
+                              });
                             })(),
                           ]}
                         />
@@ -1873,6 +1917,20 @@ export function AcompanhamentoHoras({
                       </div>
                     </label>
                   </div>
+                  {(() => {
+                    const versoes = versoesDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
+                    if (versoes.length < 2) return null;
+                    return (
+                      <label>
+                        <span className="mb-1 block text-sm font-semibold text-muted">Versão</span>
+                        <ListaSelect
+                          value={versaoCampo}
+                          onChange={setVersaoCampo}
+                          options={versoes.map((item) => ({ value: String(item.versao), label: `Versão ${item.versao}` }))}
+                        />
+                      </label>
+                    );
+                  })()}
                   {aviso ? <p className="text-sm font-semibold text-no">{aviso}</p> : null}
                 </div>
               );
