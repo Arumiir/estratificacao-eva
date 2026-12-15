@@ -356,24 +356,11 @@ function carimbar(antes: Data, depois: Data, date = diaDasHoras()): Data {
   return { ...depois, date, maquinas, apagados };
 }
 
-function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string, versao = "") {
+function padraoDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
   const produto = produtos.find((item) => item.id === produtoId);
   const qtd = Math.max(0, Math.round(parseNum(quantidade)));
   const linhas = produto?.valores.filter((item) => item.qtd === qtd) ?? [];
-  const escolhida = versao ? linhas.find((item) => String(item.versao || 1) === versao) : linhas.find((item) => (item.versao || 1) === 1) || linhas[0];
-  return escolhida?.padrao || "";
-}
-
-function versoesDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string) {
-  const produto = produtos.find((item) => item.id === produtoId);
-  const qtd = Math.max(0, Math.round(parseNum(quantidade)));
-  return (produto?.valores ?? []).filter((item) => item.qtd === qtd).sort((a, b) => a.versao - b.versao);
-}
-
-function versaoSalva(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string, padrao: string) {
-  const linhas = versoesDaQuantidade(produtos, produtoId, quantidade);
-  const achada = linhas.find((item) => Math.abs(parseNum(item.padrao) - parseNum(padrao)) < 0.001);
-  return String(achada?.versao || linhas[0]?.versao || 1);
+  return (linhas.find((item) => (item.versao || 1) === 1) || linhas[0])?.padrao || "";
 }
 
 function paresDaCaixa(produtos: ProdutoCatalogo[], produtoId: string, numero: string) {
@@ -498,7 +485,6 @@ export function AcompanhamentoHoras({
   const catalogoEnviado = useRef("");
   const [novoProduto, setNovoProduto] = useState("");
   const [nomeProduto, setNomeProduto] = useState("");
-  const [versaoCampo, setVersaoCampo] = useState("1");
   const [qtdLinha, setQtdLinha] = useState("1");
   const [padraoLinha, setPadraoLinha] = useState("");
   const [linhasPadrao, setLinhasPadrao] = useState<ValorMatriz[]>([]);
@@ -1065,10 +1051,7 @@ export function AcompanhamentoHoras({
                     setAviso("Coloque a quantidade e o padrão.");
                     return;
                   }
-                  setLinhasPadrao((atual) => {
-                    const versao = atual.filter((item) => item.qtd === qtd).reduce((maior, item) => Math.max(maior, item.versao || 1), 0) + 1;
-                    return [...atual, { qtd, padrao, versao }].sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
-                  });
+                  setLinhasPadrao((atual) => [...atual.filter((item) => item.qtd !== qtd), { qtd, padrao, versao: 1 }].sort((a, b) => a.qtd - b.qtd));
                   setPadraoLinha("");
                   setAviso("");
                 }}
@@ -1366,7 +1349,7 @@ export function AcompanhamentoHoras({
             <div className="flex shrink-0 justify-end">
               <button
                 type="button"
-                onClick={() => { setAviso(""); setNumeroEscolhido(""); setMoldesCampo(""); setVersaoCampo("1"); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
+                onClick={() => { setAviso(""); setNumeroEscolhido(""); setMoldesCampo(""); setPadraoCampo(""); setParesCampo(""); setCaixaCampo(""); setModalNum({ editId: null }); }}
                 className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-3 font-display text-2xl leading-none text-accent-ink"
               >
                 <Plus className="size-5" strokeWidth={2.4} />
@@ -1469,7 +1452,7 @@ export function AcompanhamentoHoras({
                       <button
                         type="button"
                         aria-label="Editar número"
-                        onClick={() => { const qtd = matrizesEstabelecidas(produtos, prog.produtoId || "", n); setAviso(""); setNumeroEscolhido(n.numero); setMoldesCampo(qtd); setVersaoCampo(versaoSalva(produtos, prog.produtoId || "", qtd, n.padrao || "")); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
+                        onClick={() => { const qtd = matrizesEstabelecidas(produtos, prog.produtoId || "", n); setAviso(""); setNumeroEscolhido(n.numero); setMoldesCampo(qtd); setPadraoCampo(n.padrao || ""); setParesCampo(n.totalPares || ""); setCaixaCampo(n.paresCheia || ""); setModalNum({ editId: n.id }); }}
                         className="grid size-9 place-items-center rounded-lg border border-rule bg-transparent text-accent"
                       >
                         <Pencil className="size-4.5" />
@@ -1759,7 +1742,7 @@ export function AcompanhamentoHoras({
               const produto = produtos.find((item) => item.id === prog.produtoId);
               const daCaixa = paresDaCaixa(produtos, prog.produtoId || "", numero);
               const paresCheia = produto ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : daCaixa) : caixaCampo.trim();
-              const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo, versaoCampo);
+              const padraoAuto = padraoDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
               const ferra = String(Math.max(0, Math.round(parseNum(moldesCampo))) || "");
               if (produto) {
                 if (!numero || !totalPares || !paresCheia || !(parseNum(padraoAuto) > 0)) {
@@ -1820,7 +1803,7 @@ export function AcompanhamentoHoras({
                 ? (modalNum.editId && caixaCampo.trim() ? caixaCampo.trim() : paresDaCaixa(produtos, prog.produtoId, numeroEscolhido))
                 : "";
               const padrao = prog.produtoId
-                ? padraoDaQuantidade(produtos, prog.produtoId, moldesCampo, versaoCampo).replace(".", ",")
+                ? padraoDaQuantidade(produtos, prog.produtoId, moldesCampo).replace(".", ",")
                 : parseNum(prog.padraoBase || "") > 0
                   ? (() => {
                       const base = parseNum(prog.padraoBase || "");
@@ -1887,11 +1870,7 @@ export function AcompanhamentoHoras({
                       ) : (
                         <ListaSelect
                           value={moldesCampo}
-                          onChange={(valor) => {
-                            setMoldesCampo(valor);
-                            const linhas = versoesDaQuantidade(produtos, prog.produtoId || "", valor);
-                            if (!linhas.some((item) => String(item.versao) === versaoCampo)) setVersaoCampo(String(linhas[0]?.versao || 1));
-                          }}
+                          onChange={setMoldesCampo}
                           options={[
                             { value: "", label: "—" },
                             ...(() => {
@@ -1917,20 +1896,6 @@ export function AcompanhamentoHoras({
                       </div>
                     </label>
                   </div>
-                  {(() => {
-                    const versoes = versoesDaQuantidade(produtos, prog.produtoId || "", moldesCampo);
-                    if (versoes.length < 2) return null;
-                    return (
-                      <label>
-                        <span className="mb-1 block text-sm font-semibold text-muted">Versão</span>
-                        <ListaSelect
-                          value={versaoCampo}
-                          onChange={setVersaoCampo}
-                          options={versoes.map((item) => ({ value: String(item.versao), label: `Versão ${item.versao}` }))}
-                        />
-                      </label>
-                    );
-                  })()}
                   {aviso ? <p className="text-sm font-semibold text-no">{aviso}</p> : null}
                 </div>
               );
