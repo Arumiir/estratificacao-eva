@@ -1,4 +1,4 @@
-export type ValorMatriz = { qtd: number; padrao: string; versao: number };
+export type ValorMatriz = { qtd: number; padrao: string; versao: number; apelido?: string };
 export type CaixaProduto = { numero: string; pares: string };
 export type PesoCor = { numero: string; kg: string };
 export type CorProduto = { nome: string; pesos: PesoCor[] };
@@ -32,9 +32,10 @@ function lerValores(bruto: unknown): ValorMatriz[] {
     if (!(qtd > 0) || !padrao) return [];
     let versao = Math.round(Number((linha as { versao?: unknown }).versao));
     if (!(versao > 0)) versao = 1;
+    const apelido = texto((linha as { apelido?: unknown }).apelido).trim().slice(0, 24);
     while (vistas.has(`${qtd}:${versao}`)) versao += 1;
     vistas.add(`${qtd}:${versao}`);
-    return [{ qtd, padrao, versao }];
+    return [{ qtd, padrao, versao, ...(apelido ? { apelido } : {}) }];
   }).sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
 }
 

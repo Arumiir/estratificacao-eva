@@ -370,6 +370,21 @@ function versoesDaQuantidade(produtos: ProdutoCatalogo[], produtoId: string, qua
   return (produto?.valores ?? []).filter((item) => item.qtd === qtd).sort((a, b) => a.versao - b.versao);
 }
 
+function nomesDasVersoes(linhas: ValorMatriz[]) {
+  const nomes: Record<string, string> = {};
+  for (const linha of linhas) {
+    const nome = linha.apelido?.trim();
+    if (nome && !nomes[String(linha.versao)]) nomes[String(linha.versao)] = nome;
+  }
+  return nomes;
+}
+
+function rotuloVersao(item: { versao: number; padrao: string; apelido?: string }) {
+  const numero = item.padrao.replace(".", ",");
+  const nome = item.apelido?.trim();
+  return nome ? `${nome} · ${numero}` : `Versão ${item.versao} · ${numero}`;
+}
+
 function versaoSalva(produtos: ProdutoCatalogo[], produtoId: string, quantidade: string, padrao: string) {
   const linhas = versoesDaQuantidade(produtos, produtoId, quantidade);
   const achada = linhas.find((item) => Math.abs(parseNum(item.padrao) - parseNum(padrao)) < 0.001);
@@ -499,6 +514,8 @@ export function AcompanhamentoHoras({
   const [novoProduto, setNovoProduto] = useState("");
   const [nomeProduto, setNomeProduto] = useState("");
   const [versaoCampo, setVersaoCampo] = useState("1");
+  const [versaoAberta, setVersaoAberta] = useState(1);
+  const [nomesVersao, setNomesVersao] = useState<Record<string, string>>({});
   const [qtdLinha, setQtdLinha] = useState("1");
   const [padraoLinha, setPadraoLinha] = useState("");
   const [linhasPadrao, setLinhasPadrao] = useState<ValorMatriz[]>([]);
@@ -898,6 +915,8 @@ export function AcompanhamentoHoras({
                   setNovoProduto("");
                   setNomeProduto("");
                   setLinhasPadrao([]);
+                  setNomesVersao({});
+                  setVersaoAberta(1);
                   setCaixasProduto([]);
                   setNumCaixa("");
                   setParesCaixa("");
@@ -930,6 +949,8 @@ export function AcompanhamentoHoras({
                         setNovoProduto(item.codigo);
                         setNomeProduto(item.nome || "");
                         setLinhasPadrao(item.valores);
+                        setNomesVersao(nomesDasVersoes(item.valores));
+                        setVersaoAberta(item.valores[0]?.versao || 1);
                         setCaixasProduto(item.caixas);
                         setNumCaixa("");
                         setParesCaixa("");
@@ -947,6 +968,10 @@ export function AcompanhamentoHoras({
                       <span className="min-w-0">
                         <span className="block truncate font-display text-2xl leading-none">{item.codigo}</span>
                         {item.nome ? <span className="mt-1 block truncate text-sm font-semibold text-muted">{item.nome}</span> : null}
+                        {(() => {
+                          const marcas = [...new Set(item.valores.map((linha) => linha.apelido?.trim()).filter((nome): nome is string => Boolean(nome)))];
+                          return marcas.length > 0 ? <span className="mt-1 block truncate text-xs font-semibold text-muted">{marcas.join(" · ")}</span> : null;
+                        })()}
                       </span>
                       <span
                         role="button"
@@ -986,10 +1011,10 @@ export function AcompanhamentoHoras({
             className="h-11 w-full shrink-0 rounded-xl border border-line bg-surface px-3"
           />
           <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-rule bg-miolo p-3">
-            <div className="grid shrink-0 grid-cols-3 gap-2">
-              <button type="button" onClick={() => setAbaProduto("caixa")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
-              <button type="button" onClick={() => setAbaProduto("padrao")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
-              <button type="button" onClick={() => setAbaProduto("cor")} className={`h-11 rounded-xl px-1 text-xs font-semibold ${abaProduto === "cor" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Cores</button>
+            <div className="grid shrink-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-2">
+              <button type="button" onClick={() => setAbaProduto("caixa")} className={`flex h-11 items-center justify-center rounded-xl px-1.5 text-center text-[11px] font-semibold leading-tight tracking-tight ${abaProduto === "caixa" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Acondicionamento</button>
+              <button type="button" onClick={() => setAbaProduto("padrao")} className={`flex h-11 items-center justify-center rounded-xl px-1.5 text-center text-xs font-semibold ${abaProduto === "padrao" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Padrões</button>
+              <button type="button" onClick={() => setAbaProduto("cor")} className={`flex h-11 items-center justify-center rounded-xl px-1.5 text-center text-xs font-semibold ${abaProduto === "cor" ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>Cores</button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
             {abaProduto === "caixa" ? (
@@ -1042,7 +1067,48 @@ export function AcompanhamentoHoras({
             </div>
             ) : abaProduto === "padrao" ? (
             <div>
-            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
+            {(() => {
+              const numeros = [...new Set([versaoAberta, ...linhasPadrao.map((item) => item.versao || 1), ...Object.keys(nomesVersao).map((item) => Number(item))])].filter((item) => item > 0).sort((a, b) => a - b);
+              return (
+                <>
+                  <div className="flex gap-2 overflow-x-auto">
+                    {numeros.map((versao) => (
+                      <button key={versao} type="button" onClick={() => setVersaoAberta(versao)} className={`h-9 shrink-0 rounded-xl px-3 text-sm font-semibold ${versao === versaoAberta ? "bg-accent text-accent-ink" : "bg-surface text-fg"}`}>
+                        {nomesVersao[String(versao)]?.trim() || `Versão ${versao}`}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const proxima = Math.max(...numeros) + 1;
+                        setVersaoAberta(proxima);
+                        setNomesVersao((atual) => ({ ...atual, [String(proxima)]: "" }));
+                      }}
+                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-accent"
+                      aria-label="Nova versão"
+                    >
+                      <Plus className="size-4" strokeWidth={2.4} />
+                    </button>
+                  </div>
+                  <label className="mt-3 block">
+                    <span className="mb-1 block text-xs text-muted">Nome da versão</span>
+                    <input
+                      value={nomesVersao[String(versaoAberta)] || ""}
+                      placeholder="Ex: Antigo"
+                      autoCapitalize="words"
+                      autoCorrect="off"
+                      enterKeyHint="done"
+                      onChange={(event) => {
+                        const nome = event.target.value.replace(/[^\p{L}\d ]/gu, "").slice(0, 24);
+                        setNomesVersao((atual) => ({ ...atual, [String(versaoAberta)]: nome }));
+                      }}
+                      className="h-11 w-full rounded-xl border border-line bg-surface px-3"
+                    />
+                  </label>
+                </>
+              );
+            })()}
+            <div className="mt-3 grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
               <label>
                 <span className="mb-1 block text-xs text-muted">Matrizes</span>
                 <ListaSelect
@@ -1066,8 +1132,8 @@ export function AcompanhamentoHoras({
                     return;
                   }
                   setLinhasPadrao((atual) => {
-                    const versao = atual.filter((item) => item.qtd === qtd).reduce((maior, item) => Math.max(maior, item.versao || 1), 0) + 1;
-                    return [...atual, { qtd, padrao, versao }].sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
+                    const resto = atual.filter((item) => !(item.qtd === qtd && (item.versao || 1) === versaoAberta));
+                    return [...resto, { qtd, padrao, versao: versaoAberta }].sort((a, b) => a.qtd - b.qtd || a.versao - b.versao);
                   });
                   setPadraoLinha("");
                   setAviso("");
@@ -1077,12 +1143,11 @@ export function AcompanhamentoHoras({
                 <Plus className="size-5" strokeWidth={2.4} />
               </button>
             </div>
-            {linhasPadrao.length > 0 ? (
+            {linhasPadrao.some((item) => (item.versao || 1) === versaoAberta) ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                {linhasPadrao.map((linha) => (
+                {linhasPadrao.filter((item) => (item.versao || 1) === versaoAberta).map((linha) => (
                   <div key={`${linha.qtd}-${linha.versao}`} className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
                     <p className="pr-6 text-sm font-semibold leading-none">{linha.qtd === 1 ? "1 matriz" : `${linha.qtd} matrizes`}</p>
-                    <p className="mt-1 text-xs font-semibold text-muted">Versão {linha.versao || 1}</p>
                     <p className="mt-1 font-display text-xl leading-none tabular-nums">{linha.padrao.replace(".", ",")}</p>
                     <button type="button" aria-label="Remover" onClick={() => setLinhasPadrao((atual) => atual.filter((item) => !(item.qtd === linha.qtd && (item.versao || 1) === (linha.versao || 1))))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-no">
                       <Trash2 className="size-3.5" />
@@ -1197,7 +1262,7 @@ export function AcompanhamentoHoras({
                   setAviso("Coloque o produto e ao menos um padrão.");
                   return;
                 }
-                const salvo = { id: produtoEditId || Date.now().toString(), codigo, nome: nomeProduto.trim(), em: Date.now(), valores: linhasPadrao, caixas: caixasProduto, cores: coresProduto };
+                const salvo = { id: produtoEditId || Date.now().toString(), codigo, nome: nomeProduto.trim(), em: Date.now(), valores: linhasPadrao.map((linha) => ({ ...linha, apelido: (nomesVersao[String(linha.versao || 1)] || "").trim() })), caixas: caixasProduto, cores: coresProduto };
                 setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
                 setAviso("");
                 setScreen("produtos");
@@ -1926,7 +1991,7 @@ export function AcompanhamentoHoras({
                         <ListaSelect
                           value={versaoCampo}
                           onChange={setVersaoCampo}
-                          options={versoes.map((item) => ({ value: String(item.versao), label: `Versão ${item.versao}` }))}
+                          options={versoes.map((item) => ({ value: String(item.versao), label: rotuloVersao({ ...item, apelido: item.apelido || nomesVersao[String(item.versao)] }) }))}
                         />
                       </label>
                     );
