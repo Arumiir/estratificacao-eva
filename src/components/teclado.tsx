@@ -128,7 +128,7 @@ export function CampoNumero({
   decimal?: boolean;
   texto?: boolean;
 }) {
-  const classe = `flex h-11 w-full items-center rounded-xl border border-line bg-surface-2 px-3 text-left${texto ? "" : " tabular-nums"}`;
+  const classe = `h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-left${texto ? "" : " tabular-nums"}`;
   return (
     <input
       inputMode={texto ? "text" : "decimal"}
