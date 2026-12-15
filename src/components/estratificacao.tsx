@@ -928,11 +928,10 @@ export function EstratificacaoApp() {
       const alvo = document.querySelector(".campo-no-teclado");
       if (!(alvo instanceof HTMLElement)) return;
       const box = alvo.getBoundingClientRect();
-      const folga = 8;
-      const esquerda = box.left - folga;
-      const topo = box.top - folga;
-      const direita = box.right + folga;
-      const baixo = box.bottom + folga;
+      const esquerda = box.left + 1;
+      const topo = box.top + 1;
+      const direita = box.right - 1;
+      const baixo = box.bottom - 1;
       const partes: Record<string, string> = {
         cima: `left:0;right:0;top:0;height:${Math.max(0, topo)}px;`,
         baixo: `left:0;right:0;top:${baixo}px;bottom:0;`,
