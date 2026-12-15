@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Settings, Share2 } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
-import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, produtosCrescentes, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, espelharCompartilhados, juntarCatalogo, lerCatalogoLocal, produtosCrescentes, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
@@ -528,6 +528,11 @@ export function AcompanhamentoHoras({
   }, [modalProg, modalNum]);
 
   useEffect(() => {
+    const espelhado = espelharCompartilhados(produtos);
+    if (espelhado !== produtos) setProdutos(espelhado);
+  }, [produtos]);
+
+  useEffect(() => {
     const local = lerCatalogoLocal();
     const memoria: CatalogoSync = { v: 1, salvoEm: 0, produtos, apagados: apagadosCatalogo.current, ligacoes: local.ligacoes ?? [] };
     const pacote = juntarCatalogo(lerCatalogoLocal(), memoria);
@@ -1026,7 +1031,18 @@ export function AcompanhamentoHoras({
           <p className="shrink-0 text-center font-display text-4xl leading-none text-accent">{produtoEditId ? "Editar produto" : "Novo produto"}</p>
           <label className="mb-1 mt-4 block shrink-0 text-sm font-semibold text-muted">Código</label>
           <div className="shrink-0" data-bloco="">
-            <CampoNumero valor={novoProduto} onChange={setNovoProduto} placeholder="Ex: 12345" />
+            <CampoNumero
+              valor={novoProduto}
+              placeholder="Ex: 12345"
+              onChange={(valor) => {
+                setNovoProduto(valor);
+                if (produtoEditId) return;
+                const irmao = [...produtos].filter((item) => item.codigo === valor.trim()).sort((a, b) => b.em - a.em)[0];
+                if (!irmao) return;
+                setCaixasProduto((atual) => (atual.length > 0 ? atual : irmao.caixas));
+                setCoresProduto((atual) => (atual.length > 0 ? atual : irmao.cores ?? []));
+              }}
+            />
           </div>
           <label className="mb-1 mt-3 block shrink-0 text-sm font-semibold text-muted">Nome</label>
           <input
@@ -1248,7 +1264,16 @@ export function AcompanhamentoHoras({
                   return;
                 }
                 const salvo = { id: produtoEditId || Date.now().toString(), codigo, nome: nomeProduto.trim(), em: Date.now(), valores: linhasPadrao, caixas: caixasProduto, cores: coresProduto };
-                setProdutos((atual) => produtoEditId ? atual.map((item) => item.id === produtoEditId ? salvo : item) : [...atual, salvo]);
+                setProdutos((atual) => {
+                  const lista = produtoEditId ? atual.map((item) => (item.id === produtoEditId ? salvo : item)) : [...atual, salvo];
+                  return lista.map((item) => {
+                    if (item.codigo !== codigo || item.id === salvo.id) return item;
+                    const caixas = caixasProduto.length > 0 || produtoEditId ? caixasProduto : item.caixas;
+                    const cores = coresProduto.length > 0 || produtoEditId ? coresProduto : item.cores;
+                    if (JSON.stringify(caixas) === JSON.stringify(item.caixas) && JSON.stringify(cores) === JSON.stringify(item.cores)) return item;
+                    return { ...item, caixas, cores, em: salvo.em };
+                  });
+                });
                 setAviso("");
                 setScreen("produtos");
               }}

@@ -178,6 +178,41 @@ export function produtosCrescentes<T extends { codigo: string; nome?: string }>(
   return [...lista].sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }) || (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
 }
 
+export function espelharCompartilhados(lista: ProdutoCatalogo[]): ProdutoCatalogo[] {
+  const grupos = new Map<string, ProdutoCatalogo[]>();
+  for (const item of lista) {
+    const codigo = item.codigo.trim();
+    if (!codigo) continue;
+    const grupo = grupos.get(codigo) ?? [];
+    grupo.push(item);
+    grupos.set(codigo, grupo);
+  }
+  const caixasDe = new Map<string, CaixaProduto[]>();
+  const coresDe = new Map<string, CorProduto[]>();
+  const emDeGrupo = new Map<string, number>();
+  for (const [codigo, grupo] of grupos) {
+    if (grupo.length < 2) continue;
+    const comCaixa = [...grupo].filter((item) => item.caixas.length > 0).sort((a, b) => b.em - a.em)[0];
+    const comCor = [...grupo].filter((item) => item.cores.length > 0).sort((a, b) => b.em - a.em)[0];
+    if (comCaixa) caixasDe.set(codigo, comCaixa.caixas);
+    if (comCor) coresDe.set(codigo, comCor.cores);
+    emDeGrupo.set(codigo, Math.max(comCaixa?.em ?? 0, comCor?.em ?? 0));
+  }
+  let mudou = false;
+  const proxima = lista.map((item) => {
+    const codigo = item.codigo.trim();
+    const caixas = caixasDe.get(codigo);
+    const cores = coresDe.get(codigo);
+    if (!caixas && !cores) return item;
+    const proxCaixas = caixas ?? item.caixas;
+    const proxCores = cores ?? item.cores;
+    if (JSON.stringify(proxCaixas) === JSON.stringify(item.caixas) && JSON.stringify(proxCores) === JSON.stringify(item.cores)) return item;
+    mudou = true;
+    return { ...item, caixas: proxCaixas, cores: proxCores, em: Math.max(item.em, emDeGrupo.get(codigo) ?? item.em) };
+  });
+  return mudou ? proxima : lista;
+}
+
 export function lerCatalogoLocal(): CatalogoSync {
   if (typeof localStorage === "undefined") return catalogoVazio();
   try {
