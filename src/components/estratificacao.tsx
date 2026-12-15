@@ -909,15 +909,40 @@ export function EstratificacaoApp() {
         atual?.remove();
         return;
       }
-      if (atual) return;
-      const camada = document.createElement("div");
-      camada.id = "velo-teclado";
-      camada.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-        const ativo = document.activeElement;
-        if (ativo instanceof HTMLElement) ativo.blur();
+      let camada = atual;
+      if (!camada) {
+        camada = document.createElement("div");
+        camada.id = "velo-teclado";
+        for (const lado of ["cima", "baixo", "esq", "dir"]) {
+          const parte = document.createElement("div");
+          parte.dataset.lado = lado;
+          camada.appendChild(parte);
+        }
+        camada.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          const ativo = document.activeElement;
+          if (ativo instanceof HTMLElement) ativo.blur();
+        });
+        document.body.appendChild(camada);
+      }
+      const alvo = document.querySelector(".campo-no-teclado");
+      if (!(alvo instanceof HTMLElement)) return;
+      const box = alvo.getBoundingClientRect();
+      const folga = 8;
+      const esquerda = box.left - folga;
+      const topo = box.top - folga;
+      const direita = box.right + folga;
+      const baixo = box.bottom + folga;
+      const partes: Record<string, string> = {
+        cima: `left:0;right:0;top:0;height:${Math.max(0, topo)}px;`,
+        baixo: `left:0;right:0;top:${baixo}px;bottom:0;`,
+        esq: `left:0;top:${topo}px;width:${Math.max(0, esquerda)}px;height:${Math.max(0, baixo - topo)}px;`,
+        dir: `left:${direita}px;right:0;top:${topo}px;height:${Math.max(0, baixo - topo)}px;`,
+      };
+      camada.querySelectorAll("div").forEach((parte) => {
+        const lado = (parte as HTMLElement).dataset.lado || "";
+        (parte as HTMLElement).style.cssText = partes[lado] || "";
       });
-      document.body.appendChild(camada);
     };
     const prender = () => {
       document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
@@ -941,8 +966,8 @@ export function EstratificacaoApp() {
         if (box.height > 8 && box.bottom > topo + 8 && box.top < topo + altura) navExtra = box.height;
       }
       document.documentElement.style.setProperty("--teclado-sobra", `${Math.round(coberto + navExtra)}px`);
-      velo(true);
       el.classList.add("campo-no-teclado");
+      velo(true);
     };
     const medir = () => {
       window.clearTimeout(timer);
