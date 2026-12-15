@@ -200,8 +200,8 @@ export function FechamentoTurno({
       linhas.push(`• *${rotulo}:* ${limpo}`);
     };
     por("Horas Baixadas", digitado.horas);
-    linhas.push(`• Produção: ${conta.producao}`);
-    linhas.push(`• Perdas: ${conta.perdas}`);
+    linhas.push(`• *Produção:* ${conta.producao}`);
+    linhas.push(`• *Perdas:* ${conta.perdas}`);
     por("Percentual", conta.percentual);
     por("Saldo", digitado.saldo);
     por("Setup", digitado.setup.trim() ? ponto(digitado.setup.trim()) : "");

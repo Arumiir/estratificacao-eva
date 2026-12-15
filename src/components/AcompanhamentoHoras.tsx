@@ -925,7 +925,7 @@ export function AcompanhamentoHoras({
                     const maquina = data.maquinas.find((item) => item.id === id);
                     const hora = formatHours(maquina ? totaisMaquina(maquina).hb : 0);
                     const motivo = (motivosHoras[id] ?? "").trim().replace(/\s+/g, " ");
-                    linhas.push(motivo ? `• ${id.replace(/^SIE/, "")} – ${hora} h  |  "${motivo}"` : `• ${id.replace(/^SIE/, "")} – ${hora} h`);
+                    linhas.push(motivo ? `• ${id.replace(/^SIE/, "")} – ${hora} h  |  ${motivo}` : `• ${id.replace(/^SIE/, "")} – ${hora} h`);
                   }
                   setEnvioHoras(false);
                   window.location.assign(`https://wa.me/?text=${encodeURIComponent(linhas.join("\n"))}`);
