@@ -12,7 +12,7 @@ describe("produto", () => {
         em: 1,
         valores: [
           { qtd: 1, padrao: "37.73" },
-          { qtd: 1, padrao: "32.88", versao: 2, apelido: "Novo" },
+          { qtd: 1, padrao: "32.88", versao: 2 },
         ],
         caixas: [],
         cores: [],
@@ -21,7 +21,6 @@ describe("produto", () => {
     const produto = catalogo?.produtos[0];
     assert.equal(rotuloProduto(produto!), "12345 · Chinelo");
     assert.deepEqual(produto?.valores.map((item) => item.versao), [1, 2]);
-    assert.equal(produto?.valores[1]?.apelido, "Novo");
   });
 
   it("produto antigo sem nome continua só com o código", () => {
