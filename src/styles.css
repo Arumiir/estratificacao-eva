@@ -137,6 +137,17 @@ textarea {
   user-select: text;
 }
 
+.campo-no-teclado {
+  position: fixed !important;
+  z-index: 200 !important;
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  bottom: calc(var(--teclado-sobra, 0px) + 8px) !important;
+  margin: 0 !important;
+  box-shadow: 0 8px 24px rgba(29, 42, 58, 0.18);
+}
+
 input:focus,
 textarea:focus,
 select:focus,

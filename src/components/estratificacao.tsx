@@ -894,6 +894,33 @@ export function EstratificacaoApp() {
     let cheio = vv?.height ?? window.innerHeight;
     let aberto = false;
     let timer = 0;
+    const campo = (alvo: EventTarget | null) => {
+      if (alvo instanceof HTMLTextAreaElement) return alvo;
+      if (!(alvo instanceof HTMLInputElement)) return null;
+      if (["button", "submit", "reset", "checkbox", "radio", "range", "color", "file", "hidden", "image"].includes(alvo.type)) return null;
+      return alvo;
+    };
+    const soltar = (alvo: HTMLElement | null) => {
+      alvo?.classList.remove("campo-no-teclado");
+    };
+    const prender = () => {
+      document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
+      const el = campo(document.activeElement);
+      if (!el || el.disabled || el.readOnly) return;
+      const altura = vv?.height ?? window.innerHeight;
+      if (altura > cheio) cheio = altura;
+      if (cheio - altura < 120) return;
+      const coberto = Math.max(0, window.innerHeight - altura - (vv?.offsetTop ?? 0));
+      const nav = document.querySelector("[data-nav]");
+      let navExtra = 0;
+      if (nav instanceof HTMLElement) {
+        const box = nav.getBoundingClientRect();
+        const topo = vv?.offsetTop ?? 0;
+        if (box.height > 8 && box.bottom > topo + 8 && box.top < topo + altura) navExtra = box.height;
+      }
+      document.documentElement.style.setProperty("--teclado-sobra", `${Math.round(coberto + navExtra)}px`);
+      el.classList.add("campo-no-teclado");
+    };
     const medir = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -906,17 +933,26 @@ export function EstratificacaoApp() {
         }
         aberto = agora;
         setTeclado(agora);
+        if (agora) prender();
+        else document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
       }, 60);
     };
+    const aoFocar = () => prender();
+    const aoSair = (event: FocusEvent) => soltar(campo(event.target));
     medir();
     vv?.addEventListener("resize", medir);
     vv?.addEventListener("scroll", medir);
     window.addEventListener("resize", medir);
+    document.addEventListener("focusin", aoFocar);
+    document.addEventListener("focusout", aoSair);
     return () => {
       window.clearTimeout(timer);
       vv?.removeEventListener("resize", medir);
       vv?.removeEventListener("scroll", medir);
       window.removeEventListener("resize", medir);
+      document.removeEventListener("focusin", aoFocar);
+      document.removeEventListener("focusout", aoSair);
+      document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
     };
   }, []);
 
