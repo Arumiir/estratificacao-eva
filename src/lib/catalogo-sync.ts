@@ -174,6 +174,10 @@ export function rotuloProduto(produto: { codigo: string; nome?: string }) {
   return nome ? `${produto.codigo} · ${nome}` : produto.codigo;
 }
 
+export function produtosCrescentes<T extends { codigo: string; nome?: string }>(lista: T[]) {
+  return [...lista].sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }) || (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+}
+
 export function lerCatalogoLocal(): CatalogoSync {
   if (typeof localStorage === "undefined") return catalogoVazio();
   try {

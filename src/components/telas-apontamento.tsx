@@ -3,7 +3,7 @@ import { ListaSelect } from "@/components/lista-select";
 import { AvisoSair, campoInicial, useFecharTeclado, useToque, type Campo } from "@/components/teclado";
 import { cx, paresDasEntradas, percentualPerda, textoPercentual } from "@/components/comum";
 import { ChevronDown, ChevronLeft, ImageDown, Layers } from "lucide-react";
-import { definirProdutoDaMaquina, lerCatalogoLocal, rotuloProduto, salvarCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
+import { definirProdutoDaMaquina, lerCatalogoLocal, produtosCrescentes, rotuloProduto, salvarCatalogoLocal, type ProdutoCatalogo } from "@/lib/catalogo-sync";
 import { pushApontamentos } from "@/lib/apontamentos.functions";
 import {
   NUMEROS_MATRIZ,
@@ -1119,7 +1119,7 @@ export function MatrixGradeScreen({
               <p className="mt-4 text-center text-base text-muted">Nenhum produto. Cadastre em Configurações.</p>
             ) : (
               <div className="mt-4 grid gap-2">
-                {catalogo.produtos.map((item) => (
+                {produtosCrescentes(catalogo.produtos).map((item) => (
                   <button
                     key={item.id}
                     type="button"

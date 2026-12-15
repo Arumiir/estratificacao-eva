@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, ChevronDown, Settings } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
-import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
+import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, produtosCrescentes, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
 import { CampoNumero } from "@/components/teclado";
 import { ListaSelect } from "@/components/lista-select";
@@ -907,7 +907,7 @@ export function AcompanhamentoHoras({
                 <p className="text-sm text-muted">Nenhum produto.</p>
               ) : (
                 <div className="grid gap-2">
-                  {produtos.map((item) => (
+                  {produtosCrescentes(produtos).map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -1714,7 +1714,7 @@ export function AcompanhamentoHoras({
                   <ListaSelect
                     value={produtoCampo}
                     onChange={setProdutoCampo}
-                    options={[{ value: "", label: "—" }, ...produtos.map((item) => ({ value: item.id, label: rotuloProduto(item) }))]}
+                    options={[{ value: "", label: "—" }, ...produtosCrescentes(produtos).map((item) => ({ value: item.id, label: rotuloProduto(item) }))]}
                   />
                 </label>
               </div>
