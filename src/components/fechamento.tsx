@@ -193,11 +193,11 @@ export function FechamentoTurno({
   function textoDa(machine: MachineId) {
     const conta = calcular(machine);
     const digitado = camposDe(machine);
-    const linhas = [`${machine}:`];
+    const linhas = [`*${machine}:*`];
     const por = (rotulo: string, valor: string) => {
       const limpo = valor.trim();
       if (!limpo || limpo === "----") return;
-      linhas.push(`• ${rotulo}: ${limpo}`);
+      linhas.push(`• *${rotulo}:* ${limpo}`);
     };
     por("Horas Baixadas", digitado.horas);
     linhas.push(`• Produção: ${conta.producao}`);
@@ -207,7 +207,7 @@ export function FechamentoTurno({
     por("Setup", digitado.setup.trim() ? ponto(digitado.setup.trim()) : "");
     por("Prob.", conta.problemas ? ponto(conta.problemas) : "");
     const obs = digitado.obs.trim();
-    if (obs.includes("\n")) linhas.push(`• OBS:\n${obs}`);
+    if (obs.includes("\n")) linhas.push(`• *OBS:*\n${obs}`);
     else por("OBS", obs);
     return linhas;
   }

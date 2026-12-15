@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, Settings } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Settings, Share2 } from "lucide-react";
 import { NUMEROS_MATRIZ, diaDasHoras, formatDateBR, maquinasDoFiltro, numeroLimpo, type MachineId, type Turno } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, produtosCrescentes, rotuloProduto, salvarCatalogoLocal, type CaixaProduto, type CatalogoSync, type CorProduto, type ProdutoCatalogo, type ValorMatriz } from "@/lib/catalogo-sync";
 import { horasVazias, idHoras, juntarHoras, lerHorasLocal, salvarHorasLocal, type HorasDia } from "@/lib/horas-sync";
@@ -506,6 +506,8 @@ export function AcompanhamentoHoras({
   const [aviso, setAviso] = useState("");
   const [folgaTeclado, setFolgaTeclado] = useState(0);
   const [engrenagem, setEngrenagem] = useState(false);
+  const [envioHoras, setEnvioHoras] = useState(false);
+  const [motivosHoras, setMotivosHoras] = useState<Record<string, string>>({});
   const [visiveisHoras, setVisiveisHoras] = useState<MachineId[] | null>(() => lerVisiveisHoras());
   useEffect(() => {
     if (!modalProg && !modalNum) return;
@@ -785,6 +787,17 @@ export function AcompanhamentoHoras({
           <div className="relative shrink-0">
             <button
               type="button"
+              aria-label="Enviar horas"
+              onClick={() => {
+                setMotivosHoras({});
+                setEnvioHoras(true);
+              }}
+              className="absolute right-11 top-0 grid size-10 place-items-center rounded-xl text-accent"
+            >
+              <Share2 className="size-5" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
               aria-label="Máquinas visíveis"
               onClick={() => setEngrenagem(true)}
               className="absolute right-0 top-0 grid size-10 place-items-center rounded-xl text-accent"
@@ -867,6 +880,60 @@ export function AcompanhamentoHoras({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {envioHoras && screen === "home" ? (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setEnvioHoras(false);
+          }}
+        >
+          <div className="flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface p-5 shadow-[0_16px_40px_rgba(29,42,58,0.18)]">
+            <p className="shrink-0 text-center font-display text-3xl leading-none text-accent">Horas Baixadas</p>
+            <div className="mt-4 grid min-h-0 gap-2 overflow-y-auto">
+              {maquinasDoFiltro(modelos)
+                .filter((id) => !visiveisHoras || visiveisHoras.includes(id))
+                .map((id) => {
+                  const maquina = data.maquinas.find((item) => item.id === id);
+                  const hora = formatHours(maquina ? totaisMaquina(maquina).hb : 0);
+                  return (
+                    <label key={id} className="grid gap-1 rounded-2xl border border-line bg-white px-3 py-3">
+                      <span className="font-display text-2xl leading-none">{id.replace(/^SIE/, "")} · {hora}</span>
+                      <input
+                        value={motivosHoras[id] ?? ""}
+                        onChange={(event) => setMotivosHoras((atual) => ({ ...atual, [id]: event.target.value }))}
+                        placeholder="Motivo"
+                        className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-base outline-none focus:border-accent"
+                      />
+                    </label>
+                  );
+                })}
+            </div>
+            <div className="mt-4 grid shrink-0 grid-cols-2 gap-2">
+              <button type="button" onClick={() => setEnvioHoras(false)} className="rounded-2xl bg-no py-3 font-semibold text-no-ink">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const linhas = ["*Horas Baixadas:*", ""];
+                  for (const id of maquinasDoFiltro(modelos).filter((item) => !visiveisHoras || visiveisHoras.includes(item))) {
+                    const maquina = data.maquinas.find((item) => item.id === id);
+                    const hora = formatHours(maquina ? totaisMaquina(maquina).hb : 0);
+                    const motivo = (motivosHoras[id] ?? "").trim().replace(/\s+/g, " ");
+                    linhas.push(motivo ? `• ${id.replace(/^SIE/, "")} – ${hora} h  |  "${motivo}"` : `• ${id.replace(/^SIE/, "")} – ${hora} h`);
+                  }
+                  setEnvioHoras(false);
+                  window.location.assign(`https://wa.me/?text=${encodeURIComponent(linhas.join("\n"))}`);
+                }}
+                className="rounded-2xl bg-ok py-3 font-semibold text-ok-ink"
+              >
+                Enviar
+              </button>
             </div>
           </div>
         </div>
