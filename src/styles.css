@@ -145,7 +145,27 @@ textarea {
   width: auto !important;
   bottom: calc(var(--teclado-sobra, 0px) + 8px) !important;
   margin: 0 !important;
-  box-shadow: 0 8px 24px rgba(29, 42, 58, 0.18);
+  background: #fff !important;
+  box-shadow: 0 10px 28px rgba(29, 42, 58, 0.22);
+}
+
+input.campo-no-teclado {
+  height: 3.5rem !important;
+  font-size: 1.2rem !important;
+}
+
+textarea.campo-no-teclado {
+  min-height: 6rem !important;
+  font-size: 1.05rem !important;
+}
+
+#velo-teclado {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: rgba(29, 42, 58, 0.38);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 
 input:focus,

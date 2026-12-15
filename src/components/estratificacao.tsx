@@ -903,13 +903,35 @@ export function EstratificacaoApp() {
     const soltar = (alvo: HTMLElement | null) => {
       alvo?.classList.remove("campo-no-teclado");
     };
+    const velo = (mostrar: boolean) => {
+      const atual = document.getElementById("velo-teclado");
+      if (!mostrar) {
+        atual?.remove();
+        return;
+      }
+      if (atual) return;
+      const camada = document.createElement("div");
+      camada.id = "velo-teclado";
+      camada.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        const ativo = document.activeElement;
+        if (ativo instanceof HTMLElement) ativo.blur();
+      });
+      document.body.appendChild(camada);
+    };
     const prender = () => {
       document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
       const el = campo(document.activeElement);
-      if (!el || el.disabled || el.readOnly) return;
+      if (!el || el.disabled || el.readOnly) {
+        velo(false);
+        return;
+      }
       const altura = vv?.height ?? window.innerHeight;
       if (altura > cheio) cheio = altura;
-      if (cheio - altura < 120) return;
+      if (cheio - altura < 120) {
+        velo(false);
+        return;
+      }
       const coberto = Math.max(0, window.innerHeight - altura - (vv?.offsetTop ?? 0));
       const nav = document.querySelector("[data-nav]");
       let navExtra = 0;
@@ -919,6 +941,7 @@ export function EstratificacaoApp() {
         if (box.height > 8 && box.bottom > topo + 8 && box.top < topo + altura) navExtra = box.height;
       }
       document.documentElement.style.setProperty("--teclado-sobra", `${Math.round(coberto + navExtra)}px`);
+      velo(true);
       el.classList.add("campo-no-teclado");
     };
     const medir = () => {
@@ -934,11 +957,19 @@ export function EstratificacaoApp() {
         aberto = agora;
         setTeclado(agora);
         if (agora) prender();
-        else document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
+        else {
+          velo(false);
+          document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
+        }
       }, 60);
     };
     const aoFocar = () => prender();
-    const aoSair = (event: FocusEvent) => soltar(campo(event.target));
+    const aoSair = (event: FocusEvent) => {
+      soltar(campo(event.target));
+      window.setTimeout(() => {
+        if (!campo(document.activeElement)) velo(false);
+      }, 0);
+    };
     medir();
     vv?.addEventListener("resize", medir);
     vv?.addEventListener("scroll", medir);
@@ -953,6 +984,7 @@ export function EstratificacaoApp() {
       document.removeEventListener("focusin", aoFocar);
       document.removeEventListener("focusout", aoSair);
       document.querySelectorAll(".campo-no-teclado").forEach((item) => item.classList.remove("campo-no-teclado"));
+      document.getElementById("velo-teclado")?.remove();
     };
   }, []);
 
