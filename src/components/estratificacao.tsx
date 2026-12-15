@@ -38,6 +38,9 @@ import {
   sabadoDestaSemana,
   turnoPeloRelogio,
   diaOperacional,
+  diaAnterior,
+  gradeVisivel,
+  guardarCorte,
   matrizUnicaNoDia,
   NOITE_DOMINGO,
   SABADO_DA_NOITE,
@@ -56,6 +59,7 @@ import {
   type Side,
   type State,
   type StationConfig,
+  type DiaHerdado,
 } from "@/lib/perdas";
 import { assinaturaCatalogo, juntarCatalogo, lerCatalogoLocal, salvarCatalogoLocal, type CatalogoSync } from "@/lib/catalogo-sync";
 import { enviarPlanilha, pullApontamentos, pullCatalogo, pullHoras, pushApontamentos } from "@/lib/apontamentos.functions";
@@ -222,6 +226,8 @@ function versaoHoras(dia: HorasDia | null) {
 
 function usePerdas() {
   const [state, setState] = useState<State | null>(null);
+  const [anteriores, setAnteriores] = useState<DiaHerdado[]>([]);
+  const anterioresRef = useRef<DiaHerdado[]>([]);
   const [cloud, setCloud] = useState<boolean | null>(null);
   const ref = useRef<State | null>(null);
 
@@ -364,11 +370,36 @@ function usePerdas() {
   }
 
   useEffect(() => {
+    if (!state?.date) return;
+    const primeiro = diaAnterior(state.date);
+    const segundo = diaAnterior(primeiro);
+    let vivo = true;
+    void (async () => {
+      const pacotes: DiaHerdado[] = [];
+      for (const date of [segundo, primeiro]) {
+        try {
+          const remote = await pullApontamentos({ data: { date, selo: "" } });
+          pacotes.push({ date, stations: remote.grades ?? {}, outros: remote.outros ?? [] });
+        } catch {
+          /* o dia anterior entra quando a rede responder */
+        }
+      }
+      if (!vivo) return;
+      anterioresRef.current = pacotes;
+      setAnteriores(pacotes);
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [state?.date]);
+
+  useEffect(() => {
     if (!state) return;
     if (!synced.current) synced.current = new Set();
     const known = synced.current;
+    const visiveis = gradeVisivel(state.stations, state.outros, state.date, state.turno, anterioresRef.current);
     const stamped = state.entries.map((entry) =>
-      podeAlterarApontamento(entry) ? aplicarMatriz(entry, state) : entry,
+      podeAlterarApontamento(entry) ? aplicarMatriz(entry, { ...state, stations: visiveis }) : entry,
     );
     if (stamped.some((entry, index) => entry !== state.entries[index])) {
       for (const entry of stamped) {
@@ -445,7 +476,7 @@ function usePerdas() {
         })
         .catch(() => setCloud(false));
     }, 350);
-  }, [state, ligado]);
+  }, [state, ligado, anteriores]);
 
   function takeRemote(
     current: State,
@@ -472,7 +503,7 @@ function usePerdas() {
       (entry) => !held.current.has(entry.id),
     );
     const entries = merged.map((entry) =>
-      podeAlterarApontamento(entry) ? aplicarMatriz(entry, { ...current, stations }) : entry,
+      podeAlterarApontamento(entry) ? aplicarMatriz(entry, { ...current, stations: gradeVisivel(stations, current.outros, current.date, current.turno, anterioresRef.current) }) : entry,
     );
     if (!synced.current) synced.current = new Set();
     const veioDoBanco = new Set(remote.entries.map((entry) => entry.id));
@@ -634,7 +665,7 @@ function usePerdas() {
     }
   }
 
-  return { state, commit, read: () => ref.current, refresh, cloud, resendExcel, releaseHold, markGrades, holdRemovals };
+  return { state, anteriores, commit, read: () => ref.current, refresh, cloud, resendExcel, releaseHold, markGrades, holdRemovals };
 }
 
 function destinoDaMaquina(current: State, machine: MachineId): Screen {
@@ -689,7 +720,8 @@ function machineFrom(screen: Screen): MachineId | null {
 }
 
 export function EstratificacaoApp() {
-  const { state, commit, read, refresh, cloud, releaseHold, markGrades, holdRemovals } = usePerdas();
+  const { state: bruto, anteriores, commit, read, refresh, cloud, releaseHold, markGrades, holdRemovals } = usePerdas();
+  const state = bruto ? { ...bruto, stations: gradeVisivel(bruto.stations, bruto.outros, bruto.date, bruto.turno, anteriores) } : bruto;
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [sessaoReady, setSessaoReady] = useState(false);
   const [stack, setStack] = useState<Screen[]>([{ kind: "papel" }]);
@@ -1323,9 +1355,10 @@ export function EstratificacaoApp() {
   async function baixarFicha(machine: MachineId) {
     const current = read();
     if (!current) return;
+    const vista = { ...current, stations: gradeVisivel(current.stations, current.outros, current.date, current.turno, anteriores) };
     try {
       const { entregarArquivos, renderFichasDaMaquina } = await import("@/lib/ficha-image");
-      const grupos = await renderFichasDaMaquina(current, machine);
+      const grupos = await renderFichasDaMaquina(vista, machine);
       if (grupos.length === 0) {
         flash("Nenhuma ficha nesta máquina.");
         return;
@@ -1349,7 +1382,7 @@ export function EstratificacaoApp() {
       setHubAlvo(machine);
       return;
     }
-    push(destinoDaMaquina(current, machine));
+    push(destinoDaMaquina(state, machine));
   }
 
   function openMachine(machine: MachineId) {
@@ -1376,7 +1409,8 @@ export function EstratificacaoApp() {
       STATIONS.forEach((station, index) => {
         const config = configs[index];
         if (!config) return;
-        const salvo = { ...config, salvoEm };
+        const chave = stationKey(machine, station);
+        const salvo = guardarCorte(current.stations[chave], sessao?.papel === "preparador" ? (sessao.turno ?? "1") : current.turno, config, salvoEm);
         grades[String(station)] = salvo;
         if (!corId) stations[stationKey(machine, station)] = salvo;
       });
@@ -1534,9 +1568,10 @@ export function EstratificacaoApp() {
     if (remover.length > 0) holdRemovals(remover);
     commit((stateNow) => {
       const outro = outroId ? stateNow.outros.find((item) => item.id === outroId) : undefined;
+      const visiveis = gradeVisivel(stateNow.stations, stateNow.outros, stateNow.date, stateNow.turno, anteriores);
       const slot = outro
         ? { numero: outro.numero, referencia: outro.referencia }
-        : activeMatrix(stateNow.stations[stationKey(machine, station)], side);
+        : activeMatrix(visiveis[stationKey(machine, station)], side);
       const numero = numeroLimpo(slot?.numero ?? "");
       const referencia = numero ? referenciaLimpa(slot?.referencia ?? "") : "";
       const novas: Entry[] = [];
@@ -1588,10 +1623,11 @@ export function EstratificacaoApp() {
     commit((stateNow) => {
       const outro = outroId ? stateNow.outros.find((item) => item.id === outroId) : undefined;
       const cor = corId ? stateNow.cores.find((item) => item.id === corId) : undefined;
+      const visiveis = gradeVisivel(stateNow.stations, stateNow.outros, stateNow.date, stateNow.turno, anteriores);
       const slot = outro
         ? { numero: outro.numero, referencia: outro.referencia }
         : activeMatrix(
-            cor?.grades[String(station)] ?? stateNow.stations[stationKey(machine, station)],
+            cor?.grades[String(station)] ?? visiveis[stationKey(machine, station)],
             side,
           );
       snapshot = {

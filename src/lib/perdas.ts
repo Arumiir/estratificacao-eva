@@ -52,6 +52,8 @@ export type StationConfig = {
   esq: MatrixSlot;
   dir: MatrixSlot;
   salvoEm?: number;
+  turno?: Turno;
+  cortes?: Partial<Record<Turno, StationConfig>>;
 };
 
 export type Entry = {
@@ -244,7 +246,7 @@ export function diaDoApontamento(item: { date?: string }): string {
   return typeof item.date === "string" ? (item.date.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "") : "";
 }
 
-function diaAnterior(iso: string): string {
+export function diaAnterior(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   if (!year || !month || !day) return iso;
   const cursor = new Date(Date.UTC(year, month - 1, day));
@@ -597,6 +599,87 @@ export function gradeHasNumbers(config: StationConfig | undefined): boolean {
   return SIDES.some((side) => activeMatrix(config, side));
 }
 
+export type DiaHerdado = { date: string; stations: Record<string, StationConfig>; outros: OutroMatriz[] };
+
+const ORDEM_TURNO: Record<Turno, number> = { "1": 1, "2": 2, "3": 3 };
+
+function semCorte(config: StationConfig): StationConfig {
+  const { cortes: _cortes, ...resto } = config;
+  return resto;
+}
+
+function gradeEscolhida(config: StationConfig | undefined, turno: Turno): StationConfig | undefined {
+  if (!config) return undefined;
+  const propria = config.cortes?.[turno];
+  if (propria && gradeHasNumbers(propria)) return semCorte(propria);
+  if (config.turno && ORDEM_TURNO[config.turno] <= ORDEM_TURNO[turno] && gradeHasNumbers(config)) return semCorte(config);
+  const anteriores = (["1", "2", "3"] as Turno[]).filter((item) => ORDEM_TURNO[item] < ORDEM_TURNO[turno] && config.cortes?.[item] && gradeHasNumbers(config.cortes[item]!));
+  if (anteriores.length > 0) return semCorte(config.cortes![anteriores[anteriores.length - 1]]!);
+  if (!config.turno && gradeHasNumbers(config)) return semCorte(config);
+  return undefined;
+}
+
+function aplicarTroca(config: StationConfig | undefined, troca: OutroMatriz): StationConfig {
+  const base = config ? semCorte(config) : emptyConfig();
+  const numero = numeroLimpo(troca.numero);
+  const referencia = referenciaLimpa(troca.referencia);
+  if (troca.ambos) {
+    return { ambos: true, numero, referencia, esq: { numero, referencia }, dir: { numero, referencia }, salvoEm: troca.salvoEm };
+  }
+  const esqBase = base.ambos ? { numero: base.numero, referencia: base.referencia } : base.esq;
+  const dirBase = base.ambos ? { numero: base.numero, referencia: base.referencia } : base.dir;
+  return {
+    ambos: false,
+    numero: "",
+    referencia: "",
+    esq: troca.side === "esq" ? { numero, referencia } : esqBase,
+    dir: troca.side === "dir" ? { numero, referencia } : dirBase,
+    salvoEm: troca.salvoEm,
+  };
+}
+
+export function gradeVisivel(
+  stations: Record<string, StationConfig>,
+  outros: OutroMatriz[],
+  date: string,
+  turno: Turno,
+  anteriores: DiaHerdado[] = [],
+  incluirTurno = false,
+): Record<string, StationConfig> {
+  const ontem = diaAnterior(date);
+  const anterior = anteriores.find((item) => item.date === ontem);
+  const herdado = anterior ? gradeVisivel(anterior.stations, anterior.outros, anterior.date, "3", anteriores, true) : {};
+  const resultado: Record<string, StationConfig> = {};
+  for (const key of new Set([...Object.keys(stations), ...Object.keys(herdado)])) {
+    const hoje = gradeEscolhida(stations[key], turno);
+    const config = hoje ?? herdado[key];
+    if (config && gradeHasNumbers(config)) resultado[key] = config;
+  }
+  const lista = outros
+    .filter((item) => outroVivo(item) && item.date === date && item.station >= 1 && item.station <= 8 && (incluirTurno || ORDEM_TURNO[item.turno] < ORDEM_TURNO[turno]))
+    .sort((a, b) => ORDEM_TURNO[a.turno] - ORDEM_TURNO[b.turno] || a.salvoEm - b.salvoEm);
+  for (const troca of lista) {
+    const key = stationKey(troca.machine, troca.station);
+    const atual = resultado[key];
+    if (atual && (atual.salvoEm ?? 0) >= troca.salvoEm) continue;
+    const proxima = aplicarTroca(atual, troca);
+    if (gradeHasNumbers(proxima)) resultado[key] = proxima;
+  }
+  return resultado;
+}
+
+export function guardarCorte(atual: StationConfig | undefined, turno: Turno, editada: StationConfig, salvoEm: number): StationConfig {
+  const cortes: Partial<Record<Turno, StationConfig>> = {};
+  for (const item of ["1", "2", "3"] as Turno[]) {
+    const corte = atual?.cortes?.[item];
+    if (corte && gradeHasNumbers(corte)) cortes[item] = semCorte(corte);
+  }
+  if (atual?.turno && atual.turno !== turno && !cortes[atual.turno] && gradeHasNumbers(atual)) cortes[atual.turno] = semCorte(atual);
+  if (atual && !atual.turno && turno !== "1" && !cortes["1"] && gradeHasNumbers(atual)) cortes["1"] = semCorte(atual);
+  const { cortes: _cortes, turno: _turno, ...resto } = editada;
+  return { ...resto, salvoEm, turno, ...(Object.keys(cortes).length > 0 ? { cortes } : {}) };
+}
+
 export function readGrades(value: unknown): Record<string, StationConfig> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const grades: Record<string, StationConfig> = {};
@@ -666,11 +749,23 @@ function readSlot(v: unknown): MatrixSlot {
   };
 }
 
-function withSavedAt(config: StationConfig, raw: Record<string, unknown>): StationConfig {
-  return typeof raw.salvoEm === "number" && Number.isFinite(raw.salvoEm) ? { ...config, salvoEm: raw.salvoEm } : config;
+function withSavedAt(config: StationConfig, raw: Record<string, unknown>, fundo = false): StationConfig {
+  const salvo = typeof raw.salvoEm === "number" && Number.isFinite(raw.salvoEm) ? { ...config, salvoEm: raw.salvoEm } : config;
+  const turno = parseTurno(raw.turno) ?? undefined;
+  const base = turno ? { ...salvo, turno } : salvo;
+  if (fundo || !isRecord(raw.cortes)) {
+    const { cortes: _cortes, ...limpo } = base;
+    return limpo;
+  }
+  const cortes: Partial<Record<Turno, StationConfig>> = {};
+  for (const item of ["1", "2", "3"] as Turno[]) {
+    const corte = readConfig(raw.cortes[item], true);
+    if (corte && gradeHasNumbers(corte)) cortes[item] = corte;
+  }
+  return Object.keys(cortes).length > 0 ? { ...base, cortes } : base;
 }
 
-function readConfig(v: unknown): StationConfig | null {
+function readConfig(v: unknown, fundo = false): StationConfig | null {
   if (!isRecord(v)) return null;
   if (v.mode === "uma" || v.mode === "duas") {
     const esq = readSlot(v.esq);
@@ -686,9 +781,10 @@ function readConfig(v: unknown): StationConfig | null {
           dir: lado === "dir" ? dir : emptySlot(),
         },
         v,
+        fundo,
       );
     }
-    return withSavedAt({ ambos: false, numero: "", referencia: "", esq, dir }, v);
+    return withSavedAt({ ambos: false, numero: "", referencia: "", esq, dir }, v, fundo);
   }
   if (typeof v.ambos !== "boolean") return null;
   return withSavedAt(
@@ -700,6 +796,7 @@ function readConfig(v: unknown): StationConfig | null {
       dir: readSlot(v.dir),
     },
     v,
+    fundo,
   );
 }
 
