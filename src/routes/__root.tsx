@@ -59,7 +59,7 @@ export const Route = createRootRoute({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__perdasInstallPrompt=e;});",
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__perdasInstallPrompt=e;});document.addEventListener('copy',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea'))return;e.preventDefault();},true);",
           }}
         />
         <HeadContent />
